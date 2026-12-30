@@ -1,64 +1,3 @@
-
-Percakapan dengan Gemini
-buatkan aplikasi web yang lengkap untuk manajemen yayasan literasi quran indonesia lengkap dengan akses masuk akun dan daftar akun dan bisa diakses dari beda perangkat dan sinkron
-
-tambahkan dashboard, program, keuangan, sdm, pengaturan hak akun
-
-Saya akan membuat aplikasi web manajemen lengkap untuk Yayasan Literasi Quran Indonesia (YLQI) dalam satu file React (YLQIApp.jsx) yang sudah terintegrasi penuh dengan Firebase Authentication (Email & Password serta fallback sinkronisasi) dan Cloud Firestore untuk sinkronisasi real-time lintas perangkat.
-
-Desain aplikasi mengusung nuansa Islami modern yang bersih dan elegan dengan palet hijau emerald, aksen emas lembut, dan permukaan putih/abu-abu terang yang nyaman dilihat di layar HP, tablet, maupun desktop. Semua modul yang Anda minta—Autentikasi, Dashboard, Program, Keuangan, SDM, Pengaturan Hak Akun (beserta matriks hak akses dan pembatasan peran), serta tombol "Muat Data Contoh (Demo)"—akan dibangun di dalam file ini.
-
-Manajemen Yayasan Literasi Quran Indonesia
-
-
-
-Aplikasi web Manajemen Yayasan Literasi Quran Indonesia (YLQI) telah selesai dibuat dalam satu file React (YLQIApp.jsx) dengan fitur-fitur berikut:
-
-Autentikasi & Sinkronisasi Real-Time: Layar Masuk & Daftar akun menggunakan Email/Password (pengguna pertama otomatis menjadi Super Admin), ditambah opsi Masuk Mode Demo (Super Admin) untuk uji coba instan. Seluruh data tersinkronisasi lintas perangkat secara real-time melalui database cloud.
-
-Dashboard Interaktif: Menampilkan kartu KPI real-time (Total Dana Tersedia, Program Aktif, Total SDM/Relawan, Penerima Manfaat), grafik batang arus kas bulanan, grafik donat status program, daftar program prioritas, dan aktivitas keuangan terbaru.
-
-Manajemen Program (CRUD): Kelola program yayasan lengkap dengan progress bar pencapaian dana, filter status & kategori, serta pencarian.
-
-Manajemen Keuangan (CRUD): Pencatatan pemasukan (Donasi, Zakat, Infak, Wakaf, Sponsor) dan pengeluaran (Operasional, Penyaluran Program, Honor SDM, Pengadaan) lengkap dengan ringkasan saldo bersih.
-
-Manajemen SDM & Relawan (CRUD): Pengelolaan pengurus, pengajar, staf, dan relawan dengan filter divisi dan status.
-
-Pengaturan Hak Akun: Super Admin dapat mengubah peran (Super Admin, Bendahara, Koordinator Program, HRD / SDM, Staf / Relawan) dan status aktif/nonaktif akun, lengkap dengan tabel Matriks Hak Akses yang langsung membatasi menu dan tombol edit sesuai peran yang sedang login.
-
-buat dalam format html
-
-File HTML Anda sudah siap:
-
-Ikon HTML
-ylqi-management
- HTML 
-Aplikasi Manajemen Yayasan Literasi Quran Indonesia (ylqi-management.html) ini dikemas dalam satu file HTML mandiri yang bisa langsung Anda buka di browser (HP, tablet, maupun komputer) tanpa instalasi tambahan.
-
-Fitur Utama di Dalam File
-Masuk Akun & Daftar Akun: Lengkap dengan tombol Masuk Mode Demo (Super Admin) untuk uji coba instan (akun demo: admin@ylqi.or.id / password123).
-
-Dashboard Interaktif: Kartu KPI real-time (Total Dana, Program Aktif, SDM & Relawan, Penerima Manfaat), grafik batang arus kas bulanan, dan grafik donat status program menggunakan Chart.js.
-
-Manajemen Program (CRUD): Tambah, edit, hapus, cari, dan filter program beserta progress bar pencapaian dana.
-
-Manajemen Keuangan (CRUD): Pencatatan pemasukan dan pengeluaran lengkap dengan ringkasan saldo bersih.
-
-Manajemen SDM & Relawan (CRUD): Kelola data pengurus, pengajar, staf, dan relawan dengan filter divisi.
-
-Pengaturan Hak Akun: Super Admin dapat mengubah peran (Super Admin, Bendahara, Koordinator Program, HRD / SDM, Staf / Relawan) dan status aktif/nonaktif pengguna, dilengkapi tabel Matriks Hak Akses.
-
-Sinkronisasi Data: Secara default tersinkronisasi otomatis antar tab browser di perangkat Anda (localStorage + BroadcastChannel). Di dalam aplikasi juga tersedia panduan singkat (tombol Pengaturan Sinkronisasi Cloud) jika Anda ingin menghubungkannya ke Firebase Cloud Firestore untuk sinkronisasi lintas perangkat yang berbeda.
-
-
-
-
-
-
-
-Gemini adalah AI dan dapat membuat kesalahan.
-
-Diproses dan dianalisis dalam kode
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -1887,5 +1826,3 @@ Diproses dan dianalisis dalam kode
   </script>
 </body>
 </html>
-ylqi-management.html
-Menampilkan ylqi-management.html.

@@ -1,1406 +1,948 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aplikasi Yayasan Literasi Quran Indonesia</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Plus Jakarta Sans -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            dark: '#0f5132',
-                            DEFAULT: '#198754',
-                            light: '#e8f5ee',
-                            gold: '#d4af37',
-                            goldLight: '#fbf5e6',
-                            bg: '#f4f6f9'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            background-color: #f4f6f9;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            overflow-x: hidden;
-        }
-
-        /* Sidebar Transition */
-        #sidebar {
-            transition: width 0.25s ease, transform 0.25s ease;
-        }
-        #sidebar.collapsed {
-            width: 78px !important;
-        }
-        #sidebar.collapsed .sidebar-text,
-        #sidebar.collapsed .sidebar-badge,
-        #sidebar.collapsed .sidebar-footer-text {
-            display: none;
-        }
-        #sidebar.collapsed .nav-item {
-            justify-content: center;
-            padding-left: 0;
-            padding-right: 0;
-        }
-        #sidebar.hidden-full {
-            transform: translateX(-100%);
-            position: fixed;
-            z-index: 40;
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-        /* Thermal Receipt & Print Styles */
-        @media print {
-            body * { visibility: hidden; }
-            #print-area, #print-area * { visibility: visible; }
-            #print-area {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-                background: white !important;
-                padding: 16px !important;
-                box-shadow: none !important;
-            }
-            #print-area.thermal-mode {
-                width: 80mm !important;
-                font-family: 'Courier New', monospace !important;
-                font-size: 12px !important;
-                padding: 8px !important;
-            }
-            .no-print { display: none !important; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Yayasan Literasi Qur'an Indonesia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .emerald-card {
+      background: linear-gradient(135deg, #0d5c3e 0%, #15734d 60%, #1e845a 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .emerald-card::after {
+      content: '';
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      top: -50px;
+      right: -40px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
 </head>
-<body class="text-slate-800 antialiased">
+<body class="bg-[#f4f6f5] text-gray-800 min-h-screen">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 no-print"></div>
-
-    <!-- Print Area (Hidden on screen, used for Thermal Receipt & PDF Reports) -->
-    <div id="print-area" class="hidden"></div>
-
-    <!-- Mobile Overlay -->
-    <div id="mobile-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/40 z-30 hidden lg:hidden no-print"></div>
-
-    <div class="flex min-h-screen w-full no-print">
-        <!-- SIDEBAR -->
-        <aside id="sidebar" class="w-64 bg-brand-dark text-white flex flex-col shrink-0 fixed lg:static inset-y-0 left-0 z-40 transform -translate-x-full lg:translate-x-0 shadow-xl">
-            <!-- Brand Logo -->
-            <div class="h-16 flex items-center justify-between px-4 border-b border-white/10">
-                <div class="flex items-center gap-3 overflow-hidden">
-                    <div class="w-9 h-9 rounded-xl bg-brand-gold text-brand-dark flex items-center justify-center font-bold text-lg shrink-0 shadow">
-                        <i class="fa-solid fa-book-quran"></i>
-                    </div>
-                    <div class="sidebar-text leading-tight truncate">
-                        <div class="font-bold text-sm tracking-wide">YLQI</div>
-                        <div class="text-[10px] text-emerald-200 truncate">Literasi Quran Indonesia</div>
-                    </div>
-                </div>
-                <button onclick="toggleCollapseSidebar()" title="Perkecil Sidebar" class="hidden lg:flex w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 items-center justify-center text-xs transition">
-                    <i id="collapse-icon" class="fa-solid fa-angles-left"></i>
-                </button>
-            </div>
-
-            <!-- Navigation Menu -->
-            <nav class="flex-1 py-4 px-3 space-y-1.5 overflow-y-auto">
-                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/10">
-                    <i class="fa-solid fa-chart-pie w-5 text-center text-brand-gold"></i>
-                    <span class="sidebar-text">Dashboard</span>
-                </button>
-                <button onclick="switchTab('program')" data-tab="program" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/10">
-                    <i class="fa-solid fa-layer-group w-5 text-center text-brand-gold"></i>
-                    <span class="sidebar-text">Program</span>
-                </button>
-                <button onclick="switchTab('keuangan')" data-tab="keuangan" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/10">
-                    <i class="fa-solid fa-wallet w-5 text-center text-brand-gold"></i>
-                    <span class="sidebar-text">Keuangan</span>
-                </button>
-                <button onclick="switchTab('sdm')" data-tab="sdm" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/10">
-                    <i class="fa-solid fa-users w-5 text-center text-brand-gold"></i>
-                    <span class="sidebar-text">SDM</span>
-                </button>
-                <button onclick="switchTab('hak-akses')" data-tab="hak-akses" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition hover:bg-white/10">
-                    <div class="flex items-center gap-3">
-                        <i class="fa-solid fa-user-shield w-5 text-center text-brand-gold"></i>
-                        <span class="sidebar-text">Hak Akses Akun</span>
-                    </div>
-                    <span id="pending-badge" class="sidebar-badge bg-brand-gold text-brand-dark text-[10px] font-bold px-2 py-0.5 rounded-full hidden">0</span>
-                </button>
-            </nav>
-
-            <!-- Sidebar Footer -->
-            <div class="p-3 border-t border-white/10">
-                <button onclick="confirmResetData()" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-emerald-100 hover:bg-red-500/20 hover:text-red-200 transition">
-                    <i class="fa-solid fa-rotate-left w-5 text-center"></i>
-                    <span class="sidebar-text">Reset Data Awal</span>
-                </button>
-            </div>
-        </aside>
-
-        <!-- MAIN CONTENT AREA -->
-        <div class="flex-1 flex flex-col min-w-0">
-            <!-- TOPBAR -->
-            <header class="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20">
-                <div class="flex items-center gap-3">
-                    <!-- Toggle Button (Mobile & Desktop hide/show) -->
-                    <button onclick="handleHeaderToggle()" class="w-9 h-9 rounded-xl border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-600 transition" title="Buka/Tutup Sidebar">
-                        <i class="fa-solid fa-bars"></i>
-                    </button>
-                    <div>
-                        <h1 id="page-title" class="text-base sm:text-lg font-bold text-brand-dark leading-tight">Dashboard</h1>
-                        <p class="text-[11px] text-slate-500 hidden sm:block">Yayasan Literasi Quran Indonesia</p>
-                    </div>
-                </div>
-
-                <!-- Active User Pill -->
-                <div class="flex items-center gap-3">
-                    <div class="text-right hidden sm:block">
-                        <div class="text-xs font-bold text-slate-800">Ust. H. Ahmad Fauzi</div>
-                        <div class="text-[10px] font-semibold text-brand bg-brand-light px-2 py-0.5 rounded-full inline-block">Mudir (Akses Penuh)</div>
-                    </div>
-                    <div class="w-9 h-9 rounded-full bg-brand-dark text-brand-gold flex items-center justify-center font-bold text-sm border-2 border-brand-gold">
-                        AF
-                    </div>
-                </div>
-            </header>
-
-            <!-- DYNAMIC CONTENT -->
-            <main class="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-6">
-
-                <!-- ==================== TAB: DASHBOARD ==================== -->
-                <section id="tab-dashboard" class="space-y-6">
-                    <!-- Governance Banner -->
-                    <div class="bg-gradient-to-r from-brand-dark to-brand rounded-2xl p-5 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-4 border-brand-gold">
-                        <div>
-                            <h2 class="text-lg sm:text-xl font-bold">Yayasan Literasi Quran Indonesia</h2>
-                            <p class="text-xs sm:text-sm text-emerald-100 mt-1 flex items-center gap-2">
-                                <i class="fa-solid fa-shield-halved text-brand-gold"></i>
-                                <span><strong>Catatan Tata Kelola Keuangan:</strong> Seluruh dana yayasan dikelola secara transparan, akuntabel, dan <strong>tidak dicampur dengan dana pribadi</strong>.</span>
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span id="current-month-label" class="bg-white/15 backdrop-blur px-3 py-1.5 rounded-xl text-xs font-semibold border border-white/20"></span>
-                        </div>
-                    </div>
-
-                    <!-- Summary KPI Cards -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pemasukan Bulan Ini</span>
-                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-brand flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></div>
-                            </div>
-                            <div id="kpi-pemasukan" class="text-2xl font-bold text-slate-800 mt-3">Rp 0</div>
-                            <div class="text-[11px] text-emerald-600 font-medium mt-1"><i class="fa-solid fa-circle-check mr-1"></i>Tercatat dari semua unit</div>
-                        </div>
-
-                        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pengeluaran Bulan Ini</span>
-                                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-down"></i></div>
-                            </div>
-                            <div id="kpi-pengeluaran" class="text-2xl font-bold text-slate-800 mt-3">Rp 0</div>
-                            <div class="text-[11px] text-rose-600 font-medium mt-1"><i class="fa-solid fa-receipt mr-1"></i>Operasional & program</div>
-                        </div>
-
-                        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Kas Tunai</span>
-                                <div class="w-9 h-9 rounded-xl bg-brand-goldLight text-amber-700 flex items-center justify-center"><i class="fa-solid fa-money-bill-wave"></i></div>
-                            </div>
-                            <div id="kpi-tunai" class="text-2xl font-bold text-slate-800 mt-3">Rp 0</div>
-                            <div class="text-[11px] text-slate-500 font-medium mt-1">Akumulasi kas fisik</div>
-                        </div>
-
-                        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md transition">
-                            <div class="flex items-center justify-between">
-                                <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Saldo Kas Bank</span>
-                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-building-columns"></i></div>
-                            </div>
-                            <div id="kpi-bank" class="text-2xl font-bold text-slate-800 mt-3">Rp 0</div>
-                            <div class="text-[11px] text-slate-500 font-medium mt-1">Rekening resmi yayasan</div>
-                        </div>
-                    </div>
-
-                    <!-- Charts & Quick Stats -->
-                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-                            <div class="flex items-center justify-between mb-4">
-                                <div>
-                                    <h3 class="font-bold text-slate-800 text-sm sm:text-base">Perbandingan Pemasukan & Pengeluaran per Program</h3>
-                                    <p class="text-xs text-slate-500">Data seluruh transaksi yang tercatat pada sistem</p>
-                                </div>
-                            </div>
-                            <div class="relative h-72 w-full">
-                                <canvas id="chartKeuanganProgram"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex flex-col">
-                            <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-1">Ringkasan Unit & Program</h3>
-                            <p class="text-xs text-slate-500 mb-4">Jumlah santri/peserta aktif</p>
-                            <div id="dashboard-program-summary" class="space-y-3 flex-1 overflow-y-auto"></div>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ==================== TAB: PROGRAM ==================== -->
-                <section id="tab-program" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-bold text-brand-dark">Hierarki Program & Unit</h2>
-                            <p class="text-xs text-slate-500">Kelola program utama, sub-program, unit masjid, peserta/santri, dan capaian belajar.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="openModalProgram()" class="bg-brand hover:bg-brand-dark text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm">
-                                <i class="fa-solid fa-plus"></i> Tambah Program / Sub-Program
-                            </button>
-                            <button onclick="openModalPeserta()" class="bg-brand-gold hover:bg-amber-600 text-brand-dark text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm">
-                                <i class="fa-solid fa-user-plus"></i> Tambah Peserta
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="program-list-container" class="space-y-4"></div>
-                </section>
-
-                <!-- ==================== TAB: KEUANGAN ==================== -->
-                <section id="tab-keuangan" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-bold text-brand-dark">Keuangan Terpadu</h2>
-                            <p class="text-xs text-slate-500">Satu pintu pencatatan pemasukan & pengeluaran untuk semua program, tunai maupun bank.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-2">
-                            <button onclick="printLaporanKeuangan()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm">
-                                <i class="fa-solid fa-file-pdf text-rose-600"></i> Cetak / Unduh Laporan
-                            </button>
-                            <button onclick="openModalTransaksi()" class="bg-brand hover:bg-brand-dark text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm">
-                                <i class="fa-solid fa-plus"></i> Tambah Transaksi
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Filters -->
-                    <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Filter Program</label>
-                            <select id="filter-trx-program" onchange="renderKeuangan()" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none"></select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Filter Jenis</label>
-                            <select id="filter-trx-jenis" onchange="renderKeuangan()" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none">
-                                <option value="">Semua Jenis</option>
-                                <option value="PEMASUKAN">Pemasukan</option>
-                                <option value="PENGELUARAN">Pengeluaran</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Filter Akun Kas</label>
-                            <select id="filter-trx-akun" onchange="renderKeuangan()" class="w-full text-xs border border-slate-200 rounded-xl px-3 py-2 focus:ring-2 focus:ring-brand/20 focus:border-brand outline-none">
-                                <option value="">Semua Akun Kas</option>
-                                <option value="TUNAI">Kas Tunai</option>
-                                <option value="BANK">Kas Bank</option>
-                            </select>
-                        </div>
-                        <div class="flex items-end">
-                            <button onclick="resetFilterKeuangan()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold py-2 rounded-xl transition">
-                                Reset Filter
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Transaction Table -->
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                        <th class="p-3.5 font-semibold">Tanggal / No</th>
-                                        <th class="p-3.5 font-semibold">Program / Unit</th>
-                                        <th class="p-3.5 font-semibold">Kategori & Keterangan</th>
-                                        <th class="p-3.5 font-semibold">Akun & PIC</th>
-                                        <th class="p-3.5 font-semibold text-right">Nominal</th>
-                                        <th class="p-3.5 font-semibold text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="keuangan-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ==================== TAB: SDM ==================== -->
-                <section id="tab-sdm" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-bold text-brand-dark">Data Sumber Daya Manusia (SDM)</h2>
-                            <p class="text-xs text-slate-500">Daftar pegawai, guru, ustadz/pengajar, dan pengurus unit Yayasan Literasi Quran Indonesia.</p>
-                        </div>
-                        <button onclick="openModalSDM()" class="bg-brand hover:bg-brand-dark text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm w-fit">
-                            <i class="fa-solid fa-plus"></i> Tambah SDM
-                        </button>
-                    </div>
-
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                        <th class="p-3.5 font-semibold">NIP</th>
-                                        <th class="p-3.5 font-semibold">Nama Lengkap</th>
-                                        <th class="p-3.5 font-semibold">Jabatan</th>
-                                        <th class="p-3.5 font-semibold">Unit Penempatan</th>
-                                        <th class="p-3.5 font-semibold">No HP</th>
-                                        <th class="p-3.5 font-semibold">Status</th>
-                                        <th class="p-3.5 font-semibold text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="sdm-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-                <!-- ==================== TAB: HAK AKSES AKUN ==================== -->
-                <section id="tab-hak-akses" class="hidden space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-bold text-brand-dark">Pengaturan Hak Akses Akun</h2>
-                            <p class="text-xs text-slate-500">Verifikasi akun baru (pending) sekaligus pengaturan role, izin menu, dan batasan program.</p>
-                        </div>
-                        <button onclick="openModalRegistrasiPending()" class="bg-brand-gold hover:bg-amber-600 text-brand-dark text-xs font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shadow-sm w-fit">
-                            <i class="fa-solid fa-user-clock"></i> Simulasi Akun Baru (Pending)
-                        </button>
-                    </div>
-
-                    <!-- Pending Queue Panel -->
-                    <div class="bg-amber-50/70 rounded-2xl p-5 border border-amber-200">
-                        <div class="flex items-center gap-2 mb-3">
-                            <i class="fa-solid fa-hourglass-half text-amber-600"></i>
-                            <h3 class="font-bold text-amber-900 text-sm">Antrean Verifikasi Akun Baru (Pending)</h3>
-                        </div>
-                        <div id="pending-users-container" class="space-y-3"></div>
-                    </div>
-
-                    <!-- Active Users Table -->
-                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-                            <h3 class="font-bold text-slate-800 text-sm">Daftar Akun Aktif</h3>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse">
-                                <thead>
-                                    <tr class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                                        <th class="p-3.5 font-semibold">Nama & Email</th>
-                                        <th class="p-3.5 font-semibold">Role</th>
-                                        <th class="p-3.5 font-semibold">Akses Menu</th>
-                                        <th class="p-3.5 font-semibold">Batasan Program</th>
-                                        <th class="p-3.5 font-semibold text-center">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="active-users-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
-
-            </main>
+  <!-- ==================== HALAMAN AWAL: LOGIN & DAFTAR AKUN ==================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#0d5c3e] via-[#136c49] to-[#0b3f2b]">
+    <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+      <div class="p-6 text-center bg-emerald-50/60 border-b border-emerald-100">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-emerald-700 text-white flex items-center justify-center mb-3 shadow">
+          <i data-lucide="book-open-check" class="w-6 h-6"></i>
         </div>
+        <h1 class="text-lg font-extrabold text-gray-900">Yayasan Literasi Qur'an</h1>
+        <p class="text-[11px] font-semibold text-emerald-800 mt-0.5">Dana yayasan &amp; pribadi wajib dipisah</p>
+      </div>
+
+      <!-- Tab Switcher Login / Daftar -->
+      <div class="flex border-b text-xs font-bold">
+        <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-3 border-b-2 border-emerald-700 text-emerald-800 bg-white">Masuk Akun</button>
+        <button id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-3 border-b-2 border-transparent text-gray-500 bg-gray-50">Daftar Akun Baru</button>
+      </div>
+
+      <div class="p-6">
+        <div id="auth-alert" class="hidden mb-4 p-3 rounded-xl text-xs font-semibold"></div>
+
+        <!-- Form Login -->
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Email</label>
+            <input id="login-email" type="email" required placeholder="contoh: mudir@ylqi.id" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+            <input id="login-password" type="password" required placeholder="••••••••" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition shadow">
+            Masuk ke Aplikasi
+          </button>
+          <p class="text-[11px] text-gray-500 text-center pt-2">
+            Akun awal Mudir: <span class="font-mono font-bold">mudir@ylqi.id</span> / <span class="font-mono font-bold">admin123</span>
+          </p>
+        </form>
+
+        <!-- Form Register -->
+        <form id="form-register" onsubmit="handleRegister(event)" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Lengkap</label>
+            <input id="reg-nama" type="text" required placeholder="Nama lengkap Anda" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Email</label>
+            <input id="reg-email" type="email" required placeholder="email@contoh.com" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Password</label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Jabatan / Peran yang Diajukan</label>
+            <select id="reg-role" class="w-full border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm bg-white">
+              <option value="ustadz">Ustadz / Guru</option>
+              <option value="bendahara">Bendahara</option>
+              <option value="marbot">Pengurus Masjid</option>
+              <option value="koordinator">Koordinator Program</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold transition shadow">
+            Kirim Pendaftaran (Menunggu Verifikasi)
+          </button>
+          <p class="text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 text-center">
+            Akun baru wajib diverifikasi &amp; disetujui oleh <strong>Mudir</strong> sebelum dapat digunakan untuk masuk.
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APLIKASI UTAMA (SETELAH LOGIN) ==================== -->
+  <div id="app-shell" class="hidden">
+
+    <!-- Topbar -->
+    <div class="no-print bg-white border-b border-gray-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-40">
+      <div class="flex items-center gap-2 text-xs">
+        <span class="font-bold text-emerald-800">YLQI</span>
+        <span class="text-gray-400">|</span>
+        <span class="text-gray-500">Dana yayasan &amp; pribadi wajib dipisah</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="topbar-user" class="hidden sm:inline text-xs font-semibold text-gray-600"></span>
+        <button onclick="resetDB()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700">Reset DB</button>
+        <button onclick="handleLogout()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center gap-1">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+        </button>
+      </div>
     </div>
 
-    <!-- ==================== MODAL CONTAINER ==================== -->
-    <div id="modal-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4 no-print">
-        <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-                <h3 id="modal-title" class="font-bold text-brand-dark text-sm sm:text-base">Judul Modal</h3>
-                <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div id="modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+    <!-- DESKTOP LAYOUT -->
+    <div class="hidden md:flex min-h-[calc(100vh-45px)]">
+      <aside id="desktop-sidebar" class="no-print w-64 bg-white border-r border-gray-200 flex flex-col transition-all duration-200 shrink-0">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between">
+          <div class="sidebar-label">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Yayasan Literasi</p>
+            <h1 class="text-sm font-extrabold text-gray-900 leading-tight">Qur'an Indonesia</h1>
+          </div>
+          <button onclick="toggleMiniSidebar()" title="Mode Mini Sidebar" class="p-1.5 rounded-lg hover:bg-gray-100 text-gray-600">
+            <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+          </button>
         </div>
+
+        <nav id="desktop-nav" class="flex-1 p-3 space-y-1"></nav>
+
+        <div class="p-3 border-t border-gray-100">
+          <div class="bg-emerald-50 rounded-xl p-3">
+            <p id="desk-user-name" class="text-xs font-bold text-emerald-950 truncate">-</p>
+            <p id="desk-user-role" class="text-[11px] text-emerald-700 truncate">-</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="flex-1 p-6 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <h2 id="desk-page-title" class="text-xl font-extrabold text-gray-900">Dashboard</h2>
+            <p class="text-xs text-gray-500">Akses menu &amp; sub-program mengikuti pengaturan akun</p>
+          </div>
+          <button onclick="window.print()" class="no-print px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-4 h-4"></i> Cetak / PDF
+          </button>
+        </div>
+        <div id="desktop-content"></div>
+      </main>
     </div>
 
-    <!-- ==================== JAVASCRIPT APPLICATION ==================== -->
-    <script>
-        const DB_KEY = 'ylqi_app_db_v1';
-        let db = {};
-        let chartInstance = null;
-        let activeTab = 'dashboard';
+    <!-- MOBILE LAYOUT -->
+    <div class="md:hidden max-w-md mx-auto min-h-[calc(100vh-45px)] flex flex-col pb-20">
+      <header class="flex items-center justify-between px-4 pt-4 pb-3">
+        <div class="flex items-center gap-3">
+          <div id="mob-initials" class="w-11 h-11 rounded-full bg-[#0d6e52] text-white font-bold flex items-center justify-center">MS</div>
+          <div>
+            <p class="text-[11px] text-gray-500">Assalamualaikum,</p>
+            <h1 id="mob-name" class="text-sm font-extrabold text-gray-900">Mudir</h1>
+            <span id="mob-role" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Role</span>
+          </div>
+        </div>
+        <button onclick="navigate('hak_akses')" class="relative w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-700">
+          <i data-lucide="bell" class="w-5 h-5"></i>
+          <span id="mob-pending-dot" class="hidden absolute top-2 right-2 w-2 h-2 rounded-full bg-red-500"></span>
+        </button>
+      </header>
 
-        // Format Rupiah
-        const formatRp = (num) => {
-            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num || 0);
-        };
+      <div id="mobile-content" class="px-4 flex-1 space-y-4"></div>
 
-        // Toast Helper
-        function showToast(msg, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const colors = type === 'success' ? 'bg-brand-dark text-white border-brand-gold' : type === 'error' ? 'bg-rose-600 text-white border-rose-300' : 'bg-amber-500 text-white border-amber-200';
-            const el = document.createElement('div');
-            el.className = `${colors} px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs font-semibold flex items-center gap-2 transition transform translate-x-0`;
-            el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : 'fa-circle-info'}"></i><span>${msg}</span>`;
-            container.appendChild(el);
-            setTimeout(() => { el.remove(); }, 3200);
+      <nav id="mobile-bottom-nav" class="no-print fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t border-gray-200 px-2 py-2 flex justify-around z-30"></nav>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL EDIT (PROGRAM / SANTRI / SDM) ==================== -->
+  <div id="edit-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="edit-modal-title" class="text-sm font-extrabold text-gray-900">Edit Data</h3>
+        <button onclick="closeEditModal()" class="p-1 rounded-lg hover:bg-gray-100 text-gray-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="edit-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL NOTA THERMAL ==================== -->
+  <div id="thermal-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-4 font-mono text-xs">
+      <div class="text-center border-b border-dashed pb-2 mb-2">
+        <p class="font-bold">YAYASAN LITERASI QUR'AN ID</p>
+        <p class="text-[10px] text-gray-500">Nota Transaksi Kas</p>
+      </div>
+      <div id="thermal-body" class="space-y-1 mb-3"></div>
+      <div class="flex gap-2 no-print">
+        <button onclick="window.print()" class="flex-1 py-1.5 bg-emerald-700 text-white rounded-lg font-sans font-bold">Cetak</button>
+        <button onclick="closeThermal()" class="flex-1 py-1.5 bg-gray-200 rounded-lg font-sans font-bold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DB_KEY = 'ylqi_db_v3';
+    const SESSION_KEY = 'ylqi_session_user_id';
+
+    const MENU_META = {
+      dashboard: { label: 'Dashboard', icon: 'home' },
+      program:   { label: 'Program', icon: 'layers' },
+      keuangan:  { label: 'Keuangan', icon: 'wallet' },
+      sdm:       { label: 'SDM', icon: 'users' },
+      hak_akses: { label: 'Hak Akses', icon: 'shield-check' }
+    };
+
+    const QUICK_ACTIONS_BY_MENU = {
+      dashboard: [
+        { label: 'Kas Bulan Ini', menu: 'keuangan', icon: 'trending-down', bg: 'bg-rose-50', color: 'text-rose-600' },
+        { label: 'Data Santri', menu: 'program', icon: 'users', bg: 'bg-amber-50', color: 'text-amber-600' }
+      ],
+      program: [
+        { label: 'KB Liquid', menu: 'program', icon: 'baby', bg: 'bg-sky-50', color: 'text-sky-600' },
+        { label: 'Saung Qurani', menu: 'program', icon: 'book-open', bg: 'bg-teal-50', color: 'text-teal-600' },
+        { label: "Ma'had MHQ", menu: 'program', icon: 'graduation-cap', bg: 'bg-indigo-50', color: 'text-indigo-600' },
+        { label: 'Masjid', menu: 'program', icon: 'landmark', bg: 'bg-emerald-50', color: 'text-emerald-600' }
+      ],
+      keuangan: [
+        { label: 'Input Kas', menu: 'keuangan', icon: 'plus-circle', bg: 'bg-emerald-50', color: 'text-emerald-600' },
+        { label: 'Nota Thermal', menu: 'keuangan', icon: 'printer', bg: 'bg-amber-50', color: 'text-amber-600' }
+      ],
+      sdm: [
+        { label: 'Data SDM', menu: 'sdm', icon: 'user-check', bg: 'bg-purple-50', color: 'text-purple-600' }
+      ],
+      hak_akses: [
+        { label: 'Antrean Akun', menu: 'hak_akses', icon: 'user-plus', bg: 'bg-rose-50', color: 'text-rose-600' },
+        { label: 'Atur Akses', menu: 'hak_akses', icon: 'key-round', bg: 'bg-slate-100', color: 'text-slate-700' }
+      ]
+    };
+
+    function defaultDB() {
+      return {
+        programs: [
+          { id: 1, parent_id: null, kode: 'PRG-KB', nama: 'KB Liquid', tipe: 'UTAMA' },
+          { id: 2, parent_id: null, kode: 'PRG-SQ', nama: 'Saung Qurani', tipe: 'UTAMA' },
+          { id: 3, parent_id: null, kode: 'PRG-MHQ', nama: "Ma'had Himmatul Qurro'", tipe: 'UTAMA' },
+          { id: 4, parent_id: null, kode: 'PRG-MSJ', nama: 'Masjid', tipe: 'UTAMA' },
+          { id: 5, parent_id: 3, kode: 'SUB-WK', nama: 'Tahfidz Weekend', tipe: 'SUB_PROGRAM' },
+          { id: 6, parent_id: 3, kode: 'SUB-DR', nama: 'Dauroh 20 Hari Ramadhan', tipe: 'SUB_PROGRAM' },
+          { id: 7, parent_id: 3, kode: 'SUB-TK', nama: 'Tahfidz Takhosus 1 Tahun', tipe: 'SUB_PROGRAM' },
+          { id: 8, parent_id: 4, kode: 'UNT-ET', nama: 'Masjid El Tasnim', tipe: 'UNIT_MASJID' },
+          { id: 9, parent_id: 4, kode: 'UNT-IM', nama: 'Masjid Imamimubin', tipe: 'UNIT_MASJID' }
+        ],
+        santri: [
+          { id: 1, nama: 'Muhammad Al-Fatih', program_id: 7, jk: 'L', status: 'AKTIF' },
+          { id: 2, nama: 'Aisyah Azzahra', program_id: 5, jk: 'P', status: 'AKTIF' },
+          { id: 3, nama: 'Zaidan Hakim', program_id: 1, jk: 'L', status: 'AKTIF' }
+        ],
+        sdm: [
+          { id: 1, nama: 'H. Sulaiman', jabatan: 'Mudir', program_id: null, status: 'AKTIF' },
+          { id: 2, nama: 'Nurul Falah', jabatan: 'Bendahara', program_id: null, status: 'AKTIF' },
+          { id: 3, nama: 'Ahmad Fadli', jabatan: 'Ustadz Tahfidz', program_id: 3, status: 'AKTIF' },
+          { id: 4, nama: 'Rizky Saputra', jabatan: 'Pengurus Masjid', program_id: 4, status: 'AKTIF' }
+        ],
+        akun_kas: [
+          { id: 1, nama: 'Kas Tunai Yayasan', tipe: 'TUNAI', saldo_awal: 5000000 },
+          { id: 2, nama: 'Bank BSI Yayasan', tipe: 'BANK', saldo_awal: 20000000 }
+        ],
+        transaksi: [
+          { id: 1, no: 'TRX-001', tanggal: '2026-12-05', jenis: 'PEMASUKAN', program_id: 7, akun_kas_id: 2, nominal: 4500000, pic: 'Nurul Falah', ket: 'SPP Tahfidz Takhosus' },
+          { id: 2, no: 'TRX-002', tanggal: '2026-12-12', jenis: 'PENGELUARAN', program_id: 8, akun_kas_id: 1, nominal: 650000, pic: 'Rizky Saputra', ket: 'Operasional Masjid El Tasnim' },
+          { id: 3, no: 'TRX-003', tanggal: '2026-12-20', jenis: 'PENGELUARAN', program_id: 1, akun_kas_id: 2, nominal: 1200000, pic: 'Nurul Falah', ket: 'Media Belajar KB Liquid' },
+          { id: 4, no: 'TRX-004', tanggal: '2026-12-22', jenis: 'PEMASUKAN', program_id: 5, akun_kas_id: 1, nominal: 900000, pic: 'Ahmad Fadli', ket: 'Infaq Tahfidz Weekend' }
+        ],
+        users: [
+          { id: 1, nama: 'H. Sulaiman', email: 'mudir@ylqi.id', password: 'admin123', role: 'mudir', status_verifikasi: 'APPROVED' },
+          { id: 2, nama: 'Nurul Falah', email: 'bendahara@ylqi.id', password: 'user123', role: 'bendahara', status_verifikasi: 'APPROVED' },
+          { id: 3, nama: 'Ahmad Fadli', email: 'ustadz@ylqi.id', password: 'user123', role: 'ustadz', status_verifikasi: 'APPROVED' },
+          { id: 4, nama: 'Rizky Saputra', email: 'masjid@ylqi.id', password: 'user123', role: 'marbot', status_verifikasi: 'APPROVED' },
+          { id: 5, nama: 'Siti Aminah', email: 'siti@ylqi.id', password: 'user123', role: 'ustadz', status_verifikasi: 'PENDING' }
+        ],
+        user_permissions: [
+          { user_id: 2, menu: 'dashboard', can_view: true, program_ids: [] },
+          { user_id: 2, menu: 'keuangan',  can_view: true, program_ids: [] },
+          { user_id: 3, menu: 'dashboard', can_view: true, program_ids: [3, 5, 6, 7] },
+          { user_id: 3, menu: 'program',   can_view: true, program_ids: [3, 5, 6, 7] },
+          { user_id: 4, menu: 'dashboard', can_view: true, program_ids: [4, 8, 9] },
+          { user_id: 4, menu: 'program',   can_view: true, program_ids: [4, 8, 9] },
+          { user_id: 4, menu: 'keuangan',  can_view: true, program_ids: [4, 8, 9] }
+        ]
+      };
+    }
+
+    let DB = JSON.parse(localStorage.getItem(DB_KEY)) || defaultDB();
+    let currentUserId = Number(localStorage.getItem(SESSION_KEY)) || null;
+    let currentMenu = 'dashboard';
+    let programSubTab = 'list'; // 'list' | 'santri'
+    let isMiniSidebar = false;
+    let chartInstance = null;
+
+    function saveDB() { localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+    function resetDB() {
+      if (!confirm('Reset seluruh database ke kondisi awal?')) return;
+      DB = defaultDB();
+      saveDB();
+      localStorage.removeItem(SESSION_KEY);
+      currentUserId = null;
+      currentMenu = 'dashboard';
+      checkAuth();
+    }
+
+    // ==================== AUTH ====================
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden', isLogin);
+      document.getElementById('tab-login').className = isLogin
+        ? 'flex-1 py-3 border-b-2 border-emerald-700 text-emerald-800 bg-white'
+        : 'flex-1 py-3 border-b-2 border-transparent text-gray-500 bg-gray-50';
+      document.getElementById('tab-register').className = !isLogin
+        ? 'flex-1 py-3 border-b-2 border-emerald-700 text-emerald-800 bg-white'
+        : 'flex-1 py-3 border-b-2 border-transparent text-gray-500 bg-gray-50';
+      hideAuthAlert();
+    }
+
+    function showAuthAlert(msg, type = 'error') {
+      const el = document.getElementById('auth-alert');
+      el.className = `mb-4 p-3 rounded-xl text-xs font-semibold ${type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function hideAuthAlert() { document.getElementById('auth-alert').classList.add('hidden'); }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const user = DB.users.find(u => u.email.toLowerCase() === email && u.password === pass);
+      if (!user) return showAuthAlert('Email atau password tidak sesuai.');
+      if (user.status_verifikasi === 'PENDING') return showAuthAlert('Akun Anda masih menunggu verifikasi oleh Mudir.');
+      if (user.status_verifikasi === 'REJECTED') return showAuthAlert('Pendaftaran akun Anda ditolak oleh Mudir.');
+      currentUserId = user.id;
+      localStorage.setItem(SESSION_KEY, String(user.id));
+      currentMenu = getAllowedMenus()[0] || 'dashboard';
+      checkAuth();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const nama = document.getElementById('reg-nama').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+      const role = document.getElementById('reg-role').value;
+      if (DB.users.some(u => u.email.toLowerCase() === email)) {
+        return showAuthAlert('Email sudah terdaftar.');
+      }
+      DB.users.push({
+        id: Date.now(),
+        nama,
+        email,
+        password,
+        role,
+        status_verifikasi: 'PENDING'
+      });
+      saveDB();
+      document.getElementById('form-register').reset();
+      showAuthAlert('Pendaftaran berhasil! Silakan tunggu verifikasi & persetujuan Mudir sebelum masuk.', 'success');
+    }
+
+    function handleLogout() {
+      currentUserId = null;
+      localStorage.removeItem(SESSION_KEY);
+      checkAuth();
+    }
+
+    function checkAuth() {
+      const user = DB.users.find(u => u.id === currentUserId && u.status_verifikasi === 'APPROVED');
+      const authScreen = document.getElementById('auth-screen');
+      const appShell = document.getElementById('app-shell');
+      if (!user) {
+        authScreen.classList.remove('hidden');
+        appShell.classList.add('hidden');
+        lucide.createIcons();
+      } else {
+        authScreen.classList.add('hidden');
+        appShell.classList.remove('hidden');
+        renderAll();
+      }
+    }
+
+    // ==================== HELPERS ====================
+    function getUser() { return DB.users.find(u => u.id === currentUserId) || DB.users[0]; }
+    function isMudir() { return getUser().role === 'mudir'; }
+
+    function getAllowedMenus() {
+      if (isMudir()) return Object.keys(MENU_META);
+      return DB.user_permissions.filter(p => p.user_id === currentUserId && p.can_view).map(p => p.menu);
+    }
+
+    function getUserProgramIds(userId = currentUserId) {
+      const user = DB.users.find(u => u.id === userId);
+      if (!user || user.role === 'mudir') return DB.programs.map(p => p.id);
+      const perms = DB.user_permissions.filter(p => p.user_id === userId && p.can_view);
+      const ids = new Set();
+      let hasSubset = false;
+      perms.forEach(p => {
+        if (Array.isArray(p.program_ids) && p.program_ids.length > 0) {
+          hasSubset = true;
+          p.program_ids.forEach(id => ids.add(id));
         }
+      });
+      return hasSubset ? [...ids] : DB.programs.map(p => p.id);
+    }
 
-        // Seed Data Awal
-        function getDefaultDB() {
-            const today = new Date();
-            const ym = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-            return {
-                programs: [
-                    { id: 1, parentId: null, kode: 'PRG-KB', nama: 'KB Liquid', tipe: 'UTAMA' },
-                    { id: 2, parentId: null, kode: 'PRG-SQ', nama: 'Saung Qurani', tipe: 'UTAMA' },
-                    { id: 3, parentId: null, kode: 'PRG-MHQ', nama: "Ma'had Himmatul Qurro'", tipe: 'UTAMA' },
-                    { id: 4, parentId: null, kode: 'PRG-MSJ', nama: 'Masjid', tipe: 'UTAMA' },
-                    // Sub-Program Ma'had Himmatul Qurro'
-                    { id: 5, parentId: 3, kode: 'SUB-MHQ-WK', nama: 'Tahfidz Weekend', tipe: 'SUB_PROGRAM' },
-                    { id: 6, parentId: 3, kode: 'SUB-MHQ-DR', nama: 'Dauroh 20 Hari Ramadhan', tipe: 'SUB_PROGRAM' },
-                    { id: 7, parentId: 3, kode: 'SUB-MHQ-TK', nama: 'Tahfidz Takhosus 1 Tahun', tipe: 'SUB_PROGRAM' },
-                    // Unit Masjid
-                    { id: 8, parentId: 4, kode: 'UNT-MSJ-ET', nama: 'Masjid El Tasnim', tipe: 'UNIT_MASJID' },
-                    { id: 9, parentId: 4, kode: 'UNT-MSJ-IM', nama: 'Masjid Imamimubin', tipe: 'UNIT_MASJID' }
-                ],
-                peserta: [
-                    { id: 1, programId: 1, nama: 'Aisyah Putri', gender: 'P', capaian: 'Iqra 3 - Lancar Makhroj', catatan: 'Sangat antusias mengikuti kelas pagi.' },
-                    { id: 2, programId: 2, nama: 'M. Fatih Al-Azhar', gender: 'L', capaian: 'Juz 30 (An-Naba - Al-Balad)', catatan: 'Perlu pengulangan hukum mad.' },
-                    { id: 3, programId: 5, nama: 'Rania Khairunnisa', gender: 'P', capaian: 'Hafal 3 Juz Mutqin', catatan: 'Hadir rutin setiap Sabtu-Ahad.' },
-                    { id: 4, programId: 7, nama: 'Zaid Abdurrahman', gender: 'L', capaian: 'Hafal 15 Juz', catatan: 'Target 30 juz selesai akhir tahun.' },
-                    { id: 5, programId: 8, nama: 'Jamaah Kajian Subuh', gender: 'L', capaian: 'Kitab Riyadhus Shalihin', catatan: 'Rutin setiap Ahad pagi.' }
-                ],
-                sdm: [
-                    { id: 1, nip: 'YLQI-001', nama: 'Ust. H. Ahmad Fauzi', jabatan: 'Mudir', programId: 3, hp: '081234567890', status: 'AKTIF' },
-                    { id: 2, nip: 'YLQI-002', nama: 'Ustadzah Siti Maryam', jabatan: 'Kepala KB Liquid', programId: 1, hp: '081298765432', status: 'AKTIF' },
-                    { id: 3, nip: 'YLQI-003', nama: 'Ust. Hendra Wijaya', jabatan: 'Bendahara Yayasan', programId: 2, hp: '085611223344', status: 'AKTIF' },
-                    { id: 4, nip: 'YLQI-004', nama: 'Pak Hasanudin', jabatan: 'Pengurus / Marbot', programId: 8, hp: '081344556677', status: 'AKTIF' }
-                ],
-                transaksi: [
-                    { id: 1, no: 'TRX-2026-001', tanggal: `${ym}-05`, jenis: 'PEMASUKAN', programId: 1, akun: 'BANK', kategori: 'SPP Bulanan', nominal: 4500000, keterangan: 'Pembayaran SPP KB Liquid', picId: 2 },
-                    { id: 2, no: 'TRX-2026-002', tanggal: `${ym}-08`, jenis: 'PEMASUKAN', programId: 5, akun: 'TUNAI', kategori: 'Infaq Pendidikan', nominal: 2750000, keterangan: 'Infaq santri Tahfidz Weekend', picId: 3 },
-                    { id: 3, no: 'TRX-2026-003', tanggal: `${ym}-10`, jenis: 'PEMASUKAN', programId: 8, akun: 'TUNAI', kategori: 'Kotak Infaq Jumat', nominal: 1850000, keterangan: 'Infaq Jumat Masjid El Tasnim', picId: 4 },
-                    { id: 4, no: 'TRX-2026-004', tanggal: `${ym}-12`, jenis: 'PENGELUARAN', programId: 7, akun: 'BANK', kategori: 'Konsumsi Santri', nominal: 3200000, keterangan: 'Kebutuhan makan santri Takhosus', picId: 3 },
-                    { id: 5, no: 'TRX-2026-005', tanggal: `${ym}-15`, jenis: 'PEMASUKAN', programId: 9, akun: 'BANK', kategori: 'Donasi Wakaf', nominal: 6000000, keterangan: 'Wakaf renovasi Masjid Imamimubin', picId: 1 },
-                    { id: 6, no: 'TRX-2026-006', tanggal: `${ym}-18`, jenis: 'PENGELUARAN', programId: 2, akun: 'TUNAI', kategori: 'Operasional', nominal: 650000, keterangan: 'Pembelian mushaf & ATK Saung Qurani', picId: 3 }
-                ],
-                users: [
-                    { id: 1, nama: 'Ust. H. Ahmad Fauzi', email: 'mudir@ylqi.or.id', role: 'Mudir', status: 'AKTIF', menus: ['dashboard', 'program', 'keuangan', 'sdm', 'hak-akses'], programScope: 'ALL' },
-                    { id: 2, nama: 'Ust. Hendra Wijaya', email: 'bendahara@ylqi.or.id', role: 'Bendahara', status: 'AKTIF', menus: ['dashboard', 'keuangan'], programScope: 'ALL' },
-                    { id: 3, nama: 'Ustadzah Nurul Huda', email: 'nurul.kbliquid@ylqi.or.id', role: 'Koordinator Program', status: 'PENDING', menus: [], programScope: '1' }
-                ]
-            };
-        }
+    function formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+    function initials(name) { return name.split(' ').map(s => s[0]).slice(0, 2).join('').toUpperCase(); }
+    function progName(id) { const p = DB.programs.find(x => x.id === id); return p ? p.nama : 'Semua Unit'; }
 
-        function loadDB() {
-            const raw = localStorage.getItem(DB_KEY);
-            if (raw) {
-                try { db = JSON.parse(raw); } catch { db = getDefaultDB(); saveDB(); }
-            } else {
-                db = getDefaultDB();
-                saveDB();
+    function navigate(menu) {
+      if (!getAllowedMenus().includes(menu)) return;
+      currentMenu = menu;
+      renderAll();
+    }
+
+    function toggleMiniSidebar() {
+      isMiniSidebar = !isMiniSidebar;
+      const sb = document.getElementById('desktop-sidebar');
+      sb.classList.toggle('w-64', !isMiniSidebar);
+      sb.classList.toggle('w-20', isMiniSidebar);
+      document.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', isMiniSidebar));
+    }
+
+    function computeFinance() {
+      const allowedProg = new Set(getUserProgramIds());
+      const monthPrefix = '2026-12';
+      const filteredTrx = DB.transaksi.filter(t => allowedProg.has(t.program_id));
+      const pemasukanBulan = filteredTrx.filter(t => t.jenis === 'PEMASUKAN' && t.tanggal.startsWith(monthPrefix)).reduce((a, b) => a + b.nominal, 0);
+      const pengeluaranBulan = filteredTrx.filter(t => t.jenis === 'PENGELUARAN' && t.tanggal.startsWith(monthPrefix)).reduce((a, b) => a + b.nominal, 0);
+      const saldoAkun = DB.akun_kas.map(ak => {
+        const trxAk = DB.transaksi.filter(t => t.akun_kas_id === ak.id);
+        const masuk = trxAk.filter(t => t.jenis === 'PEMASUKAN').reduce((a, b) => a + b.nominal, 0);
+        const keluar = trxAk.filter(t => t.jenis === 'PENGELUARAN').reduce((a, b) => a + b.nominal, 0);
+        return { ...ak, saldo: ak.saldo_awal + masuk - keluar };
+      });
+      return { filteredTrx, pemasukanBulan, pengeluaranBulan, saldoAkun };
+    }
+
+    // ==================== RENDER NAVS ====================
+    function renderNavs() {
+      const allowed = getAllowedMenus();
+      document.getElementById('desktop-nav').innerHTML = allowed.map(m => {
+        const active = m === currentMenu;
+        return `<button onclick="navigate('${m}')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition ${active ? 'bg-emerald-700 text-white' : 'text-gray-600 hover:bg-gray-100'}">
+          <i data-lucide="${MENU_META[m].icon}" class="w-4 h-4 shrink-0"></i>
+          <span class="sidebar-label ${isMiniSidebar ? 'hidden' : ''}">${MENU_META[m].label}</span>
+        </button>`;
+      }).join('');
+
+      document.getElementById('mobile-bottom-nav').innerHTML = allowed.slice(0, 4).map(m => {
+        const active = m === currentMenu;
+        return `<button onclick="navigate('${m}')" class="flex flex-col items-center gap-0.5 ${active ? 'text-emerald-700' : 'text-gray-400'}">
+          <i data-lucide="${MENU_META[m].icon}" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold">${MENU_META[m].label}</span>
+        </button>`;
+      }).join('');
+    }
+
+    // ==================== RENDER DESKTOP ====================
+    function renderDesktop() {
+      const user = getUser();
+      document.getElementById('topbar-user').textContent = `${user.nama} (${user.role.toUpperCase()})`;
+      document.getElementById('desk-user-name').textContent = user.nama;
+      document.getElementById('desk-user-role').textContent = `${user.role.toUpperCase()} • ${isMudir() ? 'Akses Penuh' : 'Terbatas'}`;
+      document.getElementById('desk-page-title').textContent = MENU_META[currentMenu].label;
+
+      const { filteredTrx, pemasukanBulan, pengeluaranBulan, saldoAkun } = computeFinance();
+      const container = document.getElementById('desktop-content');
+
+      if (currentMenu === 'dashboard') {
+        container.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-gray-200">
+              <p class="text-xs text-gray-500">Pengeluaran Bulan Ini</p>
+              <p class="text-xl font-extrabold text-rose-600 mt-1">${formatRp(pengeluaranBulan)}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-gray-200">
+              <p class="text-xs text-gray-500">Pemasukan Bulan Ini</p>
+              <p class="text-xl font-extrabold text-emerald-700 mt-1">${formatRp(pemasukanBulan)}</p>
+            </div>
+            ${saldoAkun.map(ak => `
+              <div class="bg-white p-4 rounded-2xl border border-gray-200">
+                <p class="text-xs text-gray-500">${ak.nama} (${ak.tipe})</p>
+                <p class="text-xl font-extrabold text-gray-900 mt-1">${formatRp(ak.saldo)}</p>
+              </div>
+            `).join('')}
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-gray-200">
+            <h3 class="text-sm font-bold mb-3">Grafik Pemasukan vs Pengeluaran</h3>
+            <canvas id="financeChart" height="90"></canvas>
+          </div>
+        `;
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(document.getElementById('financeChart'), {
+          type: 'bar',
+          data: {
+            labels: ['Pemasukan (Des)', 'Pengeluaran (Des)'],
+            datasets: [{ data: [pemasukanBulan, pengeluaranBulan], backgroundColor: ['#0d6e52', '#e11d48'], borderRadius: 8 }]
+          },
+          options: { plugins: { legend: { display: false } } }
+        });
+
+      } else if (currentMenu === 'program') {
+        const allowedProg = new Set(getUserProgramIds());
+        const tabBar = `
+          <div class="no-print flex items-center justify-between flex-wrap gap-2 mb-4">
+            <div class="flex gap-2">
+              <button onclick="programSubTab='list'; renderDesktop(); lucide.createIcons();" class="px-3.5 py-2 rounded-xl text-xs font-bold ${programSubTab === 'list' ? 'bg-emerald-700 text-white' : 'bg-white border text-gray-600'}">Daftar Program</button>
+              <button onclick="programSubTab='santri'; renderDesktop(); lucide.createIcons();" class="px-3.5 py-2 rounded-xl text-xs font-bold ${programSubTab === 'santri' ? 'bg-emerald-700 text-white' : 'bg-white border text-gray-600'}">Data Santri</button>
+            </div>
+            ${programSubTab === 'list'
+              ? `<button onclick="openProgramModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Program</button>`
+              : `<button onclick="openSantriModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Santri</button>`
             }
-        }
+          </div>
+        `;
 
-        function saveDB() {
-            localStorage.setItem(DB_KEY, JSON.stringify(db));
-            updatePendingBadge();
-        }
-
-        function confirmResetData() {
-            openModal('Konfirmasi Reset Data', `
-                <p class="text-sm text-slate-600">Apakah Anda yakin ingin mengembalikan seluruh database lokal ke <strong>Data Awal (Seed Data)</strong>? Semua perubahan yang belum diekspor akan hilang.</p>
-                <div class="flex justify-end gap-2 mt-4">
-                    <button onclick="closeModal()" class="px-4 py-2 text-xs font-semibold rounded-xl border border-slate-200 hover:bg-slate-50">Batal</button>
-                    <button onclick="doResetData()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 text-white hover:bg-rose-700">Ya, Reset Data</button>
+        if (programSubTab === 'list') {
+          const roots = DB.programs.filter(p => p.parent_id === null && (allowedProg.has(p.id) || DB.programs.some(s => s.parent_id === p.id && allowedProg.has(s.id))));
+          container.innerHTML = tabBar + `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + roots.map(r => {
+            const subs = DB.programs.filter(s => s.parent_id === r.id && allowedProg.has(s.id));
+            return `<div class="bg-white p-5 rounded-2xl border border-gray-200">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${r.kode}</span>
+                  <h3 class="text-base font-extrabold mt-2">${r.nama}</h3>
                 </div>
-            `);
+                <button onclick="openProgramModal(${r.id})" class="no-print px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs font-semibold flex items-center gap-1">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Edit
+                </button>
+              </div>
+              <ul class="mt-3 space-y-2 text-xs text-gray-700">
+                ${subs.length ? subs.map(s => `
+                  <li class="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-xl">
+                    <span><strong class="text-emerald-700">${s.kode}</strong> • ${s.nama}</span>
+                    <button onclick="openProgramModal(${s.id})" class="no-print text-emerald-700 hover:underline font-semibold">Edit</button>
+                  </li>
+                `).join('') : '<li class="text-gray-400">Unit mandiri</li>'}
+              </ul>
+            </div>`;
+          }).join('') + `</div>`;
+        } else {
+          const santriList = DB.santri.filter(s => allowedProg.has(s.program_id));
+          container.innerHTML = tabBar + `
+            <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-gray-50 border-b">
+                  <tr><th class="p-3">Nama Santri</th><th class="p-3">Program</th><th class="p-3">L/P</th><th class="p-3">Status</th><th class="p-3 no-print">Aksi</th></tr>
+                </thead>
+                <tbody>
+                  ${santriList.map(s => `
+                    <tr class="border-b">
+                      <td class="p-3 font-bold">${s.nama}</td>
+                      <td class="p-3">${progName(s.program_id)}</td>
+                      <td class="p-3">${s.jk}</td>
+                      <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">${s.status}</span></td>
+                      <td class="p-3 no-print">
+                        <button onclick="openSantriModal(${s.id})" class="px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 font-semibold">Edit</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
         }
 
-        function doResetData() {
-            db = getDefaultDB();
-            saveDB();
-            closeModal();
-            renderAll();
-            showToast('Database berhasil dikembalikan ke data awal.');
-        }
+      } else if (currentMenu === 'keuangan') {
+        const allowedProg = new Set(getUserProgramIds());
+        const progOptions = DB.programs.filter(p => allowedProg.has(p.id)).map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+        const kasOptions = DB.akun_kas.map(k => `<option value="${k.id}">${k.nama} (${k.tipe})</option>`).join('');
+        container.innerHTML = `
+          <form onsubmit="addTrx(event)" class="no-print bg-white p-4 rounded-2xl border border-gray-200 grid grid-cols-1 md:grid-cols-6 gap-2 mb-5">
+            <select id="trx-jenis" class="border rounded-xl px-3 py-2 text-xs font-semibold">
+              <option value="PEMASUKAN">Pemasukan</option>
+              <option value="PENGELUARAN">Pengeluaran</option>
+            </select>
+            <select id="trx-prog" class="border rounded-xl px-3 py-2 text-xs">${progOptions}</select>
+            <select id="trx-kas" class="border rounded-xl px-3 py-2 text-xs">${kasOptions}</select>
+            <input id="trx-nominal" type="number" required placeholder="Nominal" class="border rounded-xl px-3 py-2 text-xs" />
+            <input id="trx-pic" required placeholder="PIC Transaksi" class="border rounded-xl px-3 py-2 text-xs" />
+            <button class="bg-emerald-700 text-white rounded-xl text-xs font-bold py-2">Simpan</button>
+          </form>
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-gray-50 border-b">
+                <tr><th class="p-3">No</th><th class="p-3">Tanggal</th><th class="p-3">Program</th><th class="p-3">PIC</th><th class="p-3">Nominal</th><th class="p-3 no-print">Nota</th></tr>
+              </thead>
+              <tbody>
+                ${filteredTrx.map(t => `
+                  <tr class="border-b">
+                    <td class="p-3 font-mono">${t.no}</td>
+                    <td class="p-3">${t.tanggal}</td>
+                    <td class="p-3">${progName(t.program_id)}</td>
+                    <td class="p-3">${t.pic}</td>
+                    <td class="p-3 font-bold ${t.jenis === 'PEMASUKAN' ? 'text-emerald-700' : 'text-rose-600'}">${formatRp(t.nominal)}</td>
+                    <td class="p-3 no-print"><button onclick="openThermal(${t.id})" class="px-2 py-1 rounded bg-gray-100 hover:bg-gray-200 font-semibold">Thermal</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
 
-        // Helpers Lookup
-        function getProgramName(id) {
-            const p = db.programs.find(x => x.id == id);
-            return p ? p.nama : '-';
-        }
-        function getSDMName(id) {
-            const s = db.sdm.find(x => x.id == id);
-            return s ? s.nama : '-';
-        }
-
-        // Sidebar Controls
-        function toggleCollapseSidebar() {
-            const sb = document.getElementById('sidebar');
-            const icon = document.getElementById('collapse-icon');
-            sb.classList.toggle('collapsed');
-            if (sb.classList.contains('collapsed')) {
-                icon.classList.replace('fa-angles-left', 'fa-angles-right');
-            } else {
-                icon.classList.replace('fa-angles-right', 'fa-angles-left');
-            }
-        }
-        function toggleMobileSidebar() {
-            const sb = document.getElementById('sidebar');
-            const ov = document.getElementById('mobile-overlay');
-            sb.classList.toggle('-translate-x-full');
-            ov.classList.toggle('hidden');
-        }
-        function handleHeaderToggle() {
-            if (window.innerWidth < 1024) {
-                toggleMobileSidebar();
-            } else {
-                const sb = document.getElementById('sidebar');
-                sb.classList.toggle('hidden-full');
-            }
-        }
-
-        // Navigation
-        function switchTab(tabId) {
-            activeTab = tabId;
-            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
-            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                btn.classList.remove('bg-white/15', 'text-brand-gold');
-                if (btn.dataset.tab === tabId) btn.classList.add('bg-white/15', 'text-brand-gold');
-            });
-
-            const titles = {
-                'dashboard': 'Dashboard',
-                'program': 'Program & Sub-Program',
-                'keuangan': 'Keuangan Terpadu',
-                'sdm': 'Data SDM',
-                'hak-akses': 'Pengaturan Hak Akses Akun'
-            };
-            document.getElementById('page-title').textContent = titles[tabId] || 'Dashboard';
-
-            if (window.innerWidth < 1024) {
-                document.getElementById('sidebar').classList.add('-translate-x-full');
-                document.getElementById('mobile-overlay').classList.add('hidden');
-            }
-
-            if (tabId === 'dashboard') renderDashboard();
-            if (tabId === 'program') renderPrograms();
-            if (tabId === 'keuangan') { populateKeuanganFilters(); renderKeuangan(); }
-            if (tabId === 'sdm') renderSDM();
-            if (tabId === 'hak-akses') renderHakAkses();
-        }
-
-        function updatePendingBadge() {
-            const count = db.users.filter(u => u.status === 'PENDING').length;
-            const badge = document.getElementById('pending-badge');
-            badge.textContent = count;
-            if (count > 0) badge.classList.remove('hidden'); else badge.classList.add('hidden');
-        }
-
-        // Modal Controls
-        function openModal(title, htmlContent) {
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-body').innerHTML = htmlContent;
-            document.getElementById('modal-backdrop').classList.remove('hidden');
-        }
-        function closeModal() {
-            document.getElementById('modal-backdrop').classList.add('hidden');
-        }
-
-        // ==================== RENDER: DASHBOARD ====================
-        function renderDashboard() {
-            const now = new Date();
-            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-            const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-            document.getElementById('current-month-label').textContent = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
-
-            let pemasukanBulan = 0, pengeluaranBulan = 0, saldoTunai = 0, saldoBank = 0;
-
-            db.transaksi.forEach(t => {
-                const nom = Number(t.nominal) || 0;
-                if (t.tanggal.startsWith(ym)) {
-                    if (t.jenis === 'PEMASUKAN') pemasukanBulan += nom;
-                    else pengeluaranBulan += nom;
-                }
-                const delta = t.jenis === 'PEMASUKAN' ? nom : -nom;
-                if (t.akun === 'TUNAI') saldoTunai += delta;
-                if (t.akun === 'BANK') saldoBank += delta;
-            });
-
-            document.getElementById('kpi-pemasukan').textContent = formatRp(pemasukanBulan);
-            document.getElementById('kpi-pengeluaran').textContent = formatRp(pengeluaranBulan);
-            document.getElementById('kpi-tunai').textContent = formatRp(saldoTunai);
-            document.getElementById('kpi-bank').textContent = formatRp(saldoBank);
-
-            // Program Summary
-            const sumContainer = document.getElementById('dashboard-program-summary');
-            const utama = db.programs.filter(p => !p.parentId);
-            sumContainer.innerHTML = utama.map(u => {
-                const childIds = db.programs.filter(c => c.parentId == u.id).map(c => c.id);
-                const allIds = [u.id, ...childIds];
-                const jmlPeserta = db.peserta.filter(ps => allIds.includes(Number(ps.programId))).length;
-                return `
-                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                        <div>
-                            <div class="font-bold text-xs text-slate-800">${u.nama}</div>
-                            <div class="text-[10px] text-slate-500">${childIds.length > 0 ? childIds.length + ' Sub-program/Unit' : 'Program Utama'}</div>
-                        </div>
-                        <span class="bg-brand-light text-brand-dark font-bold text-xs px-2.5 py-1 rounded-lg">${jmlPeserta} Peserta</span>
-                    </div>
-                `;
-            }).join('');
-
-            // Chart.js
-            const labels = [];
-            const dataIn = [];
-            const dataOut = [];
-            utama.forEach(u => {
-                const childIds = db.programs.filter(c => c.parentId == u.id).map(c => c.id);
-                const allIds = [u.id, ...childIds];
-                labels.push(u.nama);
-                dataIn.push(db.transaksi.filter(t => allIds.includes(Number(t.programId)) && t.jenis === 'PEMASUKAN').reduce((a, b) => a + Number(b.nominal), 0));
-                dataOut.push(db.transaksi.filter(t => allIds.includes(Number(t.programId)) && t.jenis === 'PENGELUARAN').reduce((a, b) => a + Number(b.nominal), 0));
-            });
-
-            const ctx = document.getElementById('chartKeuanganProgram').getContext('2d');
-            if (chartInstance) chartInstance.destroy();
-            chartInstance = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [
-                        { label: 'Pemasukan', data: dataIn, backgroundColor: '#198754', borderRadius: 6 },
-                        { label: 'Pengeluaran', data: dataOut, backgroundColor: '#d4af37', borderRadius: 6 }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'top', labels: { font: { family: 'Plus Jakarta Sans', size: 11 } } } },
-                    scales: { y: { beginAtZero: true, ticks: { callback: val => 'Rp ' + (val / 1000000) + 'jt' } } }
-                }
-            });
-        }
-
-        // ==================== RENDER: PROGRAM ====================
-        function renderPrograms() {
-            const container = document.getElementById('program-list-container');
-            const utama = db.programs.filter(p => !p.parentId);
-
-            container.innerHTML = utama.map(u => {
-                const subs = db.programs.filter(s => s.parentId == u.id);
-                const directPeserta = db.peserta.filter(ps => ps.programId == u.id);
-
-                return `
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                        <div class="p-4 bg-gradient-to-r from-brand-light to-white border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-brand-dark text-brand-gold flex items-center justify-center font-bold">
-                                    <i class="fa-solid ${u.kode === 'PRG-MSJ' ? 'fa-mosque' : 'fa-book-open-reader'}"></i>
-                                </div>
-                                <div>
-                                    <div class="flex items-center gap-2">
-                                        <h3 class="font-bold text-brand-dark text-sm sm:text-base">${u.nama}</h3>
-                                        <span class="text-[10px] font-semibold bg-white border border-emerald-200 text-brand px-2 py-0.5 rounded-full">${u.kode}</span>
-                                    </div>
-                                    <div class="text-[11px] text-slate-500">${subs.length > 0 ? subs.length + ' Sub-program / Unit' : 'Program Utama'}</div>
-                                </div>
-                            </div>
-                            <button onclick="printLaporanCapaian(${u.id})" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 w-fit">
-                                <i class="fa-solid fa-print text-brand"></i> Cetak Laporan Capaian
-                            </button>
-                        </div>
-
-                        <div class="p-4 space-y-4">
-                            ${subs.length > 0 ? `
-                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                    ${subs.map(s => {
-                                        const subPeserta = db.peserta.filter(ps => ps.programId == s.id);
-                                        return `
-                                            <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70">
-                                                <div class="flex items-center justify-between mb-2">
-                                                    <div>
-                                                        <div class="font-bold text-xs text-slate-800">${s.nama}</div>
-                                                        <div class="text-[10px] text-slate-500">${s.tipe === 'UNIT_MASJID' ? 'Unit Masjid' : 'Sub-Program'}</div>
-                                                    </div>
-                                                    <span class="bg-brand-goldLight text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">${subPeserta.length}</span>
-                                                </div>
-                                                <div class="space-y-1.5 mt-2">
-                                                    ${subPeserta.length === 0 ? `<div class="text-[11px] text-slate-400 italic">Belum ada peserta</div>` : subPeserta.map(ps => `
-                                                        <div class="bg-white rounded-lg p-2 border border-slate-100 text-[11px]">
-                                                            <div class="font-semibold text-slate-700">${ps.nama}</div>
-                                                            <div class="text-brand font-medium">${ps.capaian || '-'}</div>
-                                                        </div>
-                                                    `).join('')}
-                                                </div>
-                                            </div>
-                                        `;
-                                    }).join('')}
-                                </div>
-                            ` : ''}
-
-                            ${directPeserta.length > 0 ? `
-                                <div>
-                                    <div class="text-xs font-bold text-slate-700 mb-2">Daftar Peserta / Santri (${directPeserta.length})</div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                                        ${directPeserta.map(ps => `
-                                            <div class="p-3 rounded-xl border border-slate-100 bg-slate-50 flex flex-col justify-between">
-                                                <div>
-                                                    <div class="font-bold text-xs text-slate-800">${ps.nama} <span class="font-normal text-slate-400">(${ps.gender})</span></div>
-                                                    <div class="text-[11px] text-brand font-semibold mt-0.5">${ps.capaian}</div>
-                                                    <div class="text-[10px] text-slate-500 mt-0.5">${ps.catatan || ''}</div>
-                                                </div>
-                                            </div>
-                                        `).join('')}
-                                    </div>
-                                </div>
-                            ` : (subs.length === 0 ? `<p class="text-xs text-slate-400 italic">Belum ada peserta terdaftar pada program ini.</p>` : '')}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function openModalProgram() {
-            const utamaOpts = db.programs.filter(p => !p.parentId).map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
-            openModal('Tambah Program / Sub-Program', `
-                <form onsubmit="saveProgram(event)" class="space-y-3 text-xs">
-                    <div>
-                        <label class="block font-semibold mb-1">Induk Program (Kosongkan jika Program Utama)</label>
-                        <select id="prg-parent" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                            <option value="">-- Program Utama Baru --</option>
-                            ${utamaOpts}
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Kode Program</label>
-                        <input id="prg-kode" required placeholder="Contoh: SUB-MHQ-04" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Nama Program / Sub-Program</label>
-                        <input id="prg-nama" required placeholder="Contoh: Tahsin Dewasa" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white font-semibold">Simpan</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveProgram(e) {
-            e.preventDefault();
-            const parentVal = document.getElementById('prg-parent').value;
-            db.programs.push({
-                id: Date.now(),
-                parentId: parentVal ? Number(parentVal) : null,
-                kode: document.getElementById('prg-kode').value.trim(),
-                nama: document.getElementById('prg-nama').value.trim(),
-                tipe: parentVal ? 'SUB_PROGRAM' : 'UTAMA'
-            });
-            saveDB();
-            closeModal();
-            renderPrograms();
-            showToast('Program baru berhasil ditambahkan.');
-        }
-
-        function openModalPeserta() {
-            const opts = db.programs.map(p => `<option value="${p.id}">${p.parentId ? '↳ ' : ''}${p.nama}</option>`).join('');
-            openModal('Tambah Peserta / Santri & Capaian', `
-                <form onsubmit="savePeserta(event)" class="space-y-3 text-xs">
-                    <div>
-                        <label class="block font-semibold mb-1">Program / Sub-Program</label>
-                        <select id="ps-program" required class="w-full border border-slate-200 rounded-xl px-3 py-2">${opts}</select>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        <div class="col-span-2">
-                            <label class="block font-semibold mb-1">Nama Peserta</label>
-                            <input id="ps-nama" required class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                        <div>
-                            <label class="block font-semibold mb-1">L/P</label>
-                            <select id="ps-gender" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                                <option value="L">L</option><option value="P">P</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Capaian Belajar</label>
-                        <input id="ps-capaian" required placeholder="Contoh: Juz 30 Mutqin / Iqra 4" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Catatan Ustadz/Guru</label>
-                        <textarea id="ps-catatan" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white font-semibold">Simpan Peserta</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function savePeserta(e) {
-            e.preventDefault();
-            db.peserta.push({
-                id: Date.now(),
-                programId: Number(document.getElementById('ps-program').value),
-                nama: document.getElementById('ps-nama').value.trim(),
-                gender: document.getElementById('ps-gender').value,
-                capaian: document.getElementById('ps-capaian').value.trim(),
-                catatan: document.getElementById('ps-catatan').value.trim()
-            });
-            saveDB();
-            closeModal();
-            renderPrograms();
-            showToast('Data peserta & capaian belajar berhasil disimpan.');
-        }
-
-        // ==================== RENDER: KEUANGAN ====================
-        function populateKeuanganFilters() {
-            const sel = document.getElementById('filter-trx-program');
-            const cur = sel.value;
-            sel.innerHTML = `<option value="">Semua Program / Unit</option>` + db.programs.map(p => `<option value="${p.id}">${p.parentId ? '↳ ' : ''}${p.nama}</option>`).join('');
-            sel.value = cur;
-        }
-
-        function resetFilterKeuangan() {
-            document.getElementById('filter-trx-program').value = '';
-            document.getElementById('filter-trx-jenis').value = '';
-            document.getElementById('filter-trx-akun').value = '';
-            renderKeuangan();
-        }
-
-        function getFilteredTransaksi() {
-            const fPrg = document.getElementById('filter-trx-program').value;
-            const fJenis = document.getElementById('filter-trx-jenis').value;
-            const fAkun = document.getElementById('filter-trx-akun').value;
-            return db.transaksi.filter(t => {
-                if (fPrg && t.programId != fPrg) return false;
-                if (fJenis && t.jenis !== fJenis) return false;
-                if (fAkun && t.akun !== fAkun) return false;
-                return true;
-            }).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
-        }
-
-        function renderKeuangan() {
-            const rows = getFilteredTransaksi();
-            const tbody = document.getElementById('keuangan-table-body');
-            if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400">Tidak ada transaksi yang sesuai filter.</td></tr>`;
-                return;
-            }
-            tbody.innerHTML = rows.map(t => `
-                <tr class="hover:bg-slate-50/80 transition">
-                    <td class="p-3.5">
-                        <div class="font-semibold text-slate-800">${t.tanggal}</div>
-                        <div class="text-[10px] text-slate-400 font-mono">${t.no}</div>
+      } else if (currentMenu === 'sdm') {
+        container.innerHTML = `
+          <div class="no-print flex justify-end mb-4">
+            <button onclick="openSdmModal()" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> Tambah SDM
+            </button>
+          </div>
+          <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-gray-50 border-b">
+                <tr><th class="p-3">Nama</th><th class="p-3">Jabatan</th><th class="p-3">Unit</th><th class="p-3">Status</th><th class="p-3 no-print">Aksi</th></tr>
+              </thead>
+              <tbody>
+                ${DB.sdm.map(s => `
+                  <tr class="border-b">
+                    <td class="p-3 font-bold">${s.nama}</td>
+                    <td class="p-3">${s.jabatan}</td>
+                    <td class="p-3">${s.program_id ? progName(s.program_id) : 'Yayasan'}</td>
+                    <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">${s.status}</span></td>
+                    <td class="p-3 no-print">
+                      <button onclick="openSdmModal(${s.id})" class="px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 font-semibold">Edit</button>
                     </td>
-                    <td class="p-3.5 font-medium text-brand-dark">${getProgramName(t.programId)}</td>
-                    <td class="p-3.5">
-                        <div class="font-semibold text-slate-700">${t.kategori}</div>
-                        <div class="text-[11px] text-slate-500">${t.keterangan || '-'}</div>
-                    </td>
-                    <td class="p-3.5">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.akun === 'TUNAI' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${t.akun}</span>
-                        <div class="text-[10px] text-slate-500 mt-1">PIC: ${getSDMName(t.picId)}</div>
-                    </td>
-                    <td class="p-3.5 text-right font-bold ${t.jenis === 'PEMASUKAN' ? 'text-brand' : 'text-rose-600'}">
-                        ${t.jenis === 'PEMASUKAN' ? '+' : '-'} ${formatRp(t.nominal)}
-                    </td>
-                    <td class="p-3.5 text-center">
-                        <div class="flex items-center justify-center gap-1.5">
-                            <button onclick="printNotaThermal(${t.id})" title="Cetak Nota Thermal" class="p-1.5 rounded-lg bg-slate-100 hover:bg-brand-light text-brand-dark transition">
-                                <i class="fa-solid fa-receipt"></i>
-                            </button>
-                            <button onclick="deleteTransaksi(${t.id})" title="Hapus" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+      } else if (currentMenu === 'hak_akses') {
+        if (!isMudir()) {
+          container.innerHTML = '<div class="p-6 bg-white rounded-2xl border text-xs text-rose-600 font-bold">Hanya Mudir yang dapat mengatur hak akses akun.</div>';
+          return;
         }
-
-        function openModalTransaksi() {
-            const prgOpts = db.programs.map(p => `<option value="${p.id}">${p.parentId ? '↳ ' : ''}${p.nama}</option>`).join('');
-            const picOpts = db.sdm.map(s => `<option value="${s.id}">${s.nama} (${s.jabatan})</option>`).join('');
-            const today = new Date().toISOString().split('T')[0];
-
-            openModal('Tambah Transaksi Keuangan', `
-                <form onsubmit="saveTransaksi(event)" class="space-y-3 text-xs">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold mb-1">Tanggal</label>
-                            <input type="date" id="trx-tgl" value="${today}" required class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                        <div>
-                            <label class="block font-semibold mb-1">Jenis Transaksi</label>
-                            <select id="trx-jenis" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                                <option value="PEMASUKAN">Pemasukan</option>
-                                <option value="PENGELUARAN">Pengeluaran</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold mb-1">Program / Sub-Program</label>
-                            <select id="trx-prg" required class="w-full border border-slate-200 rounded-xl px-3 py-2">${prgOpts}</select>
-                        </div>
-                        <div>
-                            <label class="block font-semibold mb-1">Akun Kas</label>
-                            <select id="trx-akun" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                                <option value="TUNAI">Kas Tunai</option>
-                                <option value="BANK">Kas Bank</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold mb-1">Kategori</label>
-                            <input id="trx-kategori" required placeholder="SPP / Infaq / Operasional" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                        <div>
-                            <label class="block font-semibold mb-1">Nominal (Rp)</label>
-                            <input type="number" id="trx-nominal" min="1000" required placeholder="500000" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">PIC (Penanggung Jawab Transaksi)</label>
-                        <select id="trx-pic" class="w-full border border-slate-200 rounded-xl px-3 py-2">${picOpts}</select>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Keterangan</label>
-                        <textarea id="trx-ket" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2"></textarea>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white font-semibold">Simpan Transaksi</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveTransaksi(e) {
-            e.preventDefault();
-            const no = `TRX-${new Date().getFullYear()}-${String(db.transaksi.length + 1).padStart(3, '0')}`;
-            db.transaksi.push({
-                id: Date.now(),
-                no,
-                tanggal: document.getElementById('trx-tgl').value,
-                jenis: document.getElementById('trx-jenis').value,
-                programId: Number(document.getElementById('trx-prg').value),
-                akun: document.getElementById('trx-akun').value,
-                kategori: document.getElementById('trx-kategori').value.trim(),
-                nominal: Number(document.getElementById('trx-nominal').value),
-                picId: Number(document.getElementById('trx-pic').value),
-                keterangan: document.getElementById('trx-ket').value.trim()
-            });
-            saveDB();
-            closeModal();
-            renderKeuangan();
-            showToast('Transaksi berhasil dicatat.');
-        }
-
-        function deleteTransaksi(id) {
-            db.transaksi = db.transaksi.filter(t => t.id !== id);
-            saveDB();
-            renderKeuangan();
-            showToast('Transaksi dihapus.', 'info');
-        }
-
-        // ==================== RENDER: SDM ====================
-        function renderSDM() {
-            const tbody = document.getElementById('sdm-table-body');
-            tbody.innerHTML = db.sdm.map(s => `
-                <tr class="hover:bg-slate-50 transition">
-                    <td class="p-3.5 font-mono text-slate-500">${s.nip}</td>
-                    <td class="p-3.5 font-bold text-slate-800">${s.nama}</td>
-                    <td class="p-3.5">${s.jabatan}</td>
-                    <td class="p-3.5 text-brand-dark font-medium">${getProgramName(s.programId)}</td>
-                    <td class="p-3.5">${s.hp || '-'}</td>
-                    <td class="p-3.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">${s.status}</span></td>
-                    <td class="p-3.5 text-center">
-                        <div class="flex items-center justify-center gap-1.5">
-                            <button onclick="openModalSDM(${s.id})" class="p-1.5 rounded-lg bg-slate-100 hover:bg-amber-100 text-amber-700"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteSDM(${s.id})" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function openModalSDM(editId = null) {
-            const existing = editId ? db.sdm.find(x => x.id == editId) : null;
-            const prgOpts = db.programs.map(p => `<option value="${p.id}" ${existing && existing.programId == p.id ? 'selected' : ''}>${p.parentId ? '↳ ' : ''}${p.nama}</option>`).join('');
-            openModal(existing ? 'Edit Data SDM' : 'Tambah Data SDM', `
-                <form onsubmit="saveSDM(event, ${editId || 'null'})" class="space-y-3 text-xs">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold mb-1">NIP</label>
-                            <input id="sdm-nip" value="${existing ? existing.nip : ''}" required placeholder="YLQI-005" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                        <div>
-                            <label class="block font-semibold mb-1">Status</label>
-                            <select id="sdm-status" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                                <option value="AKTIF" ${existing && existing.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option>
-                                <option value="CUTI" ${existing && existing.status === 'CUTI' ? 'selected' : ''}>CUTI</option>
-                                <option value="NONAKTIF" ${existing && existing.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Nama Lengkap</label>
-                        <input id="sdm-nama" value="${existing ? existing.nama : ''}" required class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label class="block font-semibold mb-1">Jabatan</label>
-                            <input id="sdm-jabatan" value="${existing ? existing.jabatan : ''}" required placeholder="Ustadz / Guru / Staf" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                        <div>
-                            <label class="block font-semibold mb-1">No HP</label>
-                            <input id="sdm-hp" value="${existing ? existing.hp : ''}" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Unit Penempatan / Program</label>
-                        <select id="sdm-prg" class="w-full border border-slate-200 rounded-xl px-3 py-2">${prgOpts}</select>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white font-semibold">Simpan SDM</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveSDM(e, editId) {
-            e.preventDefault();
-            const payload = {
-                id: editId || Date.now(),
-                nip: document.getElementById('sdm-nip').value.trim(),
-                nama: document.getElementById('sdm-nama').value.trim(),
-                jabatan: document.getElementById('sdm-jabatan').value.trim(),
-                hp: document.getElementById('sdm-hp').value.trim(),
-                programId: Number(document.getElementById('sdm-prg').value),
-                status: document.getElementById('sdm-status').value
-            };
-            if (editId) {
-                const idx = db.sdm.findIndex(x => x.id == editId);
-                if (idx > -1) db.sdm[idx] = payload;
-            } else {
-                db.sdm.push(payload);
-            }
-            saveDB();
-            closeModal();
-            renderSDM();
-            showToast('Data SDM berhasil disimpan.');
-        }
-
-        function deleteSDM(id) {
-            db.sdm = db.sdm.filter(x => x.id !== id);
-            saveDB();
-            renderSDM();
-            showToast('Data SDM dihapus.', 'info');
-        }
-
-        // ==================== RENDER: HAK AKSES AKUN ====================
-        function renderHakAkses() {
-            const pendings = db.users.filter(u => u.status === 'PENDING');
-            const actives = db.users.filter(u => u.status === 'AKTIF');
-
-            const pContainer = document.getElementById('pending-users-container');
-            if (pendings.length === 0) {
-                pContainer.innerHTML = `<div class="text-xs text-amber-800/70 italic">Tidak ada akun yang menunggu verifikasi.</div>`;
-            } else {
-                pContainer.innerHTML = pendings.map(u => `
-                    <div class="bg-white rounded-xl p-4 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <div class="font-bold text-sm text-slate-800">${u.nama}</div>
-                            <div class="text-xs text-slate-500">${u.email} • Mengajukan sebagai: <strong>${u.role}</strong></div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="openModalApproveUser(${u.id})" class="bg-brand hover:bg-brand-dark text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
-                                <i class="fa-solid fa-check mr-1"></i> Setujui & Atur Akses
-                            </button>
-                            <button onclick="rejectUser(${u.id})" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold px-3.5 py-2 rounded-xl transition">
-                                Tolak
-                            </button>
-                        </div>
-                    </div>
-                `).join('');
-            }
-
-            const aBody = document.getElementById('active-users-table-body');
-            aBody.innerHTML = actives.map(u => `
-                <tr class="hover:bg-slate-50">
-                    <td class="p-3.5">
-                        <div class="font-bold text-slate-800">${u.nama}</div>
-                        <div class="text-[11px] text-slate-500">${u.email}</div>
-                    </td>
-                    <td class="p-3.5"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${u.role === 'Mudir' ? 'bg-brand-goldLight text-amber-800' : 'bg-brand-light text-brand-dark'}">${u.role}</span></td>
-                    <td class="p-3.5 text-[11px] text-slate-600">${u.menus.join(', ')}</td>
-                    <td class="p-3.5 text-[11px] font-medium">${u.programScope === 'ALL' ? 'Semua Program' : getProgramName(u.programScope)}</td>
-                    <td class="p-3.5 text-center">
-                        <button onclick="openModalApproveUser(${u.id})" class="text-xs font-semibold text-brand hover:underline">Atur Akses</button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function openModalApproveUser(userId) {
-            const u = db.users.find(x => x.id == userId);
-            if (!u) return;
-            const prgOpts = `<option value="ALL" ${u.programScope === 'ALL' ? 'selected' : ''}>Semua Program</option>` + db.programs.map(p => `<option value="${p.id}" ${u.programScope == p.id ? 'selected' : ''}>${p.nama}</option>`).join('');
-            const allMenus = [
-                { k: 'dashboard', l: 'Dashboard' },
-                { k: 'program', l: 'Program' },
-                { k: 'keuangan', l: 'Keuangan' },
-                { k: 'sdm', l: 'SDM' },
-                { k: 'hak-akses', l: 'Hak Akses Akun' }
-            ];
-            openModal(`Persetujuan & Hak Akses: ${u.nama}`, `
-                <form onsubmit="saveUserAccess(event, ${u.id})" class="space-y-3 text-xs">
-                    <div>
-                        <label class="block font-semibold mb-1">Role / Peran</label>
-                        <select id="usr-role" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                            <option value="Mudir" ${u.role === 'Mudir' ? 'selected' : ''}>Mudir (Akses Penuh)</option>
-                            <option value="Bendahara" ${u.role === 'Bendahara' ? 'selected' : ''}>Bendahara</option>
-                            <option value="Koordinator Program" ${u.role === 'Koordinator Program' ? 'selected' : ''}>Koordinator Program</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Batasan Program</label>
-                        <select id="usr-scope" class="w-full border border-slate-200 rounded-xl px-3 py-2">${prgOpts}</select>
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1.5">Izin Menu Sidebar</label>
-                        <div class="grid grid-cols-2 gap-2">
-                            ${allMenus.map(m => `
-                                <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 cursor-pointer">
-                                    <input type="checkbox" name="usr-menu" value="${m.k}" ${u.menus.includes(m.k) || u.role === 'Mudir' ? 'checked' : ''} class="accent-brand">
-                                    <span>${m.l}</span>
-                                </label>
-                            `).join('')}
-                        </div>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand text-white font-semibold">Simpan & Aktifkan Akun</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveUserAccess(e, userId) {
-            e.preventDefault();
-            const u = db.users.find(x => x.id == userId);
-            if (!u) return;
-            u.status = 'AKTIF';
-            u.role = document.getElementById('usr-role').value;
-            u.programScope = document.getElementById('usr-scope').value;
-            u.menus = Array.from(document.querySelectorAll('input[name="usr-menu"]:checked')).map(cb => cb.value);
-            saveDB();
-            closeModal();
-            renderHakAkses();
-            showToast(`Hak akses untuk ${u.nama} berhasil disimpan & diaktifkan.`);
-        }
-
-        function rejectUser(userId) {
-            db.users = db.users.filter(x => x.id !== userId);
-            saveDB();
-            renderHakAkses();
-            showToast('Pengajuan akun telah ditolak dan dihapus.', 'info');
-        }
-
-        function openModalRegistrasiPending() {
-            openModal('Simulasi Registrasi Akun Baru', `
-                <form onsubmit="saveRegistrasiPending(event)" class="space-y-3 text-xs">
-                    <div>
-                        <label class="block font-semibold mb-1">Nama Lengkap</label>
-                        <input id="reg-nama" required placeholder="Contoh: Ust. Salman Al-Farisi" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Email</label>
-                        <input type="email" id="reg-email" required placeholder="salman@ylqi.or.id" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Peran yang Diajukan</label>
-                        <select id="reg-role" class="w-full border border-slate-200 rounded-xl px-3 py-2">
-                            <option value="Koordinator Program">Koordinator Program</option>
-                            <option value="Bendahara">Bendahara</option>
-                        </select>
-                    </div>
-                    <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200">Batal</button>
-                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-gold text-brand-dark font-bold">Kirim ke Antrean Pending</button>
-                    </div>
-                </form>
-            `);
-        }
-
-        function saveRegistrasiPending(e) {
-            e.preventDefault();
-            db.users.push({
-                id: Date.now(),
-                nama: document.getElementById('reg-nama').value.trim(),
-                email: document.getElementById('reg-email').value.trim(),
-                role: document.getElementById('reg-role').value,
-                status: 'PENDING',
-                menus: [],
-                programScope: 'ALL'
-            });
-            saveDB();
-            closeModal();
-            renderHakAkses();
-            showToast('Akun baru masuk ke antrean verifikasi (Pending).');
-        }
-
-        // ==================== PRINT: THERMAL & PDF REPORTS ====================
-        function printNotaThermal(trxId) {
-            const t = db.transaksi.find(x => x.id == trxId);
-            if (!t) return;
-            const area = document.getElementById('print-area');
-            area.className = 'thermal-mode';
-            area.innerHTML = `
-                <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:8px; margin-bottom:8px;">
-                    <div style="font-weight:bold; font-size:14px;">YAYASAN LITERASI QURAN INDONESIA</div>
-                    <div style="font-size:10px;">Bukti Transaksi Keuangan (${t.jenis})</div>
+        const pending = DB.users.filter(u => u.status_verifikasi === 'PENDING');
+        container.innerHTML = `
+          <div class="bg-white p-5 rounded-2xl border border-gray-200 mb-5">
+            <h3 class="text-sm font-bold mb-3">Antrean Verifikasi Akun Baru (${pending.length})</h3>
+            ${pending.length ? pending.map(u => `
+              <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-b text-xs">
+                <div><span class="font-bold">${u.nama}</span> (${u.email}) • Pengajuan: <span class="font-semibold text-emerald-700">${u.role}</span></div>
+                <div class="flex gap-2">
+                  <button onclick="verifyUser(${u.id}, 'APPROVED')" class="px-3 py-1 rounded-lg bg-emerald-700 text-white font-bold">Setujui</button>
+                  <button onclick="verifyUser(${u.id}, 'REJECTED')" class="px-3 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">Tolak</button>
                 </div>
-                <div style="font-size:11px; line-height:1.6;">
-                    <div>No: <b>${t.no}</b></div>
-                    <div>Tgl: ${t.tanggal}</div>
-                    <div>Program: ${getProgramName(t.programId)}</div>
-                    <div>Akun: ${t.akun}</div>
-                    <div>Kategori: ${t.kategori}</div>
-                    <div>PIC: ${getSDMName(t.picId)}</div>
-                    <div>Ket: ${t.keterangan || '-'}</div>
-                </div>
-                <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; margin:8px 0; padding:6px 0; font-size:13px; font-weight:bold; display:flex; justify-content:space-between;">
-                    <span>TOTAL</span><span>${formatRp(t.nominal)}</span>
-                </div>
-                <div style="text-align:center; font-size:10px; margin-top:10px;">
-                    Jazakumullahu Khairan Katsiran.<br>Dana yayasan tidak dicampur dana pribadi.
-                </div>
-            `;
-            window.print();
-        }
-
-        function printLaporanKeuangan() {
-            const rows = getFilteredTransaksi();
-            const totalIn = rows.filter(r => r.jenis === 'PEMASUKAN').reduce((a, b) => a + Number(b.nominal), 0);
-            const totalOut = rows.filter(r => r.jenis === 'PENGELUARAN').reduce((a, b) => a + Number(b.nominal), 0);
-            const area = document.getElementById('print-area');
-            area.className = '';
-            area.innerHTML = `
-                <div style="font-family: 'Plus Jakarta Sans', sans-serif; color:#1e293b;">
-                    <h2 style="margin:0; color:#0f5132;">LAPORAN KEUANGAN - YAYASAN LITERASI QURAN INDONESIA</h2>
-                    <p style="font-size:12px; color:#64748b; margin-top:4px;">Dicetak pada: ${new Date().toLocaleDateString('id-ID')}</p>
-                    <table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:12px;">
-                        <thead>
-                            <tr style="background:#f1f5f9;">
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Tanggal</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Program</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Kategori</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Akun</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:right;">Nominal</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rows.map(r => `
-                                <tr>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${r.tanggal}</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${getProgramName(r.programId)}</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${r.kategori}</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${r.akun}</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px; text-align:right;">${r.jenis === 'PEMASUKAN' ? '+' : '-'} ${formatRp(r.nominal)}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
-                    <div style="margin-top:16px; font-size:13px; text-align:right;">
-                        <div>Total Pemasukan: <b>${formatRp(totalIn)}</b></div>
-                        <div>Total Pengeluaran: <b>${formatRp(totalOut)}</b></div>
-                        <div style="font-size:15px; color:#0f5132; margin-top:4px;">Surplus / (Defisit): <b>${formatRp(totalIn - totalOut)}</b></div>
+              </div>
+            `).join('') : '<p class="text-xs text-gray-400">Tidak ada akun menunggu verifikasi.</p>'}
+          </div>
+          <div class="space-y-4">
+            ${DB.users.filter(u => u.role !== 'mudir' && u.status_verifikasi === 'APPROVED').map(u => {
+              const allowedMenus = DB.user_permissions.filter(p => p.user_id === u.id && p.can_view).map(p => p.menu);
+              const selectedProgs = new Set(DB.user_permissions.filter(p => p.user_id === u.id).flatMap(p => p.program_ids || []));
+              return `
+                <div class="bg-white p-5 rounded-2xl border border-gray-200 text-xs space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-extrabold text-sm text-gray-900">${u.nama} <span class="text-emerald-700 font-semibold">(${u.role})</span></span>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${Object.keys(MENU_META).map(m => `
+                        <label class="flex items-center gap-1 bg-gray-50 px-2.5 py-1 rounded-lg border cursor-pointer">
+                          <input type="checkbox" ${allowedMenus.includes(m) ? 'checked' : ''} onchange="toggleMenuPerm(${u.id}, '${m}', this.checked)" />
+                          ${MENU_META[m].label}
+                        </label>
+                      `).join('')}
                     </div>
+                  </div>
+                  <div class="border-t pt-2.5">
+                    <p class="text-[11px] font-semibold text-gray-500 mb-1.5">Batasan Program &amp; Sub-Program (kosong = semua program):</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${DB.programs.map(pr => `
+                        <label class="flex items-center gap-1 bg-emerald-50/60 px-2 py-1 rounded border border-emerald-100 cursor-pointer">
+                          <input type="checkbox" ${selectedProgs.has(pr.id) ? 'checked' : ''} onchange="toggleProgPerm(${u.id}, ${pr.id}, this.checked)" />
+                          ${pr.nama}
+                        </label>
+                      `).join('')}
+                    </div>
+                  </div>
                 </div>
-            `;
-            window.print();
-        }
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
 
-        function printLaporanCapaian(programId) {
-            const prog = db.programs.find(p => p.id == programId);
-            if (!prog) return;
-            const childIds = db.programs.filter(c => c.parentId == programId).map(c => c.id);
-            const allIds = [programId, ...childIds];
-            const rows = db.peserta.filter(ps => allIds.includes(Number(ps.programId)));
-            const area = document.getElementById('print-area');
-            area.className = '';
-            area.innerHTML = `
-                <div style="font-family: 'Plus Jakarta Sans', sans-serif; color:#1e293b;">
-                    <h2 style="margin:0; color:#0f5132;">LAPORAN CAPAIAN BELAJAR - ${prog.nama.toUpperCase()}</h2>
-                    <p style="font-size:12px; color:#64748b; margin-top:4px;">Yayasan Literasi Quran Indonesia • Dicetak pada: ${new Date().toLocaleDateString('id-ID')}</p>
-                    <table style="width:100%; border-collapse:collapse; margin-top:16px; font-size:12px;">
-                        <thead>
-                            <tr style="background:#f1f5f9;">
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Nama Peserta</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Program / Unit</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Capaian Belajar</th>
-                                <th style="border:1px solid #cbd5e1; padding:8px; text-align:left;">Catatan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rows.length === 0 ? `<tr><td colspan="4" style="border:1px solid #cbd5e1; padding:8px; text-align:center;">Belum ada data peserta.</td></tr>` : rows.map(r => `
-                                <tr>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${r.nama} (${r.gender})</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${getProgramName(r.programId)}</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${r.capaian}</td>
-                                    <td style="border:1px solid #cbd5e1; padding:6px;">${r.catatan || '-'}</td>
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
+    // ==================== RENDER MOBILE ====================
+    function renderMobile() {
+      const user = getUser();
+      document.getElementById('mob-initials').textContent = initials(user.nama);
+      document.getElementById('mob-name').textContent = user.nama;
+      document.getElementById('mob-role').textContent = `${user.role.toUpperCase()} • YLQI`;
+      const pendingCount = DB.users.filter(u => u.status_verifikasi === 'PENDING').length;
+      document.getElementById('mob-pending-dot').classList.toggle('hidden', !(isMudir() && pendingCount > 0));
+
+      const allowed = getAllowedMenus();
+      const { filteredTrx, pemasukanBulan, pengeluaranBulan } = computeFinance();
+      const quickItems = [];
+      allowed.forEach(m => (QUICK_ACTIONS_BY_MENU[m] || []).forEach(q => quickItems.push(q)));
+
+      const heroTitle = user.role === 'ustadz' ? 'MENGAJAR & PROGRAM' : (user.role === 'bendahara' ? 'KAS BULAN INI' : 'RINGKASAN YAYASAN');
+      const heroVal = user.role === 'bendahara' ? formatRp(pemasukanBulan - pengeluaranBulan) : formatRp(pengeluaranBulan);
+
+      document.getElementById('mobile-content').innerHTML = `
+        <section class="emerald-card rounded-3xl p-5 text-white shadow-md">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-100">${heroTitle}</p>
+          <p class="text-2xl font-extrabold mt-1">${heroVal}</p>
+          <p class="text-xs text-emerald-100/90 mt-0.5">Desember 2026 • ${allowed.length} Menu Aktif</p>
+          <div class="flex justify-between text-[11px] border-t border-white/15 mt-3 pt-2.5">
+            <span>Masuk: ${formatRp(pemasukanBulan)}</span>
+            <span>Keluar: ${formatRp(pengeluaranBulan)}</span>
+          </div>
+        </section>
+
+        <section class="bg-white rounded-3xl p-4 border border-gray-100 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-gray-900">Menu Cepat</h2>
+            <span class="text-[10px] text-gray-400">Sesuai Jabatan</span>
+          </div>
+          <div class="grid grid-cols-4 gap-3">
+            ${quickItems.slice(0, 8).map(q => `
+              <button onclick="navigate('${q.menu}')" class="flex flex-col items-center gap-1.5">
+                <div class="w-11 h-11 rounded-2xl ${q.bg} ${q.color} flex items-center justify-center">
+                  <i data-lucide="${q.icon}" class="w-5 h-5"></i>
                 </div>
-            `;
-            window.print();
-        }
+                <span class="text-[10px] font-semibold text-gray-700 text-center leading-tight">${q.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
 
-        function renderAll() {
-            updatePendingBadge();
-            switchTab(activeTab);
-        }
+        <section class="space-y-2">
+          <h2 class="text-xs font-bold text-gray-700 px-1">Aktivitas Terkait Program Anda</h2>
+          ${filteredTrx.slice(0, 4).map(t => `
+            <div class="bg-white p-3 rounded-2xl border border-gray-100 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-bold text-gray-900">${t.ket || t.no}</p>
+                <p class="text-[11px] text-gray-500">${progName(t.program_id)} • PIC: ${t.pic}</p>
+              </div>
+              <span class="text-xs font-extrabold ${t.jenis === 'PEMASUKAN' ? 'text-emerald-700' : 'text-rose-600'}">${formatRp(t.nominal)}</span>
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
 
-        window.onload = () => {
-            loadDB();
-            renderAll();
-        };
-    </script>
+    // ==================== MODALS: EDIT PROGRAM, SANTRI, SDM ====================
+    function openEditModal(title, html) {
+      document.getElementById('edit-modal-title').textContent = title;
+      document.getElementById('edit-modal-body').innerHTML = html;
+      document.getElementById('edit-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeEditModal() { document.getElementById('edit-modal').classList.add('hidden'); }
+
+    function openProgramModal(id = null) {
+      const p = id ? DB.programs.find(x => x.id === id) : { kode: '', nama: '', parent_id: null, tipe: 'UTAMA' };
+      const parentOpts = `<option value="">-- Program Utama (Tidak Ada Induk) --</option>` +
+        DB.programs.filter(x => x.parent_id === null && x.id !== id).map(x => `<option value="${x.id}" ${p.parent_id === x.id ? 'selected' : ''}>${x.nama}</option>`).join('');
+      openEditModal(id ? 'Edit Data Program' : 'Tambah Program Baru', `
+        <form onsubmit="saveProgram(event, ${id || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold block mb-1">Kode Program</label><input id="ep-kode" required value="${p.kode}" class="w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-semibold block mb-1">Nama Program / Sub-Program</label><input id="ep-nama" required value="${p.nama}" class="w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-semibold block mb-1">Induk Program</label><select id="ep-parent" class="w-full border rounded-xl px-3 py-2 bg-white">${parentOpts}</select></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-gray-100 font-bold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Simpan</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveProgram(e, id) {
+      e.preventDefault();
+      const kode = document.getElementById('ep-kode').value.trim();
+      const nama = document.getElementById('ep-nama').value.trim();
+      const parentVal = document.getElementById('ep-parent').value;
+      const parent_id = parentVal ? Number(parentVal) : null;
+      const tipe = parent_id ? 'SUB_PROGRAM' : 'UTAMA';
+      if (id) {
+        const p = DB.programs.find(x => x.id === id);
+        if (p) Object.assign(p, { kode, nama, parent_id, tipe });
+      } else {
+        DB.programs.push({ id: Date.now(), kode, nama, parent_id, tipe });
+      }
+      saveDB(); closeEditModal(); renderAll();
+    }
+
+    function openSantriModal(id = null) {
+      const s = id ? DB.santri.find(x => x.id === id) : { nama: '', program_id: DB.programs[0]?.id, jk: 'L', status: 'AKTIF' };
+      const progOpts = DB.programs.map(p => `<option value="${p.id}" ${s.program_id === p.id ? 'selected' : ''}>${p.nama}</option>`).join('');
+      openEditModal(id ? 'Edit Data Santri' : 'Tambah Santri Baru', `
+        <form onsubmit="saveSantri(event, ${id || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold block mb-1">Nama Santri</label><input id="es-nama" required value="${s.nama}" class="w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-semibold block mb-1">Program / Sub-Program</label><select id="es-prog" class="w-full border rounded-xl px-3 py-2 bg-white">${progOpts}</select></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-semibold block mb-1">Jenis Kelamin</label><select id="es-jk" class="w-full border rounded-xl px-3 py-2 bg-white"><option value="L" ${s.jk === 'L' ? 'selected' : ''}>Laki-laki</option><option value="P" ${s.jk === 'P' ? 'selected' : ''}>Perempuan</option></select></div>
+            <div><label class="font-semibold block mb-1">Status</label><select id="es-status" class="w-full border rounded-xl px-3 py-2 bg-white"><option ${s.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option><option ${s.status === 'LULUS' ? 'selected' : ''}>LULUS</option><option ${s.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option></select></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-gray-100 font-bold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Simpan</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveSantri(e, id) {
+      e.preventDefault();
+      const data = {
+        nama: document.getElementById('es-nama').value.trim(),
+        program_id: Number(document.getElementById('es-prog').value),
+        jk: document.getElementById('es-jk').value,
+        status: document.getElementById('es-status').value
+      };
+      if (id) {
+        const s = DB.santri.find(x => x.id === id);
+        if (s) Object.assign(s, data);
+      } else {
+        DB.santri.push({ id: Date.now(), ...data });
+      }
+      saveDB(); closeEditModal(); renderAll();
+    }
+
+    function openSdmModal(id = null) {
+      const s = id ? DB.sdm.find(x => x.id === id) : { nama: '', jabatan: '', program_id: null, status: 'AKTIF' };
+      const progOpts = `<option value="">-- Yayasan / Semua Unit --</option>` + DB.programs.map(p => `<option value="${p.id}" ${s.program_id === p.id ? 'selected' : ''}>${p.nama}</option>`).join('');
+      openEditModal(id ? 'Edit Data SDM' : 'Tambah SDM Baru', `
+        <form onsubmit="saveSdm(event, ${id || 'null'})" class="space-y-3 text-xs">
+          <div><label class="font-semibold block mb-1">Nama Lengkap</label><input id="ed-nama" required value="${s.nama}" class="w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-semibold block mb-1">Jabatan</label><input id="ed-jab" required value="${s.jabatan}" class="w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="font-semibold block mb-1">Penempatan Unit</label><select id="ed-prog" class="w-full border rounded-xl px-3 py-2 bg-white">${progOpts}</select></div>
+          <div><label class="font-semibold block mb-1">Status</label><select id="ed-status" class="w-full border rounded-xl px-3 py-2 bg-white"><option ${s.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option><option ${s.status === 'CUTI' ? 'selected' : ''}>CUTI</option><option ${s.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option></select></div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-gray-100 font-bold">Batal</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Simpan</button>
+          </div>
+        </form>
+      `);
+    }
+    function saveSdm(e, id) {
+      e.preventDefault();
+      const pVal = document.getElementById('ed-prog').value;
+      const data = {
+        nama: document.getElementById('ed-nama').value.trim(),
+        jabatan: document.getElementById('ed-jab').value.trim(),
+        program_id: pVal ? Number(pVal) : null,
+        status: document.getElementById('ed-status').value
+      };
+      if (id) {
+        const s = DB.sdm.find(x => x.id === id);
+        if (s) Object.assign(s, data);
+      } else {
+        DB.sdm.push({ id: Date.now(), ...data });
+      }
+      saveDB(); closeEditModal(); renderAll();
+    }
+
+    // ==================== TRANSAKSI & HAK AKSES ====================
+    function addTrx(e) {
+      e.preventDefault();
+      DB.transaksi.unshift({
+        id: Date.now(),
+        no: 'TRX-' + String(DB.transaksi.length + 1).padStart(3, '0'),
+        tanggal: '2026-12-30',
+        jenis: document.getElementById('trx-jenis').value,
+        program_id: Number(document.getElementById('trx-prog').value),
+        akun_kas_id: Number(document.getElementById('trx-kas').value),
+        nominal: Number(document.getElementById('trx-nominal').value),
+        pic: document.getElementById('trx-pic').value,
+        ket: 'Input Kas Langsung'
+      });
+      saveDB(); renderAll();
+    }
+
+    function openThermal(id) {
+      const t = DB.transaksi.find(x => x.id === id);
+      document.getElementById('thermal-body').innerHTML = `
+        <p>No: ${t.no}</p><p>Tgl: ${t.tanggal}</p><p>Unit: ${progName(t.program_id)}</p><p>PIC: ${t.pic}</p>
+        <p class="font-bold border-t border-dashed pt-1">Total: ${formatRp(t.nominal)}</p>
+      `;
+      document.getElementById('thermal-modal').classList.remove('hidden');
+    }
+    function closeThermal() { document.getElementById('thermal-modal').classList.add('hidden'); }
+
+    function verifyUser(userId, status) {
+      const u = DB.users.find(x => x.id === userId);
+      if (u) {
+        u.status_verifikasi = status;
+        if (status === 'APPROVED' && !DB.user_permissions.some(p => p.user_id === userId)) {
+          DB.user_permissions.push({ user_id: userId, menu: 'dashboard', can_view: true, program_ids: [] });
+        }
+      }
+      saveDB(); renderAll();
+    }
+
+    function toggleMenuPerm(userId, menu, checked) {
+      const existingProgs = [...new Set(DB.user_permissions.filter(p => p.user_id === userId).flatMap(p => p.program_ids || []))];
+      let row = DB.user_permissions.find(p => p.user_id === userId && p.menu === menu);
+      if (!row) DB.user_permissions.push({ user_id: userId, menu, can_view: checked, program_ids: existingProgs });
+      else row.can_view = checked;
+      saveDB(); renderNavs();
+    }
+
+    function toggleProgPerm(userId, progId, checked) {
+      const rows = DB.user_permissions.filter(p => p.user_id === userId);
+      if (!rows.length) {
+        DB.user_permissions.push({ user_id: userId, menu: 'dashboard', can_view: true, program_ids: checked ? [progId] : [] });
+      } else {
+        rows.forEach(r => {
+          const set = new Set(r.program_ids || []);
+          if (checked) set.add(progId); else set.delete(progId);
+          r.program_ids = [...set];
+        });
+      }
+      saveDB(); renderDesktop(); renderMobile(); lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderNavs();
+      renderDesktop();
+      renderMobile();
+      lucide.createIcons();
+    }
+
+    checkAuth();
+  </script>
 </body>
 </html>

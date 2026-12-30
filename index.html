@@ -227,7 +227,7 @@
     </div>
   </div>
 
-  <!-- PRINT AREA (Nota Thermal 80mm / Laporan A4) -->
+  <!-- PRINT AREA (Nota Thermal 80mm / Laporan A4 & PDF) -->
   <div id="print-area" class="hidden"></div>
 
   <!-- TOAST -->
@@ -237,8 +237,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'ylqi_dashboard_data_v6';
-    const AUTH_KEY = 'ylqi_active_session_v6';
+    const STORAGE_KEY = 'ylqi_dashboard_data_v7';
+    const AUTH_KEY = 'ylqi_active_session_v7';
 
     const MENU_KEYS = [
       { key: 'dashboard', label: 'Dashboard' },
@@ -288,14 +288,14 @@
         { id: 'PPDB-2605', nama: 'Ali Zainal', program: 'Saung Qurani', tgl: '2026-12-28', berkas: 'Terverifikasi', hasil: 'Diterima' },
       ],
       transactions: [
-        { id: 'TRX-001', tgl: '2026-12-03', tipe: 'Masuk', kategori: 'Donasi', deskripsi: 'Donasi Operasional dari Hamba Allah', jumlah: 5000000, metode: 'Transfer Bank', status: 'Terverifikasi' },
-        { id: 'TRX-002', tgl: '2026-12-05', tipe: 'Masuk', kategori: 'Infaq', deskripsi: 'Infaq Jumat & Saung Qurani', jumlah: 2750000, metode: 'Tunai', status: 'Terverifikasi' },
-        { id: 'TRX-003', tgl: '2026-12-10', tipe: 'Masuk', kategori: 'Zakat', deskripsi: 'Zakat Maal Bpk. H. Sulaiman', jumlah: 10000000, metode: 'Transfer Bank', status: 'Terverifikasi' },
-        { id: 'TRX-004', tgl: '2026-12-12', tipe: 'Masuk', kategori: 'Wakaf', deskripsi: 'Wakaf Tunai Pembangunan Asrama Tahfidz', jumlah: 15000000, metode: 'Transfer Bank', status: 'Terverifikasi' },
-        { id: 'TRX-005', tgl: '2026-12-15', tipe: 'Keluar', kategori: 'Operasional', deskripsi: 'Listrik, Air & Internet Yayasan', jumlah: 1850000, metode: 'Transfer Bank', status: 'Terverifikasi' },
-        { id: 'TRX-006', tgl: '2026-12-18', tipe: 'Keluar', kategori: 'Kafalah', deskripsi: 'Kafalah Guru, Ustaz & Staf Des 2026', jumlah: 12500000, metode: 'Transfer Bank', status: 'Terverifikasi' },
-        { id: 'TRX-007', tgl: '2026-12-22', tipe: 'Keluar', kategori: 'Konsumsi & Santunan', deskripsi: 'Logistik Kajian Akbar & Santunan', jumlah: 4200000, metode: 'Tunai', status: 'Terverifikasi' },
-        { id: 'TRX-008', tgl: '2026-12-28', tipe: 'Masuk', kategori: 'Wakaf', deskripsi: 'Wakaf Mushaf Qur\'an (20 Eksemplar)', jumlah: 2400000, metode: 'Transfer Bank', status: 'Menunggu' },
+        { id: 'TRX-001', tgl: '2026-12-03', tipe: 'Masuk', kategori: 'Donasi', deskripsi: 'Donasi Operasional dari Hamba Allah', jumlah: 5000000, metode: 'Transfer Bank', pic: 'Rahmat Hidayat (Bendahara)', status: 'Terverifikasi' },
+        { id: 'TRX-002', tgl: '2026-12-05', tipe: 'Masuk', kategori: 'Infaq', deskripsi: 'Infaq Jumat & Saung Qurani', jumlah: 2750000, metode: 'Tunai', pic: 'Dedi Kurniawan (Staf)', status: 'Terverifikasi' },
+        { id: 'TRX-003', tgl: '2026-12-10', tipe: 'Masuk', kategori: 'Zakat', deskripsi: 'Zakat Maal Bpk. H. Sulaiman', jumlah: 10000000, metode: 'Transfer Bank', pic: 'Rahmat Hidayat (Bendahara)', status: 'Terverifikasi' },
+        { id: 'TRX-004', tgl: '2026-12-12', tipe: 'Masuk', kategori: 'Wakaf', deskripsi: 'Wakaf Tunai Pembangunan Asrama Tahfidz', jumlah: 15000000, metode: 'Transfer Bank', pic: 'Ust. Firman Hari Subagja', status: 'Terverifikasi' },
+        { id: 'TRX-005', tgl: '2026-12-15', tipe: 'Keluar', kategori: 'Operasional', deskripsi: 'Listrik, Air & Internet Yayasan', jumlah: 1850000, metode: 'Transfer Bank', pic: 'Rahmat Hidayat (Bendahara)', status: 'Terverifikasi' },
+        { id: 'TRX-006', tgl: '2026-12-18', tipe: 'Keluar', kategori: 'Kafalah', deskripsi: 'Kafalah Guru, Ustaz & Staf Des 2026', jumlah: 12500000, metode: 'Transfer Bank', pic: 'Rahmat Hidayat (Bendahara)', status: 'Terverifikasi' },
+        { id: 'TRX-007', tgl: '2026-12-22', tipe: 'Keluar', kategori: 'Konsumsi & Santunan', deskripsi: 'Logistik Kajian Akbar & Santunan', jumlah: 4200000, metode: 'Tunai', pic: 'Ustadzah Heni Suhendar', status: 'Terverifikasi' },
+        { id: 'TRX-008', tgl: '2026-12-28', tipe: 'Masuk', kategori: 'Wakaf', deskripsi: 'Wakaf Mushaf Qur\'an (20 Eksemplar)', jumlah: 2400000, metode: 'QRIS', pic: 'Rahmat Hidayat (Bendahara)', status: 'Menunggu' },
       ],
       agenda: [
         { id: 'AG1', judul: 'Kajian Akbar Akhir Tahun & Muhasabah', tanggal: '31 Des 2026 • 19:30 WIB', lokasi: 'Aula Utama YLQI', jenis: 'Kajian Akbar' },
@@ -332,6 +332,7 @@
     let currentPage = 'dashboard';
     let currentSubTab = { ppdb: 'verifikasi', konten: 'berita' };
     let keuanganFilter = 'Semua';
+    let keuanganKasFilter = 'Semua';
     let selectedProgramId = null;
     let chartInstances = {};
     let sdmSearch = '';
@@ -352,6 +353,9 @@
             if (typeof s.nilai !== 'number') s.nilai = 85;
             if (!s.predikat) s.predikat = 'Jayyid Jiddan';
             if (!s.catatan) s.catatan = '-';
+          });
+          (parsed.transactions || []).forEach(t => {
+            if (!t.pic) t.pic = 'Bendahara YLQI';
           });
           (parsed.accounts || []).forEach(a => {
             if (!Array.isArray(a.permissions?.allowedPrograms)) {
@@ -376,6 +380,10 @@
 
     function escapeAttr(val) {
       return String(val || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function isCashMethod(metode) {
+      return String(metode || '').toLowerCase() === 'tunai';
     }
 
     function showToast(msg) {
@@ -809,7 +817,8 @@
           <div class="text-xs text-slate-500">Gunakan dropdown <strong>Program & Kesantrian</strong> di sidebar untuk berpindah program.</div>
           <div class="flex flex-wrap gap-2">
             <button onclick="printLearningReport('${prog.id}')" class="text-xs font-semibold bg-[#064e3b] text-white hover:bg-[#022c22] px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Laporan Hasil Belajar</button>
-            <button onclick="downloadLearningReportCsv('${prog.id}')" class="text-xs font-semibold bg-white border border-emerald-700 text-emerald-800 hover:bg-emerald-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Download Laporan (CSV)</button>
+            <button onclick="downloadLearningReportPdf('${prog.id}')" class="text-xs font-semibold bg-rose-700 text-white hover:bg-rose-800 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Download PDF</button>
+            <button onclick="downloadLearningReportCsv('${prog.id}')" class="text-xs font-semibold bg-white border border-emerald-700 text-emerald-800 hover:bg-emerald-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Download CSV</button>
             ${canEdit ? `
               <button onclick="openAddProgramModal()" class="text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="folder-plus" class="w-3.5 h-3.5"></i> Tambah Program</button>
               <button onclick="openEditProgramModal('${prog.id}')" class="text-xs font-semibold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Detail</button>
@@ -874,14 +883,12 @@
       `;
     }
 
-    function printLearningReport(programId) {
+    function buildLearningReportHtml(programId) {
       const prog = state.programs.find(p => p.id === programId);
-      if (!prog) return;
+      if (!prog) return '';
       const list = state.santri.filter(s => s.program === prog.name);
       const avgNilai = list.length ? (list.reduce((sum, s) => sum + Number(s.nilai || 0), 0) / list.length).toFixed(1) : '0.0';
-      const box = document.getElementById('print-area');
-      box.className = '';
-      box.innerHTML = `<div style="font-family:sans-serif;padding:14px;">
+      return `<div style="font-family:sans-serif;padding:14px;">
         <h2 style="margin:0;color:#022c22;">LAPORAN HASIL BELAJAR — ${escapeAttr(prog.name)}</h2>
         <p style="margin:4px 0 10px;font-size:12px;color:#444;">Yayasan Literasi Qur'an Indonesia (YLQI) • Jenjang: ${escapeAttr(prog.jenjang)} • PIC: ${escapeAttr(prog.pic || '-')}</p>
         <p style="font-size:12px;margin-bottom:10px;"><strong>Jumlah Santri:</strong> ${list.length} &nbsp;|&nbsp; <strong>Rata-Rata Nilai:</strong> ${avgNilai} &nbsp;|&nbsp; <strong>Tanggal Cetak:</strong> ${new Date().toLocaleDateString('id-ID')}</p>
@@ -890,8 +897,23 @@
           <tbody>${list.map(s => `<tr><td style="border:1px solid #ccc;padding:6px;">${s.id}</td><td style="border:1px solid #ccc;padding:6px;">${escapeAttr(s.nama)}</td><td style="border:1px solid #ccc;padding:6px;">${escapeAttr(s.capaian || '-')}</td><td style="border:1px solid #ccc;padding:6px;text-align:center;">${s.nilai ?? '-'}</td><td style="border:1px solid #ccc;padding:6px;">${escapeAttr(s.predikat || '-')}</td><td style="border:1px solid #ccc;padding:6px;">${escapeAttr(s.catatan || '-')}</td></tr>`).join('')}</tbody>
         </table>
       </div>`;
+    }
+
+    function printLearningReport(programId) {
+      const html = buildLearningReportHtml(programId);
+      if (!html) return;
+      const box = document.getElementById('print-area');
+      box.className = '';
+      box.innerHTML = html;
       window.print();
       setTimeout(() => { box.className = 'hidden'; }, 400);
+    }
+
+    function downloadLearningReportPdf(programId) {
+      const prog = state.programs.find(p => p.id === programId);
+      const html = buildLearningReportHtml(programId);
+      if (!prog || !html) return;
+      exportHtmlAsPdf(`Laporan Hasil Belajar - ${prog.name}`, html);
     }
 
     function downloadLearningReportCsv(programId) {
@@ -934,31 +956,73 @@
       `;
     }
 
-    // 4. KEUANGAN (1 menu: Pemasukan & Pengeluaran digabung)
+    // 4. KEUANGAN (1 menu: Kas Tunai, Kas Bank, PIC Transaksi, Download PDF)
+    function computeCashSummary() {
+      const verified = state.transactions.filter(t => t.status === 'Terverifikasi');
+      const calcBucket = (predicate) => {
+        const rows = verified.filter(predicate);
+        const masuk = rows.filter(t => t.tipe === 'Masuk').reduce((s, t) => s + Number(t.jumlah || 0), 0);
+        const keluar = rows.filter(t => t.tipe === 'Keluar').reduce((s, t) => s + Number(t.jumlah || 0), 0);
+        return { masuk, keluar, saldo: masuk - keluar };
+      };
+      const total = calcBucket(() => true);
+      const tunai = calcBucket(t => isCashMethod(t.metode));
+      const bank = calcBucket(t => !isCashMethod(t.metode));
+      return { total, tunai, bank };
+    }
+
     function viewKeuangan() {
       const canEdit = hasActionAccess('canEdit');
       const mudirAccess = isMudir();
-      const totalMasuk = state.transactions.filter(t => t.tipe === 'Masuk' && t.status === 'Terverifikasi').reduce((s, t) => s + Number(t.jumlah || 0), 0);
-      const totalKeluar = state.transactions.filter(t => t.tipe === 'Keluar' && t.status === 'Terverifikasi').reduce((s, t) => s + Number(t.jumlah || 0), 0);
-      const list = keuanganFilter === 'Semua'
-        ? state.transactions
-        : state.transactions.filter(t => t.tipe === keuanganFilter);
+      const summary = computeCashSummary();
+
+      const list = state.transactions.filter(t => {
+        const matchType = keuanganFilter === 'Semua' || t.tipe === keuanganFilter;
+        const matchKas = keuanganKasFilter === 'Semua'
+          || (keuanganKasFilter === 'Tunai' && isCashMethod(t.metode))
+          || (keuanganKasFilter === 'Bank' && !isCashMethod(t.metode));
+        return matchType && matchKas;
+      });
 
       return `
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-[#064e3b] text-white rounded-xl p-4"><p class="text-xs text-emerald-200">Total Pemasukan Terverifikasi</p><h4 class="text-xl font-bold mt-1 text-amber-300">${formatRupiah(totalMasuk)}</h4></div>
-          <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Total Pengeluaran Terverifikasi</p><h4 class="text-xl font-bold mt-1 text-rose-700">${formatRupiah(totalKeluar)}</h4></div>
-          <div class="bg-white border border-emerald-200 rounded-xl p-4"><p class="text-xs text-emerald-700">Saldo Kas</p><h4 class="text-xl font-bold mt-1 text-[#022c22]">${formatRupiah(totalMasuk - totalKeluar)}</h4></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-[#064e3b] text-white rounded-xl p-4 shadow-sm">
+            <p class="text-xs text-emerald-200">Total Kas Gabungan</p>
+            <h4 class="text-xl font-bold mt-1 text-amber-300">${formatRupiah(summary.total.saldo)}</h4>
+            <p class="text-[11px] text-emerald-100/80 mt-1">Masuk ${formatRupiah(summary.total.masuk)} • Keluar ${formatRupiah(summary.total.keluar)}</p>
+          </div>
+          <div class="bg-white border border-emerald-200 rounded-xl p-4 shadow-sm">
+            <p class="text-xs text-emerald-800 font-semibold flex items-center gap-1.5"><i data-lucide="banknote" class="w-4 h-4"></i> Saldo Kas Tunai</p>
+            <h4 class="text-xl font-bold mt-1 text-[#022c22]">${formatRupiah(summary.tunai.saldo)}</h4>
+            <p class="text-[11px] text-slate-500 mt-1">Masuk ${formatRupiah(summary.tunai.masuk)} • Keluar ${formatRupiah(summary.tunai.keluar)}</p>
+          </div>
+          <div class="bg-white border border-sky-200 rounded-xl p-4 shadow-sm">
+            <p class="text-xs text-sky-800 font-semibold flex items-center gap-1.5"><i data-lucide="landmark" class="w-4 h-4"></i> Saldo Kas Bank</p>
+            <h4 class="text-xl font-bold mt-1 text-sky-950">${formatRupiah(summary.bank.saldo)}</h4>
+            <p class="text-[11px] text-slate-500 mt-1">Transfer & QRIS • Masuk ${formatRupiah(summary.bank.masuk)}</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <p class="text-xs text-slate-500">Total Pengeluaran Terverifikasi</p>
+            <h4 class="text-xl font-bold mt-1 text-rose-700">${formatRupiah(summary.total.keluar)}</h4>
+            <p class="text-[11px] text-slate-500 mt-1">Tunai ${formatRupiah(summary.tunai.keluar)} • Bank ${formatRupiah(summary.bank.keluar)}</p>
+          </div>
         </div>
 
         <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
           <div class="p-4 border-b flex flex-wrap gap-3 justify-between items-center">
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 items-center">
               <button onclick="setKeuanganFilter('Semua')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${keuanganFilter==='Semua'?'bg-[#064e3b] text-white':'bg-slate-100 text-slate-700'}">Semua (${state.transactions.length})</button>
               <button onclick="setKeuanganFilter('Masuk')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${keuanganFilter==='Masuk'?'bg-[#064e3b] text-white':'bg-slate-100 text-slate-700'}">Pemasukan (${state.transactions.filter(t=>t.tipe==='Masuk').length})</button>
               <button onclick="setKeuanganFilter('Keluar')" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${keuanganFilter==='Keluar'?'bg-[#064e3b] text-white':'bg-slate-100 text-slate-700'}">Pengeluaran (${state.transactions.filter(t=>t.tipe==='Keluar').length})</button>
+              <span class="text-slate-300 hidden sm:inline">|</span>
+              <select onchange="setKeuanganKasFilter(this.value)" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
+                <option value="Semua" ${keuanganKasFilter==='Semua'?'selected':''}>Kas: Tunai & Bank</option>
+                <option value="Tunai" ${keuanganKasFilter==='Tunai'?'selected':''}>Kas Tunai Saja</option>
+                <option value="Bank" ${keuanganKasFilter==='Bank'?'selected':''}>Kas Bank (Transfer/QRIS)</option>
+              </select>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button onclick="downloadFinancialPdf()" class="text-xs font-semibold bg-rose-700 text-white hover:bg-rose-800 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Download PDF</button>
               <button onclick="printFinancialReport()" class="text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak</button>
               <button onclick="exportCsv()" class="text-xs font-semibold bg-white border border-emerald-700 text-emerald-800 hover:bg-emerald-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> CSV</button>
               ${canEdit ? `<button onclick="openAddTrxModal('Masuk')" class="text-xs font-semibold bg-[#064e3b] text-white px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Catat Pemasukan</button>` : ''}
@@ -971,20 +1035,29 @@
                 <tr>
                   <th class="px-4 py-3">Tgl</th>
                   <th class="px-4 py-3">Jenis</th>
+                  <th class="px-4 py-3">Kas / Metode</th>
                   <th class="px-4 py-3">Kategori</th>
                   <th class="px-4 py-3">Keterangan</th>
+                  <th class="px-4 py-3">PIC</th>
                   <th class="px-4 py-3">Jumlah</th>
                   <th class="px-4 py-3">Status</th>
                   <th class="px-4 py-3">Aksi & Nota</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${list.length ? list.map(t => `
+                ${list.length ? list.map(t => {
+                  const cash = isCashMethod(t.metode);
+                  return `
                   <tr>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">${t.tgl}</td>
                     <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded ${t.tipe==='Masuk'?'bg-emerald-50 text-emerald-800':'bg-rose-50 text-rose-800'}">${t.tipe==='Masuk'?'Pemasukan':'Pengeluaran'}</span></td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <span class="text-xs font-semibold px-2 py-0.5 rounded ${cash?'bg-amber-50 text-amber-800 border border-amber-200':'bg-sky-50 text-sky-800 border border-sky-200'}">${cash?'Kas Tunai':'Kas Bank'}</span>
+                      <div class="text-[10px] text-slate-400 mt-0.5">${escapeAttr(t.metode)}</div>
+                    </td>
                     <td class="px-4 py-3"><span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold">${t.kategori}</span></td>
-                    <td class="px-4 py-3">${t.deskripsi}</td>
+                    <td class="px-4 py-3">${escapeAttr(t.deskripsi)}</td>
+                    <td class="px-4 py-3 text-xs font-medium text-slate-700 whitespace-nowrap">${escapeAttr(t.pic || '-')}</td>
                     <td class="px-4 py-3 font-bold whitespace-nowrap ${t.tipe==='Masuk'?'text-emerald-700':'text-rose-700'}">${t.tipe==='Masuk'?'+':'-'} ${formatRupiah(t.jumlah)}</td>
                     <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${t.status==='Terverifikasi'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${t.status}</span></td>
                     <td class="px-4 py-3 flex flex-wrap gap-1.5 whitespace-nowrap">
@@ -992,10 +1065,12 @@
                       ${canEdit ? `<button onclick="openEditTrxModal('${t.id}')" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded inline-flex items-center gap-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>` : ''}
                       ${canEdit ? `<button onclick="deleteTrx('${t.id}')" class="text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2 py-1 rounded inline-flex items-center gap-1" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus</button>` : ''}
                       <button onclick="printReceipt('${t.id}')" class="text-xs border px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-slate-50" title="Cetak Thermal 80mm"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak</button>
-                      <button onclick="downloadReceiptTxt('${t.id}')" class="text-xs border border-emerald-200 text-emerald-800 bg-emerald-50 px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-emerald-100" title="Unduh Nota"><i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh</button>
+                      <button onclick="downloadReceiptPdf('${t.id}')" class="text-xs border border-rose-200 text-rose-800 bg-rose-50 px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-rose-100" title="PDF Nota"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF</button>
+                      <button onclick="downloadReceiptTxt('${t.id}')" class="text-xs border border-emerald-200 text-emerald-800 bg-emerald-50 px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-emerald-100" title="Unduh Nota TXT"><i data-lucide="download" class="w-3.5 h-3.5"></i> TXT</button>
                     </td>
                   </tr>
-                `).join('') : `<tr><td colspan="7" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada data transaksi.</td></tr>`}
+                `;
+                }).join('') : `<tr><td colspan="9" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada data transaksi yang cocok.</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -1005,6 +1080,11 @@
 
     function setKeuanganFilter(filter) {
       keuanganFilter = filter;
+      renderPage('keuangan');
+    }
+
+    function setKeuanganKasFilter(filter) {
+      keuanganKasFilter = filter;
       renderPage('keuangan');
     }
 
@@ -1570,18 +1650,25 @@
     function submitPpdb(e) { e.preventDefault(); const f = e.target; state.ppdb.unshift({ id: 'PPDB-'+Math.floor(2610+Math.random()*900), nama: f.nama.value, program: f.program.value, tgl: new Date().toISOString().slice(0,10), berkas: 'Menunggu', hasil: 'Proses' }); saveState(); setSubTab('ppdb','verifikasi'); showToast('Pendaftar dicatat'); }
     function verifyPpdb(id) { const p = state.ppdb.find(x=>x.id===id); if(p){ p.berkas='Terverifikasi'; p.hasil='Diterima'; } saveState(); renderPage('ppdb'); showToast('Berkas PPDB terverifikasi'); }
 
-    // Keuangan CRUD (+ Verifikasi Khusus Mudir)
+    // Keuangan CRUD (+ PIC Transaksi, Kas Tunai/Bank, Verifikasi Khusus Mudir)
+    function getDefaultPicLabel() {
+      const acc = getActiveAccount();
+      return acc ? `${acc.role} (@${acc.username})` : 'Bendahara YLQI';
+    }
+
     function openAddTrxModal(defaultTipe = 'Masuk') {
       const label = defaultTipe === 'Masuk' ? 'Pemasukan' : 'Pengeluaran';
       const defaultStatus = isMudir() ? 'Terverifikasi' : 'Menunggu';
+      const defaultPic = getDefaultPicLabel();
       openModal(`Catat ${label}`, `<form onsubmit="submitTrx(event)" class="space-y-3">
         <div><label class="block text-xs font-semibold mb-1">Jenis</label><select name="tipe" class="w-full border rounded-lg px-3 py-2 text-sm"><option value="Masuk" ${defaultTipe==='Masuk'?'selected':''}>Pemasukan</option><option value="Keluar" ${defaultTipe==='Keluar'?'selected':''}>Pengeluaran</option></select></div>
         <div><label class="block text-xs font-semibold mb-1">Kategori</label><select name="kategori" class="w-full border rounded-lg px-3 py-2 text-sm"><option>Donasi</option><option>Infaq</option><option>Zakat</option><option>Wakaf</option><option>Operasional</option><option>Kafalah</option><option>Konsumsi & Santunan</option></select></div>
         <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input name="deskripsi" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs font-semibold mb-1">Jumlah (Rp)</label><input name="jumlah" type="number" required min="1000" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
-          <div><label class="block text-xs font-semibold mb-1">Metode</label><select name="metode" class="w-full border rounded-lg px-3 py-2 text-sm"><option>Transfer Bank</option><option>Tunai</option><option>QRIS</option></select></div>
+          <div><label class="block text-xs font-semibold mb-1">Kas / Metode</label><select name="metode" class="w-full border rounded-lg px-3 py-2 text-sm"><option value="Tunai">Tunai (Kas Tunai)</option><option value="Transfer Bank">Transfer Bank (Kas Bank)</option><option value="QRIS">QRIS (Kas Bank)</option></select></div>
         </div>
+        <div><label class="block text-xs font-semibold mb-1">PIC Penanggung Jawab</label><input name="pic" value="${escapeAttr(defaultPic)}" required placeholder="Nama penanggung jawab transaksi" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         <p class="text-[11px] text-slate-500">Status awal: <strong>${defaultStatus}</strong> ${isMudir() ? '' : '(Menunggu verifikasi Mudir)'}</p>
         <button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan ${label}</button>
       </form>`);
@@ -1599,6 +1686,7 @@
         deskripsi: f.deskripsi.value.trim(),
         jumlah: Number(f.jumlah.value),
         metode: f.metode.value,
+        pic: f.pic.value.trim() || getDefaultPicLabel(),
         status
       });
       saveState(); closeModal(); renderPage('keuangan'); showToast('Transaksi disimpan');
@@ -1613,8 +1701,9 @@
         <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input name="deskripsi" value="${escapeAttr(t.deskripsi)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs font-semibold mb-1">Jumlah (Rp)</label><input name="jumlah" type="number" value="${t.jumlah}" required min="1000" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
-          <div><label class="block text-xs font-semibold mb-1">Metode</label><select name="metode" class="w-full border rounded-lg px-3 py-2 text-sm">${['Transfer Bank','Tunai','QRIS'].map(m=>`<option ${t.metode===m?'selected':''}>${m}</option>`).join('')}</select></div>
+          <div><label class="block text-xs font-semibold mb-1">Kas / Metode</label><select name="metode" class="w-full border rounded-lg px-3 py-2 text-sm">${['Tunai','Transfer Bank','QRIS'].map(m=>`<option ${t.metode===m?'selected':''}>${m}</option>`).join('')}</select></div>
         </div>
+        <div><label class="block text-xs font-semibold mb-1">PIC Penanggung Jawab</label><input name="pic" value="${escapeAttr(t.pic || '')}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
         <button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan Perubahan</button>
       </form>`);
     }
@@ -1623,7 +1712,7 @@
       const idx = state.transactions.findIndex(x => x.id === id);
       if (idx === -1) return;
       const f = e.target;
-      state.transactions[idx] = { ...state.transactions[idx], tgl: f.tgl.value, tipe: f.tipe.value, kategori: f.kategori.value, deskripsi: f.deskripsi.value.trim(), jumlah: Number(f.jumlah.value), metode: f.metode.value };
+      state.transactions[idx] = { ...state.transactions[idx], tgl: f.tgl.value, tipe: f.tipe.value, kategori: f.kategori.value, deskripsi: f.deskripsi.value.trim(), jumlah: Number(f.jumlah.value), metode: f.metode.value, pic: f.pic.value.trim() || state.transactions[idx].pic };
       saveState(); closeModal(); renderPage('keuangan'); showToast('Transaksi diperbarui');
     }
     function deleteTrx(id) {
@@ -1644,38 +1733,87 @@
       if (!t) return;
       const box = document.getElementById('print-area');
       box.className = 'thermal';
-      box.innerHTML = `<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;"><div style="font-weight:bold;">YAYASAN LITERASI QUR'AN</div><div style="font-size:10px;">INDONESIA (YLQI)</div></div><div style="font-size:11px;line-height:1.5;"><div>No Nota : ${t.id}</div><div>Tanggal : ${t.tgl}</div><div>Kategori: ${t.kategori} (${t.tipe})</div><div style="border-top:1px dashed #000;margin:6px 0;padding-top:6px;"><div>${t.deskripsi}</div><div style="font-weight:bold;font-size:13px;margin-top:4px;">TOTAL: ${formatRupiah(t.jumlah)}</div></div></div><div style="text-align:center;border-top:1px dashed #000;padding-top:6px;margin-top:6px;font-size:10px;">Jazakumullah Khairan Katsiran</div>`;
+      box.innerHTML = `<div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;"><div style="font-weight:bold;">YAYASAN LITERASI QUR'AN</div><div style="font-size:10px;">INDONESIA (YLQI)</div></div><div style="font-size:11px;line-height:1.5;"><div>No Nota : ${t.id}</div><div>Tanggal : ${t.tgl}</div><div>Kas     : ${isCashMethod(t.metode)?'Kas Tunai':'Kas Bank'} (${t.metode})</div><div>PIC     : ${escapeAttr(t.pic || '-')}</div><div>Kategori: ${t.kategori} (${t.tipe})</div><div style="border-top:1px dashed #000;margin:6px 0;padding-top:6px;"><div>${escapeAttr(t.deskripsi)}</div><div style="font-weight:bold;font-size:13px;margin-top:4px;">TOTAL: ${formatRupiah(t.jumlah)}</div></div></div><div style="text-align:center;border-top:1px dashed #000;padding-top:6px;margin-top:6px;font-size:10px;">Jazakumullah Khairan Katsiran</div>`;
       window.print();
       setTimeout(() => { box.className = 'hidden'; }, 400);
+    }
+
+    function downloadReceiptPdf(id) {
+      const t = state.transactions.find(x => x.id === id);
+      if (!t) return;
+      const html = `<div style="font-family:sans-serif;padding:20px;max-width:520px;margin:auto;border:1px solid #cbd5e1;border-radius:8px;">
+        <h2 style="margin:0;color:#022c22;">NOTA TRANSAKSI YLQI</h2>
+        <p style="font-size:12px;color:#555;margin:4px 0 14px;">Yayasan Literasi Qur'an Indonesia</p>
+        <table style="width:100%;font-size:13px;border-collapse:collapse;">
+          <tr><td style="padding:5px 0;color:#555;">No. Nota</td><td style="font-weight:bold;">${t.id}</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">Tanggal</td><td>${t.tgl}</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">Jenis</td><td>${t.tipe === 'Masuk' ? 'Pemasukan' : 'Pengeluaran'}</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">Kas / Metode</td><td>${isCashMethod(t.metode) ? 'Kas Tunai' : 'Kas Bank'} (${escapeAttr(t.metode)})</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">Kategori</td><td>${escapeAttr(t.kategori)}</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">PIC</td><td>${escapeAttr(t.pic || '-')}</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">Keterangan</td><td>${escapeAttr(t.deskripsi)}</td></tr>
+          <tr><td style="padding:5px 0;color:#555;">Status</td><td>${escapeAttr(t.status)}</td></tr>
+        </table>
+        <div style="margin-top:14px;padding-top:10px;border-top:2px solid #064e3b;font-size:16px;font-weight:bold;color:#022c22;">TOTAL: ${formatRupiah(t.jumlah)}</div>
+      </div>`;
+      exportHtmlAsPdf(`Nota ${t.id}`, html);
     }
 
     function downloadReceiptTxt(id) {
       const t = state.transactions.find(x => x.id === id);
       if (!t) return;
-      const text = `YAYASAN LITERASI QUR'AN INDONESIA (YLQI)\n========================================\nNo Nota  : ${t.id}\nTanggal  : ${t.tgl}\nJenis    : ${t.tipe}\nKategori : ${t.kategori}\nKeterangan: ${t.deskripsi}\nMetode   : ${t.metode}\nStatus   : ${t.status}\n----------------------------------------\nTOTAL    : ${formatRupiah(t.jumlah)}\n========================================\nJazakumullah Khairan Katsiran`;
+      const text = `YAYASAN LITERASI QUR'AN INDONESIA (YLQI)\n========================================\nNo Nota  : ${t.id}\nTanggal  : ${t.tgl}\nJenis    : ${t.tipe}\nKas      : ${isCashMethod(t.metode)?'Kas Tunai':'Kas Bank'} (${t.metode})\nKategori : ${t.kategori}\nPIC      : ${t.pic || '-'}\nKeterangan: ${t.deskripsi}\nStatus   : ${t.status}\n----------------------------------------\nTOTAL    : ${formatRupiah(t.jumlah)}\n========================================\nJazakumullah Khairan Katsiran`;
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `nota_${t.id}.txt`; a.click();
     }
 
-    function printFinancialReport() {
-      const totalMasuk = state.transactions.filter(t => t.tipe === 'Masuk' && t.status === 'Terverifikasi').reduce((s, t) => s + Number(t.jumlah || 0), 0);
-      const totalKeluar = state.transactions.filter(t => t.tipe === 'Keluar' && t.status === 'Terverifikasi').reduce((s, t) => s + Number(t.jumlah || 0), 0);
-      const box = document.getElementById('print-area');
-      box.className = '';
-      box.innerHTML = `<div style="font-family:sans-serif;padding:12px;">
+    function buildFinancialReportHtml() {
+      const summary = computeCashSummary();
+      const boxRows = state.transactions.map(t => `<tr>
+        <td style="border:1px solid #ccc;padding:6px;">${t.id}</td>
+        <td style="border:1px solid #ccc;padding:6px;">${t.tgl}</td>
+        <td style="border:1px solid #ccc;padding:6px;">${t.tipe === 'Masuk' ? 'Pemasukan' : 'Pengeluaran'}</td>
+        <td style="border:1px solid #ccc;padding:6px;">${isCashMethod(t.metode) ? 'Kas Tunai' : 'Kas Bank'} (${escapeAttr(t.metode)})</td>
+        <td style="border:1px solid #ccc;padding:6px;">${escapeAttr(t.kategori)}</td>
+        <td style="border:1px solid #ccc;padding:6px;">${escapeAttr(t.pic || '-')}</td>
+        <td style="border:1px solid #ccc;padding:6px;">${escapeAttr(t.deskripsi)}</td>
+        <td style="border:1px solid #ccc;padding:6px;text-align:right;">${formatRupiah(t.jumlah)}</td>
+      </tr>`).join('');
+      return `<div style="font-family:sans-serif;padding:12px;">
         <h2 style="margin:0;color:#022c22;">LAPORAN KEUANGAN YAYASAN LITERASI QUR'AN INDONESIA (YLQI)</h2>
         <p style="margin:4px 0 12px;font-size:12px;color:#555;">Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</p>
-        <p style="font-size:13px;"><strong>Total Pemasukan:</strong> ${formatRupiah(totalMasuk)} &nbsp;|&nbsp; <strong>Total Pengeluaran:</strong> ${formatRupiah(totalKeluar)} &nbsp;|&nbsp; <strong>Saldo:</strong> ${formatRupiah(totalMasuk - totalKeluar)}</p>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;">
-          <thead><tr style="background:#064e3b;color:#fff;"><th style="border:1px solid #ccc;padding:6px;">ID</th><th style="border:1px solid #ccc;padding:6px;">Tgl</th><th style="border:1px solid #ccc;padding:6px;">Tipe</th><th style="border:1px solid #ccc;padding:6px;">Kategori</th><th style="border:1px solid #ccc;padding:6px;">Keterangan</th><th style="border:1px solid #ccc;padding:6px;text-align:right;">Jumlah</th></tr></thead>
-          <tbody>${state.transactions.map(t => `<tr><td style="border:1px solid #ccc;padding:6px;">${t.id}</td><td style="border:1px solid #ccc;padding:6px;">${t.tgl}</td><td style="border:1px solid #ccc;padding:6px;">${t.tipe}</td><td style="border:1px solid #ccc;padding:6px;">${t.kategori}</td><td style="border:1px solid #ccc;padding:6px;">${t.deskripsi}</td><td style="border:1px solid #ccc;padding:6px;text-align:right;">${formatRupiah(t.jumlah)}</td></tr>`).join('')}</tbody>
+        <p style="font-size:12px;"><strong>Kas Tunai:</strong> ${formatRupiah(summary.tunai.saldo)} &nbsp;|&nbsp; <strong>Kas Bank:</strong> ${formatRupiah(summary.bank.saldo)} &nbsp;|&nbsp; <strong>Total Kas:</strong> ${formatRupiah(summary.total.saldo)}</p>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;margin-top:12px;">
+          <thead><tr style="background:#064e3b;color:#fff;"><th style="border:1px solid #ccc;padding:6px;">ID</th><th style="border:1px solid #ccc;padding:6px;">Tgl</th><th style="border:1px solid #ccc;padding:6px;">Jenis</th><th style="border:1px solid #ccc;padding:6px;">Kas</th><th style="border:1px solid #ccc;padding:6px;">Kategori</th><th style="border:1px solid #ccc;padding:6px;">PIC</th><th style="border:1px solid #ccc;padding:6px;">Keterangan</th><th style="border:1px solid #ccc;padding:6px;text-align:right;">Jumlah</th></tr></thead>
+          <tbody>${boxRows}</tbody>
         </table>
       </div>`;
+    }
+
+    function printFinancialReport() {
+      const box = document.getElementById('print-area');
+      box.className = '';
+      box.innerHTML = buildFinancialReportHtml();
       window.print();
       setTimeout(() => { box.className = 'hidden'; }, 400);
     }
 
-    function exportCsv() { const rows = [['ID','Tanggal','Tipe','Kategori','Deskripsi','Jumlah','Status']]; state.transactions.forEach(t=>rows.push([t.id,t.tgl,t.tipe,t.kategori,`"${t.deskripsi}"`,t.jumlah,t.status])); const blob = new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8;'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'laporan_keuangan_ylqi.csv'; a.click(); }
+    function downloadFinancialPdf() {
+      exportHtmlAsPdf('Laporan Keuangan YLQI', buildFinancialReportHtml());
+    }
+
+    function exportHtmlAsPdf(title, bodyHtml) {
+      const win = window.open('', '_blank', 'width=900,height=700');
+      if (!win) {
+        showToast('Izinkan pop-up browser untuk mengunduh PDF');
+        return;
+      }
+      win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeAttr(title)}</title><style>@page{size:A4;margin:14mm;}body{margin:0;font-family:'Plus Jakarta Sans',sans-serif;}</style></head><body>${bodyHtml}<script>window.onload=function(){window.print();};<\/script></body></html>`);
+      win.document.close();
+      showToast('Pilih "Save as PDF" pada dialog cetak untuk menyimpan PDF');
+    }
+
+    function exportCsv() { const rows = [['ID','Tanggal','Tipe','Kas','Metode','Kategori','PIC','Deskripsi','Jumlah','Status']]; state.transactions.forEach(t=>rows.push([t.id,t.tgl,t.tipe,isCashMethod(t.metode)?'Kas Tunai':'Kas Bank',t.metode,t.kategori,`"${t.pic || '-'}"`,`"${t.deskripsi}"`,t.jumlah,t.status])); const blob = new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv;charset=utf-8;'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'laporan_keuangan_ylqi.csv'; a.click(); }
 
     // SDM CRUD
     function openAddSdmModal() {
@@ -1745,6 +1883,7 @@
       sdmSearch = '';
       sdmCategoryFilter = 'Semua';
       keuanganFilter = 'Semua';
+      keuanganKasFilter = 'Semua';
       selectedProgramId = null;
       currentSubTab = { ppdb: 'verifikasi', konten: 'berita' };
       state = JSON.parse(JSON.stringify(DEFAULT_DATA));

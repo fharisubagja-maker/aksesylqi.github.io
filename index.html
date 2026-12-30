@@ -272,11 +272,11 @@
           { id: 3, nama: 'Zaidan Hakim', program_id: 1, jk: 'L', status: 'AKTIF' }
         ],
         sdm: [
-          { id: 1, nama: 'H. Sulaiman', jabatan: 'Mudir', program_id: null, status: 'AKTIF' },
-          { id: 2, nama: 'Nurul Falah', jabatan: 'Bendahara', program_id: null, status: 'AKTIF' },
-          { id: 3, nama: 'Ahmad Fadli', jabatan: 'Ustadz Tahfidz', program_id: 3, status: 'AKTIF' },
-          { id: 4, nama: 'Rizky Saputra', jabatan: 'Pengurus Masjid', program_id: 4, status: 'AKTIF' }
-        ],
+  { id: 1, nama: 'H. Sulaiman', jabatan: 'Mudir', program_id: null, status: 'AKTIF', email: 'mudir@ylqi.id', password: '••••••', role: 'mudir' },
+  { id: 2, nama: 'Nurul Falah', jabatan: 'Bendahara', program_id: null, status: 'AKTIF', email: 'bendahara@ylqi.id', password: '••••••', role: 'bendahara' },
+  { id: 3, nama: 'Ahmad Fadli', jabatan: 'Ustadz Tahfidz', program_id: 3, status: 'AKTIF', email: 'ustadz@ylqi.id', password: '••••••', role: 'ustadz' },
+  { id: 4, nama: 'Rizky Saputra', jabatan: 'Pengurus Masjid', program_id: 4, status: 'AKTIF', email: 'masjid@ylqi.id', password: '••••••', role: 'marbot' }
+],
         akun_kas: [
           { id: 1, nama: 'Kas Tunai Yayasan', tipe: 'TUNAI', saldo_awal: 5000000 },
           { id: 2, nama: 'Bank BSI Yayasan', tipe: 'BANK', saldo_awal: 20000000 }
@@ -753,25 +753,67 @@
     }
 
     function openSdmModal(id = null) {
-      const s = id ? DB.sdm.find(x => x.id === id) : { nama: '', jabatan: '', program_id: null, status: 'AKTIF' };
-      const progOpts = `<option value="">-- Yayasan --</option>` + DB.programs.map(p => `<option value="${p.id}" ${s.program_id === p.id ? 'selected' : ''}>${p.nama}</option>`).join('');
-      openEditModal(id ? 'Edit SDM' : 'Tambah SDM', `
-        <form onsubmit="saveSdm(event, ${id || 'null'})" class="space-y-3 text-xs">
-          <div><label class="font-semibold block mb-1">Nama</label><input id="ed-nama" required value="${s.nama}" class="w-full border rounded-xl px-3 py-2" /></div>
-          <div><label class="font-semibold block mb-1">Jabatan</label><input id="ed-jab" required value="${s.jabatan}" class="w-full border rounded-xl px-3 py-2" /></div>
-          <div><label class="font-semibold block mb-1">Unit</label><select id="ed-prog" class="w-full border rounded-xl px-3 py-2 bg-white">${progOpts}</select></div>
-          <div><label class="font-semibold block mb-1">Status</label><select id="ed-status" class="w-full border rounded-xl px-3 py-2 bg-white"><option ${s.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option><option ${s.status === 'CUTI' ? 'selected' : ''}>CUTI</option><option ${s.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option></select></div>
-          <div class="flex justify-end gap-2"><button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-gray-100 font-bold">Batal</button><button class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Simpan</button></div>
-        </form>
-      `);
-    }
+  const s = id ? DB.sdm.find(x => x.id === id) : { nama: '', jabatan: '', program_id: null, status: 'AKTIF', email: '', role: 'ustadz' };
+  const linkedUser = DB.users.find(u => u.email?.toLowerCase() === (s.email || '').toLowerCase());
+  const progOpts = `<option value="">-- Yayasan --</option>` + DB.programs.map(p => `<option value="${p.id}" ${s.program_id === p.id ? 'selected' : ''}>${p.nama}</option>`).join('');
+
+  openEditModal(id ? 'Edit SDM & Akun' : 'Tambah SDM & Akun', `
+    <form onsubmit="saveSdm(event, ${id || 'null'})" class="space-y-3 text-xs">
+      <div><label class="font-semibold block mb-1">Nama</label><input id="ed-nama" required value="${s.nama}" class="w-full border rounded-xl px-3 py-2" /></div>
+      <div><label class="font-semibold block mb-1">Jabatan</label><input id="ed-jab" required value="${s.jabatan}" class="w-full border rounded-xl px-3 py-2" /></div>
+      <div><label class="font-semibold block mb-1">Email Login</label><input id="ed-email" type="email" required value="${s.email || linkedUser?.email || ''}" class="w-full border rounded-xl px-3 py-2" /></div>
+      <div>
+        <label class="font-semibold block mb-1">Password ${id ? '(kosongkan jika tidak diubah)' : ''}</label>
+        <input id="ed-pass" type="password" ${id ? '' : 'required minlength="6"'} placeholder="••••••••" class="w-full border rounded-xl px-3 py-2" />
+      </div>
+      <div>
+        <label class="font-semibold block mb-1">Role Akun</label>
+        <select id="ed-role" class="w-full border rounded-xl px-3 py-2 bg-white">
+          <option value="ustadz" ${(linkedUser?.role || s.role) === 'ustadz' ? 'selected' : ''}>Ustadz</option>
+          <option value="bendahara" ${(linkedUser?.role || s.role) === 'bendahara' ? 'selected' : ''}>Bendahara</option>
+          <option value="marbot" ${(linkedUser?.role || s.role) === 'marbot' ? 'selected' : ''}>Pengurus Masjid</option>
+          <option value="koordinator" ${(linkedUser?.role || s.role) === 'koordinator' ? 'selected' : ''}>Koordinator</option>
+          ${isMudir() ? `<option value="mudir" ${(linkedUser?.role || s.role) === 'mudir' ? 'selected' : ''}>Mudir</option>` : ''}
+        </select>
+      </div>
+      <div><label class="font-semibold block mb-1">Unit</label><select id="ed-prog" class="w-full border rounded-xl px-3 py-2 bg-white">${progOpts}</select></div>
+      <div><label class="font-semibold block mb-1">Status</label><select id="ed-status" class="w-full border rounded-xl px-3 py-2 bg-white"><option ${s.status === 'AKTIF' ? 'selected' : ''}>AKTIF</option><option ${s.status === 'CUTI' ? 'selected' : ''}>CUTI</option><option ${s.status === 'NONAKTIF' ? 'selected' : ''}>NONAKTIF</option></select></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl bg-gray-100 font-bold">Batal</button><button class="px-4 py-2 rounded-xl bg-emerald-700 text-white font-bold">Simpan</button></div>
+    </form>
+  `);
+}
     function saveSdm(e, id) {
-      e.preventDefault();
-      const data = { nama: document.getElementById('ed-nama').value.trim(), jabatan: document.getElementById('ed-jab').value.trim(), program_id: document.getElementById('ed-prog').value ? Number(document.getElementById('ed-prog').value) : null, status: document.getElementById('ed-status').value };
-      if (id) Object.assign(DB.sdm.find(x => x.id === id), data);
-      else DB.sdm.push({ id: Date.now(), ...data });
-      saveDB(); closeEditModal(); renderAll();
-    }
+  e.preventDefault();
+  const nama = document.getElementById('ed-nama').value.trim();
+  const jabatan = document.getElementById('ed-jab').value.trim();
+  const email = document.getElementById('ed-email').value.trim().toLowerCase();
+  const passInput = document.getElementById('ed-pass').value;
+  const role = document.getElementById('ed-role').value;
+  const program_id = document.getElementById('ed-prog').value ? Number(document.getElementById('ed-prog').value) : null;
+  const status = document.getElementById('ed-status').value;
+
+  const existingUser = DB.users.find(u => u.email?.toLowerCase() === email);
+  if (existingUser) {
+    existingUser.nama = nama;
+    existingUser.role = role;
+    if (passInput) existingUser.password = passInput;
+  } else {
+    DB.users.push({
+      id: Date.now() + 1,
+      nama,
+      email,
+      password: passInput || 'user123',
+      role,
+      status_verifikasi: isMudir() ? 'APPROVED' : 'PENDING'
+    });
+  }
+
+  const sdmPayload = { nama, jabatan, program_id, status, email, role };
+  if (id) Object.assign(DB.sdm.find(x => x.id === id), sdmPayload);
+  else DB.sdm.push({ id: Date.now(), ...sdmPayload });
+
+  saveDB(); closeEditModal(); renderAll();
+}
 
     function addTrx(e) {
       e.preventDefault();

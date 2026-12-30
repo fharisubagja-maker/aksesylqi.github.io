@@ -13,7 +13,25 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
-    .sidebar-transition { transition: width 0.25s ease, transform 0.25s ease; }
+    .sidebar-transition {
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s ease;
+    }
+    #sidebar.is-collapsed {
+      transform: translateX(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (min-width: 1024px) {
+      #sidebar.is-collapsed {
+        width: 0 !important;
+        min-width: 0 !important;
+        border-right-width: 0;
+        overflow: hidden;
+      }
+    }
     .sub-nav-item {
       position: relative;
       display: flex;
@@ -107,10 +125,10 @@
 
   <!-- APLIKASI UTAMA -->
   <div class="flex min-h-screen overflow-hidden">
-    <div id="sidebar-overlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+    <div id="sidebar-overlay" onclick="setSidebarCollapsed(true)" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
 
     <!-- SIDEBAR -->
-    <aside id="sidebar" class="sidebar-transition fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#022c22] text-emerald-50 flex flex-col -translate-x-full lg:translate-x-0 shadow-xl">
+    <aside id="sidebar" class="sidebar-transition fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-[#022c22] text-emerald-50 flex flex-col -translate-x-full lg:translate-x-0 shadow-xl">
       <div class="h-16 flex items-center justify-between px-4 border-b border-emerald-900/80">
         <div class="flex items-center gap-3 overflow-hidden">
           <img src="logo.png" alt="Logo YLQI" class="w-9 h-9 object-contain shrink-0">
@@ -119,8 +137,8 @@
             <p class="text-[10px] text-emerald-300 truncate">Yayasan Literasi Qur'an Indonesia</p>
           </div>
         </div>
-        <button onclick="toggleMobileSidebar()" class="lg:hidden text-emerald-200 hover:text-white">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button onclick="setSidebarCollapsed(true)" title="Sembunyikan Sidebar" class="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900/70">
+          <i data-lucide="panel-left-close" class="w-5 h-5"></i>
         </button>
       </div>
 
@@ -182,14 +200,14 @@
     </aside>
 
     <!-- MAIN WRAPPER -->
-    <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
+    <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative">
       <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 shrink-0">
         <div class="flex items-center gap-3">
-          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
-            <i data-lucide="menu" class="w-5 h-5"></i>
-          </button>
-          <button onclick="toggleDesktopSidebar()" class="hidden lg:flex p-2 rounded-lg text-slate-500 hover:bg-slate-100" title="Ciutkan/Perluas Sidebar">
-            <i data-lucide="panel-left-close" class="w-5 h-5"></i>
+          <button id="sidebar-toggle-btn" onclick="toggleSidebarCollapse()"
+            class="inline-flex items-center gap-2 px-2.5 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-[#022c22] transition text-xs font-semibold"
+            title="Sembunyikan Sidebar (Full Layar)">
+            <i id="sidebar-toggle-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+            <span id="sidebar-toggle-label" class="hidden sm:inline">Tutup Sidebar</span>
           </button>
           <div>
             <h2 id="page-title" class="text-base lg:text-lg font-bold text-[#022c22]">Dashboard Ringkasan</h2>
@@ -211,6 +229,14 @@
           </button>
         </div>
       </header>
+
+      <!-- Tombol cepat muncul saat sidebar di-collapse agar mudah dibuka kembali -->
+      <button id="floating-sidebar-btn" onclick="setSidebarCollapsed(false)"
+        class="hidden fixed bottom-5 left-5 z-30 bg-[#022c22] hover:bg-[#064e3b] text-amber-300 border border-amber-400/50 px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-bold inline-flex items-center gap-2 transition"
+        title="Buka Sidebar">
+        <i data-lucide="panel-left-open" class="w-4 h-4"></i>
+        <span>Menu</span>
+      </button>
 
       <main id="main-content" class="flex-1 overflow-y-auto p-4 lg:p-6 space-y-6"></main>
     </div>
@@ -239,6 +265,7 @@
   <script>
     const STORAGE_KEY = 'ylqi_dashboard_data_v7';
     const AUTH_KEY = 'ylqi_active_session_v7';
+    const SIDEBAR_COLLAPSED_KEY = 'ylqi_sidebar_collapsed_v1';
 
     const MENU_KEYS = [
       { key: 'dashboard', label: 'Dashboard' },
@@ -337,6 +364,7 @@
     let chartInstances = {};
     let sdmSearch = '';
     let sdmCategoryFilter = 'Semua';
+    let isSidebarCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
 
     function loadState() {
       try {
@@ -568,21 +596,45 @@
       document.getElementById('login-screen').classList.remove('hidden');
     }
 
-    function toggleMobileSidebar() {
-      document.getElementById('sidebar').classList.toggle('-translate-x-full');
-      document.getElementById('sidebar-overlay').classList.toggle('hidden');
+    function applySidebarCollapseUI() {
+      const sb = document.getElementById('sidebar');
+      const overlay = document.getElementById('sidebar-overlay');
+      const floatingBtn = document.getElementById('floating-sidebar-btn');
+      const toggleBtn = document.getElementById('sidebar-toggle-btn');
+      const toggleIcon = document.getElementById('sidebar-toggle-icon');
+      const toggleLabel = document.getElementById('sidebar-toggle-label');
+
+      if (isSidebarCollapsed) {
+        sb.classList.add('is-collapsed');
+        sb.classList.remove('translate-x-0', 'lg:translate-x-0');
+        sb.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+        floatingBtn.classList.remove('hidden');
+        if (toggleIcon) toggleIcon.setAttribute('data-lucide', 'panel-left-open');
+        if (toggleLabel) toggleLabel.textContent = 'Buka Sidebar';
+        if (toggleBtn) toggleBtn.title = 'Tampilkan Sidebar';
+      } else {
+        sb.classList.remove('is-collapsed', '-translate-x-full');
+        sb.classList.add('translate-x-0', 'lg:translate-x-0');
+        if (window.innerWidth < 1024) overlay.classList.remove('hidden');
+        else overlay.classList.add('hidden');
+        floatingBtn.classList.add('hidden');
+        if (toggleIcon) toggleIcon.setAttribute('data-lucide', 'panel-left-close');
+        if (toggleLabel) toggleLabel.textContent = 'Tutup Sidebar';
+        if (toggleBtn) toggleBtn.title = 'Sembunyikan Sidebar (Full Layar)';
+      }
+      lucide.createIcons();
+      Object.values(chartInstances).forEach(c => { if (c && c.resize) setTimeout(() => c.resize(), 300); });
     }
 
-    function toggleDesktopSidebar() {
-      const sb = document.getElementById('sidebar');
-      const isCollapsed = sb.classList.contains('lg:w-20');
-      if (isCollapsed) {
-        sb.classList.remove('lg:w-20'); sb.classList.add('lg:w-64');
-        document.querySelectorAll('.sidebar-text').forEach(el => el.classList.remove('lg:hidden'));
-      } else {
-        sb.classList.remove('lg:w-64'); sb.classList.add('lg:w-20');
-        document.querySelectorAll('.sidebar-text').forEach(el => el.classList.add('lg:hidden'));
-      }
+    function setSidebarCollapsed(collapsed) {
+      isSidebarCollapsed = !!collapsed;
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(isSidebarCollapsed));
+      applySidebarCollapseUI();
+    }
+
+    function toggleSidebarCollapse() {
+      setSidebarCollapsed(!isSidebarCollapsed);
     }
 
     function navigate(page) {
@@ -611,8 +663,7 @@
       });
       renderSidebarDropdowns();
       if (window.innerWidth < 1024) {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('sidebar-overlay').classList.add('hidden');
+        setSidebarCollapsed(true);
       }
       renderPage(page);
     }
@@ -1880,6 +1931,8 @@
     function resetDemoData() {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
+      isSidebarCollapsed = false;
       sdmSearch = '';
       sdmCategoryFilter = 'Semua';
       keuanganFilter = 'Semua';
@@ -1888,11 +1941,15 @@
       currentSubTab = { ppdb: 'verifikasi', konten: 'berita' };
       state = JSON.parse(JSON.stringify(DEFAULT_DATA));
       saveState();
+      applySidebarCollapseUI();
       checkSession();
       showToast('Data & hak akses direset');
     }
 
+    window.addEventListener('resize', applySidebarCollapseUI);
+
     updateBadges();
+    applySidebarCollapseUI();
     checkSession();
   </script>
   <script>

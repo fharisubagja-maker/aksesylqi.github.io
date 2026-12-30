@@ -32,6 +32,39 @@
         overflow: hidden;
       }
     }
+    /* MODE MINI SIDEBAR: ikon-ikon saja berjajar ke bawah */
+    #sidebar.is-mini {
+      width: 72px !important;
+      min-width: 72px !important;
+    }
+    #sidebar.is-mini .sidebar-text,
+    #sidebar.is-mini #dropdown-program,
+    #sidebar.is-mini #chevron-program,
+    #sidebar.is-mini #badge-ppdb {
+      display: none !important;
+    }
+    #sidebar.is-mini .sidebar-header {
+      justify-content: center;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+      gap: 0;
+    }
+    #sidebar.is-mini .sidebar-collapse-btn {
+      display: none;
+    }
+    #sidebar.is-mini .nav-group {
+      background: transparent;
+      border-color: transparent;
+      padding: 0;
+    }
+    #sidebar.is-mini .nav-btn {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+    #sidebar.is-mini .sidebar-footer {
+      display: none;
+    }
     .sub-nav-item {
       position: relative;
       display: flex;
@@ -129,22 +162,22 @@
 
     <!-- SIDEBAR -->
     <aside id="sidebar" class="sidebar-transition fixed lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-[#022c22] text-emerald-50 flex flex-col -translate-x-full lg:translate-x-0 shadow-xl">
-      <div class="h-16 flex items-center justify-between px-4 border-b border-emerald-900/80">
+      <div class="sidebar-header h-16 flex items-center justify-between px-4 border-b border-emerald-900/80">
         <div class="flex items-center gap-3 overflow-hidden">
-          <img src="logo.png" alt="Logo YLQI" class="w-9 h-9 object-contain shrink-0">
+          <img src="logo.png" alt="Logo YLQI" class="w-9 h-9 object-contain shrink-0" title="Akses YLQI">
           <div class="sidebar-text truncate">
             <h1 class="font-bold text-sm leading-tight text-white">Akses YLQI</h1>
             <p class="text-[10px] text-emerald-300 truncate">Yayasan Literasi Qur'an Indonesia</p>
           </div>
         </div>
-        <button onclick="setSidebarCollapsed(true)" title="Sembunyikan Sidebar" class="text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900/70">
+        <button onclick="setSidebarCollapsed(true)" title="Sembunyikan Sidebar" class="sidebar-collapse-btn text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900/70">
           <i data-lucide="panel-left-close" class="w-5 h-5"></i>
         </button>
       </div>
 
       <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-4 px-3 space-y-1 text-sm">
         <p class="sidebar-text px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">Menu Utama</p>
-        <button data-page="dashboard" onclick="navigate('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-emerald-800/80 text-white font-medium transition">
+        <button data-page="dashboard" onclick="navigate('dashboard')" title="Dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-emerald-800/80 text-white font-medium transition">
           <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0 text-amber-400"></i>
           <span class="sidebar-text truncate">Dashboard</span>
         </button>
@@ -153,7 +186,7 @@
 
         <!-- DROPDOWN PROGRAM & KESANTRIAN -->
         <div data-group="program" class="nav-group rounded-xl bg-emerald-950/35 border border-emerald-900/50 p-0.5">
-          <button data-page="program" onclick="toggleDropdown('program')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/90 hover:bg-emerald-900/70 hover:text-white transition">
+          <button data-page="program" onclick="toggleDropdown('program')" title="Program & Kesantrian" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/90 hover:bg-emerald-900/70 hover:text-white transition">
             <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
             <span class="sidebar-text truncate flex-1 text-left">Program & Kesantrian</span>
             <i id="chevron-program" data-lucide="chevron-down" class="sidebar-text w-4 h-4 shrink-0 transition-transform duration-200"></i>
@@ -163,35 +196,35 @@
           </div>
         </div>
 
-        <button data-page="ppdb" onclick="navigate('ppdb')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+        <button data-page="ppdb" onclick="navigate('ppdb')" title="PPDB / PSB Online" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="user-plus" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate flex-1 text-left">PPDB / PSB Online</span>
           <span id="badge-ppdb" class="sidebar-text text-[10px] font-bold bg-amber-500 text-[#022c22] px-1.5 py-0.5 rounded-full">0</span>
         </button>
 
         <!-- KEUANGAN (1 MENU TANPA SUB-MENU) -->
-        <button data-page="keuangan" onclick="navigate('keuangan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+        <button data-page="keuangan" onclick="navigate('keuangan')" title="Keuangan" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate flex-1 text-left">Keuangan</span>
         </button>
 
-        <button data-page="sdm" onclick="navigate('sdm')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+        <button data-page="sdm" onclick="navigate('sdm')" title="SDM" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="users" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate">SDM</span>
         </button>
-        <button data-page="konten" onclick="navigate('konten')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+        <button data-page="konten" onclick="navigate('konten')" title="Konten Website" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="globe" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate">Konten Website</span>
         </button>
 
         <p class="sidebar-text px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">Sistem</p>
-        <button data-page="pengaturan" onclick="navigate('pengaturan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+        <button data-page="pengaturan" onclick="navigate('pengaturan')" title="Pengaturan Hak Akses" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="shield-check" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate">Pengaturan Hak Akses</span>
         </button>
       </nav>
 
-      <div class="p-3 border-t border-emerald-900/80">
+      <div class="sidebar-footer p-3 border-t border-emerald-900/80">
         <div class="sidebar-text bg-emerald-950/80 rounded-lg p-2.5 border border-emerald-800/50">
           <p class="text-[10px] text-amber-400 font-semibold mb-0.5">Prinsip Tata Kelola:</p>
           <p class="text-[10px] text-emerald-200/80 leading-snug">Dana yayasan terpisah dari dana pribadi & digunakan sesuai akad resmi.</p>
@@ -202,7 +235,13 @@
     <!-- MAIN WRAPPER -->
     <div class="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative">
       <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-6 shrink-0">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button id="sidebar-mini-btn" onclick="toggleSidebarMini()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-[#022c22] transition text-xs font-semibold"
+            title="Mode Mini Sidebar (Ikon Saja)">
+            <i data-lucide="columns-2" class="w-4 h-4"></i>
+            <span id="sidebar-mini-label" class="hidden md:inline">Mini</span>
+          </button>
           <button id="sidebar-toggle-btn" onclick="toggleSidebarCollapse()"
             class="inline-flex items-center gap-2 px-2.5 py-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 hover:text-[#022c22] transition text-xs font-semibold"
             title="Sembunyikan Sidebar (Full Layar)">
@@ -266,6 +305,7 @@
     const STORAGE_KEY = 'ylqi_dashboard_data_v7';
     const AUTH_KEY = 'ylqi_active_session_v7';
     const SIDEBAR_COLLAPSED_KEY = 'ylqi_sidebar_collapsed_v1';
+    const SIDEBAR_MINI_KEY = 'ylqi_sidebar_mini_v1';
 
     const MENU_KEYS = [
       { key: 'dashboard', label: 'Dashboard' },
@@ -365,6 +405,7 @@
     let sdmSearch = '';
     let sdmCategoryFilter = 'Semua';
     let isSidebarCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
+    let isSidebarMini = localStorage.getItem(SIDEBAR_MINI_KEY) === 'true';
 
     function loadState() {
       try {
@@ -495,6 +536,15 @@
         showToast('Akun Anda tidak memiliki akses ke menu ini');
         return;
       }
+      if (isSidebarMini && group === 'program') {
+        const acc = getActiveAccount();
+        const allowed = getAllowedProgramsForAccount(acc);
+        if (allowed.length && (!selectedProgramId || !allowed.some(p => p.id === selectedProgramId))) {
+          selectedProgramId = allowed[0].id;
+        }
+        navigate('program');
+        return;
+      }
       const el = document.getElementById(`dropdown-${group}`);
       const chev = document.getElementById(`chevron-${group}`);
       if (!el) return;
@@ -603,6 +653,19 @@
       const toggleBtn = document.getElementById('sidebar-toggle-btn');
       const toggleIcon = document.getElementById('sidebar-toggle-icon');
       const toggleLabel = document.getElementById('sidebar-toggle-label');
+      const miniBtn = document.getElementById('sidebar-mini-btn');
+      const miniLabel = document.getElementById('sidebar-mini-label');
+
+      sb.classList.toggle('is-mini', isSidebarMini && !isSidebarCollapsed);
+
+      if (miniBtn) {
+        miniBtn.classList.toggle('bg-emerald-100', isSidebarMini && !isSidebarCollapsed);
+        miniBtn.classList.toggle('border-emerald-400', isSidebarMini && !isSidebarCollapsed);
+        miniBtn.classList.toggle('text-[#022c22]', isSidebarMini && !isSidebarCollapsed);
+      }
+      if (miniLabel) {
+        miniLabel.textContent = (isSidebarMini && !isSidebarCollapsed) ? 'Lebar' : 'Mini';
+      }
 
       if (isSidebarCollapsed) {
         sb.classList.add('is-collapsed');
@@ -637,6 +700,20 @@
       setSidebarCollapsed(!isSidebarCollapsed);
     }
 
+    function setSidebarMini(mini) {
+      isSidebarMini = !!mini;
+      if (isSidebarMini && isSidebarCollapsed) {
+        isSidebarCollapsed = false;
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, 'false');
+      }
+      localStorage.setItem(SIDEBAR_MINI_KEY, String(isSidebarMini));
+      applySidebarCollapseUI();
+    }
+
+    function toggleSidebarMini() {
+      setSidebarMini(!isSidebarMini);
+    }
+
     function navigate(page) {
       if (!hasMenuAccess(page)) {
         showToast('Akun Anda tidak memiliki akses ke menu ini');
@@ -662,6 +739,7 @@
         if (icon && !icon.id?.startsWith('chevron-')) icon.classList.toggle('text-amber-400', active);
       });
       renderSidebarDropdowns();
+      applySidebarCollapseUI();
       if (window.innerWidth < 1024) {
         setSidebarCollapsed(true);
       }
@@ -1932,7 +2010,9 @@
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(AUTH_KEY);
       localStorage.removeItem(SIDEBAR_COLLAPSED_KEY);
+      localStorage.removeItem(SIDEBAR_MINI_KEY);
       isSidebarCollapsed = false;
+      isSidebarMini = false;
       sdmSearch = '';
       sdmCategoryFilter = 'Semua';
       keuanganFilter = 'Semua';

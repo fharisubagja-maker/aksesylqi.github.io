@@ -103,19 +103,40 @@
         </button>
 
         <p class="sidebar-text px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80">Divisi Yayasan</p>
-        <button data-page="program" onclick="navigate('program')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
-          <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
-          <span class="sidebar-text truncate">Program & Kesantrian</span>
-        </button>
+
+        <!-- DROPDOWN PROGRAM & KESANTRIAN -->
+        <div data-group="program" class="nav-group">
+          <button data-page="program" onclick="toggleDropdown('program')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+            <i data-lucide="book-open" class="w-5 h-5 shrink-0"></i>
+            <span class="sidebar-text truncate flex-1 text-left">Program & Kesantrian</span>
+            <i id="chevron-program" data-lucide="chevron-down" class="sidebar-text w-4 h-4 shrink-0 transition-transform"></i>
+          </button>
+          <div id="dropdown-program" class="sidebar-text hidden pl-9 pr-2 py-1 space-y-0.5 text-xs">
+            <!-- Diisi otomatis sesuai hak akses program -->
+          </div>
+        </div>
+
         <button data-page="ppdb" onclick="navigate('ppdb')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="user-plus" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate flex-1 text-left">PPDB / PSB Online</span>
           <span id="badge-ppdb" class="sidebar-text text-[10px] font-bold bg-amber-500 text-[#022c22] px-1.5 py-0.5 rounded-full">0</span>
         </button>
-        <button data-page="keuangan" onclick="navigate('keuangan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
-          <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
-          <span class="sidebar-text truncate">Keuangan</span>
-        </button>
+
+        <!-- DROPDOWN KEUANGAN -->
+        <div data-group="keuangan" class="nav-group">
+          <button data-page="keuangan" onclick="toggleDropdown('keuangan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
+            <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
+            <span class="sidebar-text truncate flex-1 text-left">Keuangan</span>
+            <i id="chevron-keuangan" data-lucide="chevron-down" class="sidebar-text w-4 h-4 shrink-0 transition-transform"></i>
+          </button>
+          <div id="dropdown-keuangan" class="sidebar-text hidden pl-9 pr-2 py-1 space-y-0.5 text-xs">
+            <button onclick="openKeuanganSub('pemasukan')" class="sub-nav-keuangan w-full text-left px-2.5 py-1.5 rounded-md text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white transition" data-sub="pemasukan">• Pemasukan</button>
+            <button onclick="openKeuanganSub('pengeluaran')" class="sub-nav-keuangan w-full text-left px-2.5 py-1.5 rounded-md text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white transition" data-sub="pengeluaran">• Pengeluaran</button>
+            <button onclick="openKeuanganSub('laporan')" class="sub-nav-keuangan w-full text-left px-2.5 py-1.5 rounded-md text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white transition" data-sub="laporan">• Laporan</button>
+            <button onclick="openKeuanganSub('donasi')" class="sub-nav-keuangan w-full text-left px-2.5 py-1.5 rounded-md text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white transition" data-sub="donasi">• Donasi / Wakaf</button>
+          </div>
+        </div>
+
         <button data-page="sdm" onclick="navigate('sdm')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition">
           <i data-lucide="users" class="w-5 h-5 shrink-0"></i>
           <span class="sidebar-text truncate">SDM</span>
@@ -196,8 +217,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'ylqi_dashboard_data_v4';
-    const AUTH_KEY = 'ylqi_active_session_v4';
+    const STORAGE_KEY = 'ylqi_dashboard_data_v5';
+    const AUTH_KEY = 'ylqi_active_session_v5';
 
     const MENU_KEYS = [
       { key: 'dashboard', label: 'Dashboard' },
@@ -211,16 +232,16 @@
 
     const DEFAULT_DATA = {
       accounts: [
-        { username: 'mudir', password: 'ylqi2026', role: 'Mudir Yayasan', permissions: { dashboard: true, program: true, ppdb: true, keuangan: true, sdm: true, konten: true, pengaturan: true, canVerify: true, canEdit: true } },
-        { username: 'bendahara', password: 'keuangan2026', role: 'Bendahara', permissions: { dashboard: true, program: false, ppdb: false, keuangan: true, sdm: false, konten: false, pengaturan: false, canVerify: true, canEdit: true } },
-        { username: 'sekretaris', password: 'sekretaris2026', role: 'Sekretaris', permissions: { dashboard: true, program: true, ppdb: true, keuangan: false, sdm: true, konten: true, pengaturan: false, canVerify: true, canEdit: true } },
-        { username: 'musrif', password: 'santri2026', role: 'Musrif/Musyrifah', permissions: { dashboard: true, program: true, ppdb: false, keuangan: false, sdm: false, konten: false, pengaturan: false, canVerify: false, canEdit: false } },
+        { username: 'mudir', password: 'ylqi2026', role: 'Mudir Yayasan', permissions: { dashboard: true, program: true, ppdb: true, keuangan: true, sdm: true, konten: true, pengaturan: true, canVerify: true, canEdit: true, allowedPrograms: ['P1', 'P2', 'P3', 'P4'] } },
+        { username: 'bendahara', password: 'keuangan2026', role: 'Bendahara', permissions: { dashboard: true, program: false, ppdb: false, keuangan: true, sdm: false, konten: false, pengaturan: false, canVerify: false, canEdit: true, allowedPrograms: [] } },
+        { username: 'sekretaris', password: 'sekretaris2026', role: 'Sekretaris', permissions: { dashboard: true, program: true, ppdb: true, keuangan: false, sdm: true, konten: true, pengaturan: false, canVerify: true, canEdit: true, allowedPrograms: ['P1', 'P2', 'P3', 'P4'] } },
+        { username: 'musrif', password: 'santri2026', role: 'Musrif/Musyrifah', permissions: { dashboard: true, program: true, ppdb: false, keuangan: false, sdm: false, konten: false, pengaturan: false, canVerify: false, canEdit: false, allowedPrograms: ['P4'] } },
       ],
       programs: [
-        { id: 'P1', name: 'KB LIQUID', jenjang: 'PAUD / KB', kuota: 40, santriAktif: 34, biaya: 'Rp 250.000/bln' },
-        { id: 'P2', name: 'Saung Qurani', jenjang: 'TPQ / Anak', kuota: 60, santriAktif: 52, biaya: 'Infaq Sukarela' },
-        { id: 'P3', name: 'Tahfidz Weekend', jenjang: 'Remaja / Umum', kuota: 45, santriAktif: 38, biaya: 'Rp 150.000/bln' },
-        { id: 'P4', name: 'Tahfidz Takhosus 1 Tahun', jenjang: 'Mukim / Dewasa', kuota: 30, santriAktif: 24, biaya: 'Beasiswa / Wakaf' },
+        { id: 'P1', name: 'KB LIQUID', jenjang: 'PAUD / KB', kuota: 40, santriAktif: 34, biaya: 'Rp 250.000/bln', pic: 'Ustadzah Heni Suhendar', jadwal: 'Senin - Jumat, 08:00 - 10:30 WIB', lokasi: 'Ruang KB LIQUID' },
+        { id: 'P2', name: 'Saung Qurani', jenjang: 'TPQ / Anak', kuota: 60, santriAktif: 52, biaya: 'Infaq Sukarela', pic: 'Ustadzah Maryam', jadwal: 'Senin - Kamis, 15:30 - 17:00 WIB', lokasi: 'Saung Qurani' },
+        { id: 'P3', name: 'Tahfidz Weekend', jenjang: 'Remaja / Umum', kuota: 45, santriAktif: 38, biaya: 'Rp 150.000/bln', pic: 'Ust. Yusuf Mansur', jadwal: 'Sabtu & Ahad, 08:00 - 11:30 WIB', lokasi: 'Aula Utama YLQI' },
+        { id: 'P4', name: 'Tahfidz Takhosus 1 Tahun', jenjang: 'Mukim / Dewasa', kuota: 30, santriAktif: 24, biaya: 'Beasiswa / Wakaf', pic: 'Ust. Salman Al-Farisi', jadwal: 'Setiap Hari (Mukim / Halaqah)', lokasi: 'Asrama Tahfidz YLQI' },
       ],
       santri: [
         { id: 'S001', nama: 'Ahmad Fauzi', program: 'Tahfidz Takhosus 1 Tahun', status: 'Aktif', wali: 'Bpk. Hendra' },
@@ -295,7 +316,8 @@
     let state = loadState();
     let currentUser = null;
     let currentPage = 'dashboard';
-    let currentSubTab = {};
+    let currentSubTab = { keuangan: 'pemasukan' };
+    let selectedProgramId = null;
     let chartInstances = {};
     let sdmSearch = '';
     let sdmCategoryFilter = 'Semua';
@@ -303,7 +325,21 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // Pastikan field baru tersedia pada data lama
+          (parsed.programs || []).forEach(p => {
+            if (!p.pic) p.pic = '-';
+            if (!p.jadwal) p.jadwal = '-';
+            if (!p.lokasi) p.lokasi = 'YLQI';
+          });
+          (parsed.accounts || []).forEach(a => {
+            if (!Array.isArray(a.permissions?.allowedPrograms)) {
+              a.permissions.allowedPrograms = a.username.toLowerCase() === 'mudir' ? (parsed.programs || []).map(p => p.id) : [];
+            }
+          });
+          return parsed;
+        }
       } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_DATA));
     }
@@ -311,6 +347,7 @@
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       updateBadges();
+      renderSidebarDropdowns();
     }
 
     function formatRupiah(num) {
@@ -342,17 +379,103 @@
       return state.accounts.find(a => a.username === currentUser.username) || null;
     }
 
+    function isMudir() {
+      const acc = getActiveAccount();
+      if (!acc) return false;
+      return acc.username.toLowerCase() === 'mudir' || acc.role.toLowerCase().includes('mudir');
+    }
+
+    function getAllowedProgramsForAccount(acc) {
+      if (!acc) return [];
+      if (acc.username.toLowerCase() === 'mudir' || acc.role.toLowerCase().includes('mudir')) {
+        return state.programs;
+      }
+      const allowed = Array.isArray(acc.permissions?.allowedPrograms) ? acc.permissions.allowedPrograms : [];
+      return state.programs.filter(p => allowed.includes(p.id));
+    }
+
+    function canAccessProgram(programId) {
+      const acc = getActiveAccount();
+      if (!acc || !acc.permissions?.program) return false;
+      return getAllowedProgramsForAccount(acc).some(p => p.id === programId);
+    }
+
+    function renderSidebarDropdowns() {
+      const acc = getActiveAccount();
+      const progContainer = document.getElementById('dropdown-program');
+      if (progContainer) {
+        const allowedPrograms = getAllowedProgramsForAccount(acc);
+        progContainer.innerHTML = `
+          <button onclick="openProgramOverview()" class="w-full text-left px-2.5 py-1.5 rounded-md ${currentPage==='program' && !selectedProgramId ? 'bg-emerald-800/90 text-amber-300 font-semibold' : 'text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white'} transition">• Ringkasan Semua Program</button>
+          ${allowedPrograms.map(p => `
+            <button onclick="openProgramDetail('${p.id}')" class="w-full text-left px-2.5 py-1.5 rounded-md truncate ${currentPage==='program' && selectedProgramId===p.id ? 'bg-emerald-800/90 text-amber-300 font-semibold' : 'text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white'} transition" title="${escapeAttr(p.name)}">
+              • ${escapeAttr(p.name)}
+            </button>
+          `).join('')}
+          ${allowedPrograms.length === 0 ? `<div class="px-2.5 py-1.5 text-[11px] text-emerald-400/70 italic">Belum ada akses program</div>` : ''}
+        `;
+      }
+
+      const activeKeu = currentSubTab.keuangan || 'pemasukan';
+      document.querySelectorAll('.sub-nav-keuangan').forEach(btn => {
+        const isActive = currentPage === 'keuangan' && btn.dataset.sub === activeKeu;
+        btn.className = `sub-nav-keuangan w-full text-left px-2.5 py-1.5 rounded-md transition ${isActive ? 'bg-emerald-800/90 text-amber-300 font-semibold' : 'text-emerald-200/80 hover:bg-emerald-900/70 hover:text-white'}`;
+      });
+    }
+
+    function toggleDropdown(group) {
+      const acc = getActiveAccount();
+      if (acc && !acc.permissions[group]) {
+        showToast('Akun Anda tidak memiliki akses ke menu ini');
+        return;
+      }
+      const el = document.getElementById(`dropdown-${group}`);
+      const chev = document.getElementById(`chevron-${group}`);
+      if (!el) return;
+      const isHidden = el.classList.contains('hidden');
+      el.classList.toggle('hidden', !isHidden);
+      if (chev) chev.classList.toggle('rotate-180', isHidden);
+    }
+
+    function openProgramOverview() {
+      selectedProgramId = null;
+      navigate('program');
+    }
+
+    function openProgramDetail(programId) {
+      if (!canAccessProgram(programId)) {
+        showToast('Anda tidak memiliki akses ke program ini');
+        return;
+      }
+      selectedProgramId = programId;
+      navigate('program');
+    }
+
+    function openKeuanganSub(sub) {
+      currentSubTab.keuangan = sub;
+      const dd = document.getElementById('dropdown-keuangan');
+      const chev = document.getElementById('chevron-keuangan');
+      if (dd && dd.classList.contains('hidden')) {
+        dd.classList.remove('hidden');
+        if (chev) chev.classList.add('rotate-180');
+      }
+      navigate('keuangan');
+    }
+
     function applySidebarPermissions() {
       const acc = getActiveAccount();
       if (!acc) return;
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const page = btn.dataset.page;
         const allowed = !!acc.permissions[page];
-        btn.classList.toggle('hidden', !allowed);
+        const groupWrap = btn.closest('.nav-group');
+        if (groupWrap) groupWrap.classList.toggle('hidden', !allowed);
+        else btn.classList.toggle('hidden', !allowed);
       });
       document.getElementById('active-account-label').textContent = `${acc.role} (@${acc.username})`;
       const initials = acc.role.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
       document.getElementById('avatar-initials').textContent = initials;
+      renderSidebarDropdowns();
     }
 
     function checkSession() {
@@ -391,6 +514,7 @@
       errEl.classList.add('hidden');
       localStorage.setItem(AUTH_KEY, JSON.stringify({ username: found.username }));
       currentUser = { username: found.username };
+      selectedProgramId = null;
       applySidebarPermissions();
       navigate(found.permissions.dashboard ? 'dashboard' : (MENU_KEYS.find(m => found.permissions[m.key])?.key || 'pengaturan'));
       document.getElementById('login-screen').classList.add('hidden');
@@ -400,6 +524,7 @@
     function handleLogout() {
       localStorage.removeItem(AUTH_KEY);
       currentUser = null;
+      selectedProgramId = null;
       document.getElementById('login-username').value = '';
       document.getElementById('login-password').value = '';
       document.getElementById('login-screen').classList.remove('hidden');
@@ -431,12 +556,14 @@
       currentPage = page;
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.page === page;
-        btn.className = (btn.classList.contains('hidden') ? 'hidden ' : '') + (active
+        const baseHidden = !btn.closest('.nav-group') && btn.classList.contains('hidden');
+        btn.className = (baseHidden ? 'hidden ' : '') + (active
           ? 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-emerald-800/80 text-white font-medium transition'
           : 'nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white transition');
         const icon = btn.querySelector('i');
-        if (icon) icon.classList.toggle('text-amber-400', active);
+        if (icon && !icon.id?.startsWith('chevron-')) icon.classList.toggle('text-amber-400', active);
       });
+      renderSidebarDropdowns();
       if (window.innerWidth < 1024) {
         document.getElementById('sidebar').classList.add('-translate-x-full');
         document.getElementById('sidebar-overlay').classList.add('hidden');
@@ -446,6 +573,7 @@
 
     function setSubTab(page, tab) {
       currentSubTab[page] = tab;
+      renderSidebarDropdowns();
       renderPage(page);
     }
 
@@ -456,13 +584,14 @@
 
     function renderPage(page) {
       destroyCharts();
+      const progDetail = page === 'program' && selectedProgramId ? state.programs.find(p => p.id === selectedProgramId) : null;
       const titles = {
         dashboard: 'Dashboard Ringkasan',
-        program: 'Program & Kesantrian',
+        program: progDetail ? `Program: ${progDetail.name}` : 'Program & Kesantrian',
         ppdb: 'PPDB / PSB Online',
-        keuangan: 'Keuangan',
+        keuangan: `Keuangan — ${(currentSubTab.keuangan || 'pemasukan').charAt(0).toUpperCase() + (currentSubTab.keuangan || 'pemasukan').slice(1)}`,
         sdm: 'SDM (Guru, Ustadz & Pengurus)',
-        konten: 'Konten',
+        konten: 'Konten Website',
         pengaturan: 'Pengaturan Hak Akses Akun'
       };
       document.getElementById('page-title').textContent = titles[page] || 'YLQI';
@@ -612,49 +741,111 @@
       });
     }
 
-    // 2. PROGRAM & KESANTRIAN
+    // 2. PROGRAM & KESANTRIAN (Ringkasan + Detail Per Program via Dropdown Sidebar)
     function viewProgram() {
       const acc = getActiveAccount();
       const canEdit = !!acc?.permissions?.canEdit;
-      const tab = currentSubTab.program || 'program';
+      const allowedPrograms = getAllowedProgramsForAccount(acc);
+
+      if (selectedProgramId) {
+        const prog = allowedPrograms.find(p => p.id === selectedProgramId);
+        if (!prog) {
+          return `<div class="bg-white rounded-2xl border border-red-200 p-6 text-center"><p class="text-sm font-semibold text-red-700">Anda tidak memiliki akses ke program ini.</p><button onclick="openProgramOverview()" class="mt-3 text-xs font-semibold bg-[#064e3b] text-white px-4 py-2 rounded-lg">Kembali ke Ringkasan Program</button></div>`;
+        }
+        const santriList = state.santri.filter(s => s.program === prog.name);
+        const pct = prog.kuota > 0 ? Math.min(100, Math.round((prog.santriAktif / prog.kuota) * 100)) : 0;
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button onclick="openProgramOverview()" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Semua Program
+            </button>
+            ${canEdit ? `
+              <div class="flex gap-2">
+                <button onclick="openEditProgramModal('${prog.id}')" class="text-xs font-semibold bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-50 px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Detail Program</button>
+                <button onclick="openAddSantriModal('${escapeAttr(prog.name)}')" class="text-xs font-semibold bg-[#064e3b] text-white hover:bg-[#022c22] px-3 py-2 rounded-lg inline-flex items-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Santri</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
+              <span class="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${prog.jenjang}</span>
+              <h3 class="text-xl font-extrabold text-[#022c22] mt-1">${prog.name}</h3>
+              <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5 text-emerald-700"></i> <strong>PIC Program:</strong> ${prog.pic || '-'}</p>
+              <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i> <strong>Jadwal:</strong> ${prog.jadwal || '-'}</p>
+              <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-700"></i> <strong>Lokasi:</strong> ${prog.lokasi || '-'}</p>
+            </div>
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 flex flex-col justify-center">
+              <p class="text-[11px] font-semibold text-emerald-800 uppercase">Biaya / Infaq</p>
+              <p class="text-lg font-bold text-[#022c22] mt-1">${prog.biaya}</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col justify-center">
+              <div class="flex justify-between text-xs text-slate-600 mb-1"><span>Keterisian Kuota</span><strong>${prog.santriAktif}/${prog.kuota}</strong></div>
+              <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-[#064e3b] rounded-full" style="width:${pct}%"></div></div>
+              <p class="text-[11px] text-slate-500 mt-1">${pct}% terisi</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex justify-between items-center">
+              <h3 class="font-bold text-[#022c22]">Data Santri — ${prog.name} (${santriList.length})</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama Santri</th><th class="px-4 py-3">Wali</th><th class="px-4 py-3">Status</th>${canEdit ? `<th class="px-4 py-3 text-right">Aksi</th>` : ''}</tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${santriList.length ? santriList.map(s => `
+                    <tr>
+                      <td class="px-4 py-3 font-mono text-xs">${s.id}</td>
+                      <td class="px-4 py-3 font-semibold">${s.nama}</td>
+                      <td class="px-4 py-3">${s.wali}</td>
+                      <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${s.status==='Aktif'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${s.status}</span></td>
+                      ${canEdit ? `<td class="px-4 py-3 text-right whitespace-nowrap"><button onclick="openEditSantriModal('${s.id}')" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded inline-flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button></td>` : ''}
+                    </tr>
+                  `).join('') : `<tr><td colspan="${canEdit?5:4}" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada data santri di program ini.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
       return `
         <div class="flex flex-wrap gap-2 mb-4 justify-between items-center">
-          <div class="flex flex-wrap gap-2">
-            <button onclick="setSubTab('program','program')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='program' ? 'bg-[#064e3b] text-white' : 'bg-white border border-slate-200 text-slate-600'}">Data Program</button>
-            <button onclick="setSubTab('program','santri')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='santri' ? 'bg-[#064e3b] text-white' : 'bg-white border border-slate-200 text-slate-600'}">Data Santri</button>
+          <div>
+            <p class="text-sm text-slate-600">Pilih program di bawah atau melalui menu dropdown <strong>Program & Kesantrian</strong> di sidebar.</p>
           </div>
-          ${(tab === 'program' && canEdit) ? `<button onclick="openAddProgramModal()" class="text-xs font-semibold bg-[#064e3b] text-white px-3 py-2 rounded-lg flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Program</button>` : ''}
+          ${canEdit ? `<button onclick="openAddProgramModal()" class="text-xs font-semibold bg-[#064e3b] text-white px-3 py-2 rounded-lg flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Program</button>` : ''}
         </div>
-        ${tab === 'program' ? `
+        ${allowedPrograms.length ? `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${state.programs.map(p => {
+            ${allowedPrograms.map(p => {
               const pct = p.kuota > 0 ? Math.min(100, Math.round((p.santriAktif / p.kuota) * 100)) : 0;
-              return `<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <div class="flex justify-between items-start gap-2 mb-3">
-                  <div>
-                    <span class="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${p.jenjang}</span>
-                    <h3 class="text-lg font-bold text-[#022c22] mt-1">${p.name}</h3>
-                  </div>
-                  <div class="flex items-center gap-2">
+              return `<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between items-start gap-2 mb-2">
+                    <div>
+                      <span class="text-[10px] font-bold uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${p.jenjang}</span>
+                      <h3 class="text-lg font-bold text-[#022c22] mt-1">${p.name}</h3>
+                    </div>
                     <span class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg">${p.biaya}</span>
-                    ${canEdit ? `<button onclick="openEditProgramModal('${p.id}')" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded inline-flex items-center gap-1" title="Edit Program"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>` : ''}
                   </div>
+                  <div class="text-xs text-slate-500 space-y-1 mb-3">
+                    <p><strong>PIC:</strong> ${p.pic || '-'}</p>
+                    <p><strong>Jadwal:</strong> ${p.jadwal || '-'}</p>
+                  </div>
+                  <div class="flex justify-between text-xs text-slate-600 mb-1.5"><span>Keterisian Kuota</span><span class="font-bold">${p.santriAktif} / ${p.kuota} Santri (${pct}%)</span></div>
+                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#064e3b] rounded-full" style="width:${pct}%"></div></div>
                 </div>
-                <div class="flex justify-between text-xs text-slate-600 mb-1.5"><span>Keterisian Kuota</span><span class="font-bold">${p.santriAktif} / ${p.kuota} Santri (${pct}%)</span></div>
-                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-[#064e3b] rounded-full" style="width:${pct}%"></div></div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                  <button onclick="openProgramDetail('${p.id}')" class="text-xs font-semibold text-[#064e3b] hover:underline inline-flex items-center gap-1">Buka Data Program & Santri <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></button>
+                  ${canEdit ? `<button onclick="openEditProgramModal('${p.id}')" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded inline-flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>` : ''}
+                </div>
               </div>`;
             }).join('')}
           </div>
-        ` : `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="p-4 border-b border-slate-100 flex justify-between items-center">
-              <h3 class="font-bold text-[#022c22]">Daftar Santri Aktif</h3>
-              ${canEdit ? `<button onclick="openAddSantriModal()" class="text-xs font-semibold bg-[#064e3b] text-white px-3 py-2 rounded-lg flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Santri</button>` : ''}
-            </div>
-            <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b"><tr><th class="px-4 py-3">ID</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Program</th><th class="px-4 py-3">Wali</th><th class="px-4 py-3">Status</th>${canEdit ? `<th class="px-4 py-3 text-right">Aksi</th>` : ''}</tr></thead>
-            <tbody class="divide-y divide-slate-100">${state.santri.map(s => `<tr><td class="px-4 py-3 font-mono text-xs">${s.id}</td><td class="px-4 py-3 font-semibold">${s.nama}</td><td class="px-4 py-3">${s.program}</td><td class="px-4 py-3">${s.wali}</td><td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${s.status==='Aktif'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${s.status}</span></td>${canEdit ? `<td class="px-4 py-3 text-right whitespace-nowrap"><button onclick="openEditSantriModal('${s.id}')" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded inline-flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
-          </div>
-        `}
+        ` : `<div class="bg-white rounded-2xl border border-amber-200 bg-amber-50/40 p-8 text-center text-sm text-amber-900">Akun Anda belum diberikan hak akses ke program manapun. Hubungi Mudir untuk mengatur hak akses program.</div>`}
       `;
     }
 
@@ -686,32 +877,76 @@
       `;
     }
 
-    // 4. KEUANGAN
+    // 4. KEUANGAN (Pemasukan, Pengeluaran, Laporan, Donasi/Wakaf — Verifikasi Khusus Mudir + Edit/Hapus)
     function viewKeuangan() {
       const acc = getActiveAccount();
-      const canVerify = !!acc?.permissions?.canVerify;
       const canEdit = !!acc?.permissions?.canEdit;
-      const tab = currentSubTab.keuangan || 'kas';
+      const mudirAccess = isMudir();
+      const tab = currentSubTab.keuangan || 'pemasukan';
       const totalMasuk = state.transactions.filter(t => t.tipe === 'Masuk' && t.status === 'Terverifikasi').reduce((s, t) => s + Number(t.jumlah || 0), 0);
       const totalKeluar = state.transactions.filter(t => t.tipe === 'Keluar' && t.status === 'Terverifikasi').reduce((s, t) => s + Number(t.jumlah || 0), 0);
+
+      const renderTrxTable = (tipeFilter) => {
+        const list = state.transactions.filter(t => t.tipe === tipeFilter);
+        const label = tipeFilter === 'Masuk' ? 'Pemasukan' : 'Pengeluaran';
+        return `
+          <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
+            <div class="p-4 border-b flex flex-wrap gap-2 justify-between items-center">
+              <div>
+                <h3 class="font-bold text-[#022c22]">Daftar Transaksi ${label}</h3>
+                <p class="text-xs text-slate-500">Verifikasi transaksi hanya dapat dilakukan oleh <strong>Mudir Yayasan</strong>.</p>
+              </div>
+              ${canEdit ? `<button onclick="openAddTrxModal('${tipeFilter}')" class="text-xs font-semibold bg-[#064e3b] text-white px-3 py-2 rounded-lg flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Catat ${label}</button>` : ''}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b">
+                  <tr>
+                    <th class="px-4 py-3">Tgl</th>
+                    <th class="px-4 py-3">Kategori</th>
+                    <th class="px-4 py-3">Keterangan</th>
+                    <th class="px-4 py-3">Jumlah</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3">Aksi & Nota</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${list.length ? list.map(t => `
+                    <tr>
+                      <td class="px-4 py-3 text-xs whitespace-nowrap">${t.tgl}</td>
+                      <td class="px-4 py-3"><span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold">${t.kategori}</span></td>
+                      <td class="px-4 py-3">${t.deskripsi}</td>
+                      <td class="px-4 py-3 font-bold whitespace-nowrap ${t.tipe==='Masuk'?'text-emerald-700':'text-amber-700'}">${t.tipe==='Masuk'?'+':'-'} ${formatRupiah(t.jumlah)}</td>
+                      <td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${t.status==='Terverifikasi'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${t.status}</span></td>
+                      <td class="px-4 py-3 flex flex-wrap gap-1.5 whitespace-nowrap">
+                        ${(t.status==='Menunggu' && mudirAccess) ? `<button onclick="verifyTrx('${t.id}')" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white px-2 py-1 rounded inline-flex items-center gap-1" title="Verifikasi (Khusus Mudir)"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Verifikasi</button>` : ''}
+                        ${canEdit ? `<button onclick="openEditTrxModal('${t.id}')" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded inline-flex items-center gap-1" title="Edit"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit</button>` : ''}
+                        ${canEdit ? `<button onclick="deleteTrx('${t.id}')" class="text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-2 py-1 rounded inline-flex items-center gap-1" title="Hapus"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus</button>` : ''}
+                        <button onclick="printReceipt('${t.id}')" class="text-xs border px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-slate-50" title="Cetak Thermal 80mm"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak</button>
+                        <button onclick="downloadReceiptTxt('${t.id}')" class="text-xs border border-emerald-200 text-emerald-800 bg-emerald-50 px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-emerald-100" title="Unduh Nota"><i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh</button>
+                      </td>
+                    </tr>
+                  `).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-xs text-slate-400">Belum ada data transaksi ${label.toLowerCase()}.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      };
+
       return `
         <div class="flex flex-wrap gap-2 mb-4">
-          <button onclick="setSubTab('keuangan','kas')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='kas'?'bg-[#064e3b] text-white':'bg-white border text-slate-600'}">Kas Masuk / Keluar & Nota</button>
+          <button onclick="setSubTab('keuangan','pemasukan')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='pemasukan'?'bg-[#064e3b] text-white':'bg-white border text-slate-600'}">Pemasukan</button>
+          <button onclick="setSubTab('keuangan','pengeluaran')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='pengeluaran'?'bg-[#064e3b] text-white':'bg-white border text-slate-600'}">Pengeluaran</button>
+          <button onclick="setSubTab('keuangan','laporan')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='laporan'?'bg-[#064e3b] text-white':'bg-white border text-slate-600'}">Laporan</button>
           <button onclick="setSubTab('keuangan','donasi')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='donasi'?'bg-[#064e3b] text-white':'bg-white border text-slate-600'}">Program Donasi / Wakaf</button>
-          <button onclick="setSubTab('keuangan','laporan')" class="px-4 py-2 rounded-lg text-sm font-semibold ${tab==='laporan'?'bg-[#064e3b] text-white':'bg-white border text-slate-600'}">Laporan & Unduh</button>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div class="bg-[#064e3b] text-white rounded-xl p-4"><p class="text-xs text-emerald-200">Total Pemasukan Terverifikasi</p><h4 class="text-xl font-bold mt-1 text-amber-300">${formatRupiah(totalMasuk)}</h4></div>
-          <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Total Pengeluaran</p><h4 class="text-xl font-bold mt-1">${formatRupiah(totalKeluar)}</h4></div>
+          <div class="bg-white border rounded-xl p-4"><p class="text-xs text-slate-500">Total Pengeluaran Terverifikasi</p><h4 class="text-xl font-bold mt-1">${formatRupiah(totalKeluar)}</h4></div>
           <div class="bg-white border border-emerald-200 rounded-xl p-4"><p class="text-xs text-emerald-700">Saldo Kas</p><h4 class="text-xl font-bold mt-1 text-[#022c22]">${formatRupiah(totalMasuk - totalKeluar)}</h4></div>
         </div>
-        ${tab === 'kas' ? `
-          <div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
-            <div class="p-4 border-b flex justify-between items-center"><h3 class="font-bold text-[#022c22]">Riwayat Transaksi & Nota</h3>${canEdit ? `<button onclick="openAddTrxModal()" class="text-xs font-semibold bg-[#064e3b] text-white px-3 py-2 rounded-lg flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Catat Transaksi</button>` : ''}</div>
-            <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b"><tr><th class="px-4 py-3">Tgl</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Jumlah</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Aksi Nota</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">${state.transactions.map(t => `<tr><td class="px-4 py-3 text-xs whitespace-nowrap">${t.tgl}</td><td class="px-4 py-3"><span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-semibold">${t.kategori}</span></td><td class="px-4 py-3">${t.deskripsi}</td><td class="px-4 py-3 font-bold whitespace-nowrap ${t.tipe==='Masuk'?'text-emerald-700':'text-amber-700'}">${t.tipe==='Masuk'?'+':'-'} ${formatRupiah(t.jumlah)}</td><td class="px-4 py-3"><span class="text-xs font-semibold px-2 py-0.5 rounded-full ${t.status==='Terverifikasi'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${t.status}</span></td><td class="px-4 py-3 flex gap-1.5 whitespace-nowrap">${(t.status==='Menunggu' && canVerify)?`<button onclick="verifyTrx('${t.id}')" class="text-xs bg-emerald-700 text-white px-2 py-1 rounded">Verifikasi</button>`:''}<button onclick="printReceipt('${t.id}')" class="text-xs border px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-slate-50" title="Cetak Thermal 80mm"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak</button><button onclick="downloadReceiptTxt('${t.id}')" class="text-xs border border-emerald-200 text-emerald-800 bg-emerald-50 px-2 py-1 rounded inline-flex items-center gap-1 hover:bg-emerald-100" title="Unduh Nota"><i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh</button></td></tr>`).join('')}</tbody></table></div>
-          </div>
-        ` : tab === 'donasi' ? `
+        ${tab === 'pemasukan' ? renderTrxTable('Masuk') : tab === 'pengeluaran' ? renderTrxTable('Keluar') : tab === 'donasi' ? `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             ${state.programDonasi.map(d => {
               const pct = d.target > 0 ? Math.min(100, Math.round((d.terkumpul / d.target) * 100)) : 0;
@@ -888,7 +1123,7 @@
       }
     }
 
-    // 7. PENGATURAN & HAK AKSES (+ Tambah Akun & Edit Akun Akses)
+    // 7. PENGATURAN & HAK AKSES (+ Hak Akses per Program)
     function viewPengaturan() {
       const activeAcc = getActiveAccount();
       const canManageAccounts = !!activeAcc?.permissions?.pengaturan;
@@ -897,8 +1132,8 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm mb-6">
           <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
             <div>
-              <h3 class="font-bold text-[#022c22]">Matriks Hak Akses per Akun</h3>
-              <p class="text-xs text-slate-500">Kelola akun pengurus, ubah akses menu/aksi, atau centang langsung pada matriks</p>
+              <h3 class="font-bold text-[#022c22]">Matriks Hak Akses per Akun & Program</h3>
+              <p class="text-xs text-slate-500">Kelola akun pengurus, akses menu/aksi, serta pembatasan akses untuk masing-masing program</p>
             </div>
             <div class="flex flex-wrap gap-2">
               ${canManageAccounts ? `<button onclick="openAddAccountModal()" class="text-xs font-semibold bg-[#064e3b] text-white px-3.5 py-2 rounded-lg hover:bg-[#022c22] inline-flex items-center gap-1.5"><i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Akun</button>` : ''}
@@ -911,13 +1146,16 @@
                 <tr>
                   <th class="px-3 py-3">Akun / Role</th>
                   ${MENU_KEYS.map(m => `<th class="px-2 py-3 text-center">${m.label}</th>`).join('')}
-                  <th class="px-2 py-3 text-center">Verifikasi</th>
+                  <th class="px-2 py-3 text-center">Verifikasi PPDB</th>
                   <th class="px-2 py-3 text-center">Input/Edit</th>
+                  <th class="px-3 py-3">Akses Program</th>
                   ${canManageAccounts ? `<th class="px-3 py-3 text-center">Aksi</th>` : ''}
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-200">
-                ${state.accounts.map((acc, idx) => `
+                ${state.accounts.map((acc, idx) => {
+                  const progNames = getAllowedProgramsForAccount(acc).map(p => p.name);
+                  return `
                   <tr class="hover:bg-slate-50">
                     <td class="px-3 py-3 font-semibold text-slate-800 whitespace-nowrap">
                       ${escapeAttr(acc.role)} <span class="text-slate-400 font-mono">(@${escapeAttr(acc.username)})</span>
@@ -930,6 +1168,9 @@
                     `).join('')}
                     <td class="px-2 py-3 text-center"><input type="checkbox" ${acc.permissions.canVerify ? 'checked' : ''} ${canManageAccounts ? '' : 'disabled'} onchange="togglePermission(${idx}, 'canVerify', this.checked)" class="w-4 h-4 accent-[#064e3b] cursor-pointer disabled:opacity-50"></td>
                     <td class="px-2 py-3 text-center"><input type="checkbox" ${acc.permissions.canEdit ? 'checked' : ''} ${canManageAccounts ? '' : 'disabled'} onchange="togglePermission(${idx}, 'canEdit', this.checked)" class="w-4 h-4 accent-[#064e3b] cursor-pointer disabled:opacity-50"></td>
+                    <td class="px-3 py-3 min-w-[160px]">
+                      ${progNames.length ? progNames.map(n => `<span class="inline-block text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded mr-1 mb-1">${escapeAttr(n)}</span>`).join('') : `<span class="text-[11px] text-slate-400 italic">Tidak ada</span>`}
+                    </td>
                     ${canManageAccounts ? `
                       <td class="px-3 py-3 text-center whitespace-nowrap">
                         <button onclick="openEditAccountModal(${idx})" class="text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded inline-flex items-center gap-1">
@@ -938,15 +1179,18 @@
                       </td>
                     ` : ''}
                   </tr>
-                `).join('')}
+                `;
+                }).join('')}
               </tbody>
             </table>
           </div>
+          <p class="text-[11px] text-slate-500 mt-3">* Verifikasi transaksi pemasukan & pengeluaran pada modul Keuangan dikunci khusus untuk akun <strong>Mudir Yayasan</strong>.</p>
         </div>
       `;
     }
 
     function buildAccountPermissionsFormHtml(perms = {}) {
+      const allowedProgs = Array.isArray(perms.allowedPrograms) ? perms.allowedPrograms : [];
       return `
         <div class="pt-2">
           <p class="text-xs font-semibold text-slate-700 mb-2">Hak Akses Menu</p>
@@ -958,11 +1202,20 @@
               </label>
             `).join('')}
           </div>
+          <p class="text-xs font-semibold text-slate-700 mt-3 mb-2">Hak Akses per Program</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-amber-50/60 border border-amber-200 rounded-xl p-3">
+            ${state.programs.map(p => `
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" name="prog_${p.id}" ${allowedProgs.includes(p.id) ? 'checked' : ''} class="w-4 h-4 accent-[#064e3b]">
+                <span>${escapeAttr(p.name)}</span>
+              </label>
+            `).join('')}
+          </div>
           <p class="text-xs font-semibold text-slate-700 mt-3 mb-2">Hak Aksi</p>
           <div class="grid grid-cols-2 gap-2 text-xs bg-emerald-50/60 border border-emerald-200 rounded-xl p-3">
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" name="perm_canVerify" ${perms.canVerify ? 'checked' : ''} class="w-4 h-4 accent-[#064e3b]">
-              <span>Verifikasi (PPDB & Kas)</span>
+              <span>Verifikasi PPDB</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" name="perm_canEdit" ${perms.canEdit ? 'checked' : ''} class="w-4 h-4 accent-[#064e3b]">
@@ -980,11 +1233,14 @@
       });
       permissions.canVerify = !!form.perm_canVerify?.checked;
       permissions.canEdit = !!form.perm_canEdit?.checked;
+      permissions.allowedPrograms = state.programs
+        .filter(p => !!form[`prog_${p.id}`]?.checked)
+        .map(p => p.id);
       return permissions;
     }
 
     function openAddAccountModal() {
-      const defaultPerms = { dashboard: true, program: false, ppdb: false, keuangan: false, sdm: false, konten: false, pengaturan: false, canVerify: false, canEdit: false };
+      const defaultPerms = { dashboard: true, program: false, ppdb: false, keuangan: false, sdm: false, konten: false, pengaturan: false, canVerify: false, canEdit: false, allowedPrograms: [] };
       openModal('Tambah Akun Pengurus', `
         <form onsubmit="submitAddAccount(event)" class="space-y-3">
           <div>
@@ -1153,25 +1409,69 @@
 
     // Program CRUD
     function openAddProgramModal() {
-      openModal('Tambah Program Baru', `<form onsubmit="submitProgram(event)" class="space-y-3"><div><label class="block text-xs font-semibold mb-1">Nama Program</label><input name="name" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Jenjang</label><input name="jenjang" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-semibold mb-1">Kuota</label><input name="kuota" type="number" required min="1" value="30" class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Santri Aktif</label><input name="santriAktif" type="number" required min="0" value="0" class="w-full border rounded-lg px-3 py-2 text-sm"></div></div><div><label class="block text-xs font-semibold mb-1">Biaya / Infaq</label><input name="biaya" required value="Infaq Sukarela" class="w-full border rounded-lg px-3 py-2 text-sm"></div><button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan</button></form>`);
+      openModal('Tambah Program Baru', `<form onsubmit="submitProgram(event)" class="space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Nama Program</label><input name="name" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Jenjang</label><input name="jenjang" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Biaya / Infaq</label><input name="biaya" required value="Infaq Sukarela" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <div><label class="block text-xs font-semibold mb-1">PIC Program</label><input name="pic" required placeholder="Nama Ustadz / Penanggung Jawab" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Jadwal Program</label><input name="jadwal" required placeholder="cth: Senin-Jumat, 08:00" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Lokasi</label><input name="lokasi" required value="YLQI" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Kuota</label><input name="kuota" type="number" required min="1" value="30" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Santri Aktif</label><input name="santriAktif" type="number" required min="0" value="0" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan</button>
+      </form>`);
     }
-    function submitProgram(e) { e.preventDefault(); const f = e.target; state.programs.push({ id: 'P'+(state.programs.length+1), name: f.name.value.trim(), jenjang: f.jenjang.value.trim(), kuota: Number(f.kuota.value), santriAktif: Number(f.santriAktif.value), biaya: f.biaya.value.trim() }); saveState(); closeModal(); renderPage('program'); showToast('Program ditambahkan'); }
+    function submitProgram(e) {
+      e.preventDefault();
+      const f = e.target;
+      const newId = 'P' + (Date.now().toString().slice(-4));
+      state.programs.push({ id: newId, name: f.name.value.trim(), jenjang: f.jenjang.value.trim(), kuota: Number(f.kuota.value), santriAktif: Number(f.santriAktif.value), biaya: f.biaya.value.trim(), pic: f.pic.value.trim(), jadwal: f.jadwal.value.trim(), lokasi: f.lokasi.value.trim() });
+      const activeAcc = getActiveAccount();
+      if (activeAcc && Array.isArray(activeAcc.permissions.allowedPrograms) && !activeAcc.permissions.allowedPrograms.includes(newId)) {
+        activeAcc.permissions.allowedPrograms.push(newId);
+      }
+      saveState(); closeModal(); renderPage('program'); showToast('Program ditambahkan');
+    }
     function openEditProgramModal(id) {
       const p = state.programs.find(x => x.id === id);
       if (!p) return;
-      openModal(`Edit Program (${p.id})`, `<form onsubmit="submitEditProgram(event, '${p.id}')" class="space-y-3"><div><label class="block text-xs font-semibold mb-1">Nama Program</label><input name="name" value="${escapeAttr(p.name)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Jenjang</label><input name="jenjang" value="${escapeAttr(p.jenjang)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div class="grid grid-cols-2 gap-3"><div><label class="block text-xs font-semibold mb-1">Kuota</label><input name="kuota" type="number" value="${p.kuota}" required min="1" class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Santri Aktif</label><input name="santriAktif" type="number" value="${p.santriAktif}" required min="0" class="w-full border rounded-lg px-3 py-2 text-sm"></div></div><div><label class="block text-xs font-semibold mb-1">Biaya / Infaq</label><input name="biaya" value="${escapeAttr(p.biaya)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan Perubahan</button></form>`);
+      openModal(`Edit Program (${p.id})`, `<form onsubmit="submitEditProgram(event, '${p.id}')" class="space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Nama Program</label><input name="name" value="${escapeAttr(p.name)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Jenjang</label><input name="jenjang" value="${escapeAttr(p.jenjang)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Biaya / Infaq</label><input name="biaya" value="${escapeAttr(p.biaya)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <div><label class="block text-xs font-semibold mb-1">PIC Program</label><input name="pic" value="${escapeAttr(p.pic || '')}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Jadwal Program</label><input name="jadwal" value="${escapeAttr(p.jadwal || '')}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Lokasi</label><input name="lokasi" value="${escapeAttr(p.lokasi || '')}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Kuota</label><input name="kuota" type="number" value="${p.kuota}" required min="1" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Santri Aktif</label><input name="santriAktif" type="number" value="${p.santriAktif}" required min="0" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        </div>
+        <button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan Perubahan</button>
+      </form>`);
     }
     function submitEditProgram(e, id) {
       e.preventDefault();
       const idx = state.programs.findIndex(x => x.id === id);
       if (idx === -1) return;
       const f = e.target;
-      state.programs[idx] = { ...state.programs[idx], name: f.name.value.trim(), jenjang: f.jenjang.value.trim(), kuota: Number(f.kuota.value), santriAktif: Number(f.santriAktif.value), biaya: f.biaya.value.trim() };
+      state.programs[idx] = { ...state.programs[idx], name: f.name.value.trim(), jenjang: f.jenjang.value.trim(), kuota: Number(f.kuota.value), santriAktif: Number(f.santriAktif.value), biaya: f.biaya.value.trim(), pic: f.pic.value.trim(), jadwal: f.jadwal.value.trim(), lokasi: f.lokasi.value.trim() };
       saveState(); closeModal(); renderPage('program'); showToast('Data program diperbarui');
     }
 
     // Santri CRUD
-    function openAddSantriModal() { openModal('Tambah Santri', `<form onsubmit="submitSantri(event)" class="space-y-3"><div><label class="block text-xs font-semibold mb-1">Nama</label><input name="nama" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Program</label><select name="program" class="w-full border rounded-lg px-3 py-2 text-sm">${state.programs.map(p=>`<option>${p.name}</option>`).join('')}</select></div><div><label class="block text-xs font-semibold mb-1">Wali</label><input name="wali" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan</button></form>`); }
+    function openAddSantriModal(defaultProgram = '') {
+      openModal('Tambah Santri', `<form onsubmit="submitSantri(event)" class="space-y-3"><div><label class="block text-xs font-semibold mb-1">Nama</label><input name="nama" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Program</label><select name="program" class="w-full border rounded-lg px-3 py-2 text-sm">${state.programs.map(p=>`<option ${p.name===defaultProgram?'selected':''}>${p.name}</option>`).join('')}</select></div><div><label class="block text-xs font-semibold mb-1">Wali</label><input name="wali" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan</button></form>`);
+    }
     function submitSantri(e) { e.preventDefault(); const f = e.target; state.santri.unshift({ id: 'S'+String(state.santri.length+1).padStart(3,'0'), nama: f.nama.value, program: f.program.value, wali: f.wali.value, status: 'Aktif' }); const prog = state.programs.find(p=>p.name===f.program.value); if(prog) prog.santriAktif+=1; saveState(); closeModal(); renderPage('program'); showToast('Santri ditambahkan'); }
     function openEditSantriModal(id) {
       const s = state.santri.find(x => x.id === id);
@@ -1191,10 +1491,89 @@
     function submitPpdb(e) { e.preventDefault(); const f = e.target; state.ppdb.unshift({ id: 'PPDB-'+Math.floor(2610+Math.random()*900), nama: f.nama.value, program: f.program.value, tgl: new Date().toISOString().slice(0,10), berkas: 'Menunggu', hasil: 'Proses' }); saveState(); setSubTab('ppdb','verifikasi'); showToast('Pendaftar dicatat'); }
     function verifyPpdb(id) { const p = state.ppdb.find(x=>x.id===id); if(p){ p.berkas='Terverifikasi'; p.hasil='Diterima'; } saveState(); renderPage('ppdb'); showToast('Berkas PPDB terverifikasi'); }
 
-    // Keuangan
-    function openAddTrxModal() { openModal('Catat Transaksi', `<form onsubmit="submitTrx(event)" class="space-y-3"><div><label class="block text-xs font-semibold mb-1">Jenis</label><select name="tipe" class="w-full border rounded-lg px-3 py-2 text-sm"><option value="Masuk">Pemasukan</option><option value="Keluar">Pengeluaran</option></select></div><div><label class="block text-xs font-semibold mb-1">Kategori</label><select name="kategori" class="w-full border rounded-lg px-3 py-2 text-sm"><option>Donasi</option><option>Infaq</option><option>Zakat</option><option>Wakaf</option><option>Operasional</option><option>Kafalah</option></select></div><div><label class="block text-xs font-semibold mb-1">Keterangan</label><input name="deskripsi" required class="w-full border rounded-lg px-3 py-2 text-sm"></div><div><label class="block text-xs font-semibold mb-1">Jumlah (Rp)</label><input name="jumlah" type="number" required min="1000" class="w-full border rounded-lg px-3 py-2 text-sm"></div><button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan</button></form>`); }
-    function submitTrx(e) { e.preventDefault(); const f = e.target; state.transactions.unshift({ id: 'TRX-'+String(state.transactions.length+1).padStart(3,'0'), tgl: new Date().toISOString().slice(0,10), tipe: f.tipe.value, kategori: f.kategori.value, deskripsi: f.deskripsi.value, jumlah: Number(f.jumlah.value), metode: 'Transfer Bank', status: 'Terverifikasi' }); saveState(); closeModal(); renderPage('keuangan'); showToast('Transaksi disimpan'); }
-    function verifyTrx(id) { const t = state.transactions.find(x=>x.id===id); if(t) t.status='Terverifikasi'; saveState(); renderPage('keuangan'); showToast('Transaksi terverifikasi'); }
+    // Keuangan CRUD (+ Verifikasi Khusus Mudir)
+    function openAddTrxModal(defaultTipe = 'Masuk') {
+      const label = defaultTipe === 'Masuk' ? 'Pemasukan' : 'Pengeluaran';
+      const defaultStatus = isMudir() ? 'Terverifikasi' : 'Menunggu';
+      openModal(`Catat ${label}`, `<form onsubmit="submitTrx(event)" class="space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Jenis</label><select name="tipe" class="w-full border rounded-lg px-3 py-2 text-sm"><option value="Masuk" ${defaultTipe==='Masuk'?'selected':''}>Pemasukan</option><option value="Keluar" ${defaultTipe==='Keluar'?'selected':''}>Pengeluaran</option></select></div>
+        <div><label class="block text-xs font-semibold mb-1">Kategori</label><select name="kategori" class="w-full border rounded-lg px-3 py-2 text-sm"><option>Donasi</option><option>Infaq</option><option>Zakat</option><option>Wakaf</option><option>Operasional</option><option>Kafalah</option><option>Konsumsi & Santunan</option></select></div>
+        <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input name="deskripsi" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Jumlah (Rp)</label><input name="jumlah" type="number" required min="1000" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Metode</label><select name="metode" class="w-full border rounded-lg px-3 py-2 text-sm"><option>Transfer Bank</option><option>Tunai</option><option>QRIS</option></select></div>
+        </div>
+        <p class="text-[11px] text-slate-500">Status awal: <strong>${defaultStatus}</strong> ${isMudir() ? '' : '(Menunggu verifikasi Mudir)'}</p>
+        <button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan ${label}</button>
+      </form>`);
+    }
+    function submitTrx(e) {
+      e.preventDefault();
+      const f = e.target;
+      const tipe = f.tipe.value;
+      const status = isMudir() ? 'Terverifikasi' : 'Menunggu';
+      state.transactions.unshift({
+        id: 'TRX-' + String(state.transactions.length + 1).padStart(3, '0') + '-' + Date.now().toString().slice(-2),
+        tgl: new Date().toISOString().slice(0, 10),
+        tipe,
+        kategori: f.kategori.value,
+        deskripsi: f.deskripsi.value.trim(),
+        jumlah: Number(f.jumlah.value),
+        metode: f.metode.value,
+        status
+      });
+      currentSubTab.keuangan = tipe === 'Masuk' ? 'pemasukan' : 'pengeluaran';
+      saveState(); closeModal(); renderPage('keuangan'); showToast('Transaksi disimpan');
+    }
+    function openEditTrxModal(id) {
+      const t = state.transactions.find(x => x.id === id);
+      if (!t) return;
+      openModal(`Edit Transaksi (${t.id})`, `<form onsubmit="submitEditTrx(event, '${t.id}')" class="space-y-3">
+        <div><label class="block text-xs font-semibold mb-1">Tanggal</label><input name="tgl" type="date" value="${escapeAttr(t.tgl)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="block text-xs font-semibold mb-1">Jenis</label><select name="tipe" class="w-full border rounded-lg px-3 py-2 text-sm"><option value="Masuk" ${t.tipe==='Masuk'?'selected':''}>Pemasukan</option><option value="Keluar" ${t.tipe==='Keluar'?'selected':''}>Pengeluaran</option></select></div>
+        <div><label class="block text-xs font-semibold mb-1">Kategori</label><select name="kategori" class="w-full border rounded-lg px-3 py-2 text-sm">${['Donasi','Infaq','Zakat','Wakaf','Operasional','Kafalah','Konsumsi & Santunan'].map(k=>`<option ${t.kategori===k?'selected':''}>${k}</option>`).join('')}</select></div>
+        <div><label class="block text-xs font-semibold mb-1">Keterangan</label><input name="deskripsi" value="${escapeAttr(t.deskripsi)}" required class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs font-semibold mb-1">Jumlah (Rp)</label><input name="jumlah" type="number" value="${t.jumlah}" required min="1000" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+          <div><label class="block text-xs font-semibold mb-1">Metode</label><select name="metode" class="w-full border rounded-lg px-3 py-2 text-sm">${['Transfer Bank','Tunai','QRIS'].map(m=>`<option ${t.metode===m?'selected':''}>${m}</option>`).join('')}</select></div>
+        </div>
+        <button type="submit" class="w-full bg-[#064e3b] text-white font-semibold py-2 rounded-lg text-sm">Simpan Perubahan</button>
+      </form>`);
+    }
+    function submitEditTrx(e, id) {
+      e.preventDefault();
+      const idx = state.transactions.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const f = e.target;
+      state.transactions[idx] = {
+        ...state.transactions[idx],
+        tgl: f.tgl.value,
+        tipe: f.tipe.value,
+        kategori: f.kategori.value,
+        deskripsi: f.deskripsi.value.trim(),
+        jumlah: Number(f.jumlah.value),
+        metode: f.metode.value
+      };
+      saveState(); closeModal(); renderPage('keuangan'); showToast('Transaksi diperbarui');
+    }
+    function deleteTrx(id) {
+      if (!getActiveAccount()?.permissions?.canEdit) {
+        showToast('Tidak memiliki izin menghapus transaksi');
+        return;
+      }
+      if (!confirm('Hapus transaksi ini?')) return;
+      state.transactions = state.transactions.filter(x => x.id !== id);
+      saveState(); renderPage('keuangan'); showToast('Transaksi dihapus');
+    }
+    function verifyTrx(id) {
+      if (!isMudir()) {
+        showToast('Hanya Mudir Yayasan yang dapat memverifikasi transaksi');
+        return;
+      }
+      const t = state.transactions.find(x => x.id === id);
+      if (t) t.status = 'Terverifikasi';
+      saveState(); renderPage('keuangan'); showToast('Transaksi berhasil diverifikasi oleh Mudir');
+    }
 
     function printReceipt(id) {
       const t = state.transactions.find(x => x.id === id);
@@ -1303,6 +1682,8 @@
       localStorage.removeItem(AUTH_KEY);
       sdmSearch = '';
       sdmCategoryFilter = 'Semua';
+      selectedProgramId = null;
+      currentSubTab = { keuangan: 'pemasukan' };
       state = JSON.parse(JSON.stringify(DEFAULT_DATA));
       saveState();
       checkSession();

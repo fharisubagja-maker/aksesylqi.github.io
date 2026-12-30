@@ -87,8 +87,8 @@
             YQ
           </div>
           <div class="sidebar-text truncate">
-            <h1 class="font-bold text-sm leading-tight text-white">YLQI Indonesia</h1>
-            <p class="text-[10px] text-emerald-300 truncate">Literasi Qur'an</p>
+            <h1 class="font-bold text-sm leading-tight text-white">Akses YLQI</h1>
+            <p class="text-[10px] text-emerald-300 truncate">Yayasan Literasi Qur'an Indonesia</p>
           </div>
         </div>
         <button onclick="toggleMobileSidebar()" class="lg:hidden text-emerald-200 hover:text-white">
@@ -152,8 +152,8 @@
             <i data-lucide="panel-left-close" class="w-5 h-5"></i>
           </button>
           <div>
-            <h2 id="page-title" class="text-base lg:text-lg font-bold text-[#022c22]">Dashboard Ringkasan Eksekutif</h2>
-            <p class="text-xs text-slate-500 hidden sm:block">Yayasan Literasi Qur'an Indonesia • Tahun Ajaran 2026/2027</p>
+            <h2 id="page-title" class="text-base lg:text-lg font-bold text-[#022c22]">Dashboard Ringkasan</h2>
+            <p class="text-xs text-slate-500 hidden sm:block">Yayasan Literasi Qur'an Indonesia</p>
           </div>
         </div>
 
@@ -458,12 +458,12 @@
     function renderPage(page) {
       destroyCharts();
       const titles = {
-        dashboard: 'Dashboard Ringkasan Eksekutif',
+        dashboard: 'Dashboard Ringkasan',
         program: 'Program & Kesantrian',
         ppdb: 'PPDB / PSB Online',
-        keuangan: 'Keuangan & Wakaf',
-        sdm: 'SDM (Guru, Ustaz & Pengurus)',
-        konten: 'Konten Website',
+        keuangan: 'Keuangan',
+        sdm: 'SDM (Guru, Ustadz & Pengurus)',
+        konten: 'Konten',
         pengaturan: 'Pengaturan Hak Akses Akun'
       };
       document.getElementById('page-title').textContent = titles[page] || 'YLQI';
@@ -515,7 +515,7 @@
           </div>
           <div class="bg-gradient-to-br from-[#064e3b] to-[#022c22] text-white rounded-2xl p-5 shadow-md border border-emerald-800/60">
             <div class="flex items-start justify-between">
-              <div><p class="text-xs font-medium text-emerald-200 uppercase tracking-wider">Total SDM (Guru, Ustaz & Staf)</p><h3 class="text-3xl font-extrabold mt-1.5">${totalSdm}</h3></div>
+              <div><p class="text-xs font-medium text-emerald-200 uppercase tracking-wider">Total SDM (Guru, Ustadz & Staff)</p><h3 class="text-3xl font-extrabold mt-1.5">${totalSdm}</h3></div>
               <div class="p-2.5 rounded-xl bg-white/10 text-amber-400"><i data-lucide="users" class="w-6 h-6"></i></div>
             </div>
             <div class="mt-4 pt-3 border-t border-emerald-700/60 flex items-center justify-between text-xs text-emerald-100/90">

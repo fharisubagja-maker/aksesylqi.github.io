@@ -206,12 +206,22 @@
     import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
-    const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
-    const MODULE_LABELS = {
-      dashboard: 'Dashboard', program: 'Program', keuangan: 'Keuangan', masjid: 'Masjid Binaan',
-      sdm: 'SDM', laporan: 'Laporan', profil: 'Profil Yayasan', pengaturan: 'Hak Akun'
+    const ROLE_MAP = {
+      mudir: 'Admin / Mudir',
+      bendahara: 'Bendahara',
+      koordinator: 'Koordinator Program',
+      hrd: 'HRD / SDM',
+      staf: 'Staf / Relawan'
+    };
+    const ROLE_TO_SLUG = {
+      'Admin / Mudir': 'mudir',
+      'Bendahara': 'bendahara',
+      'Koordinator Program': 'koordinator',
+      'HRD / SDM': 'hrd',
+      'Staf / Relawan': 'staf'
     };
 
+    const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional & sinkronisasi YLQI' },
       { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Profil/PIC, data santri & kas per program' },
@@ -235,13 +245,12 @@
     let fbDb = null;
     let fbDocUnsub = null;
     let pendingFirestore = [];
-let let pendingLoaded = false;
-let let pendingLoading = false;
+    let pendingLoaded = false;
+    let pendingLoading = false;
     let isCloudConnected = false;
     let suppressNextRemote = false;
 
     let selectedProgramId = null;
-    let selectedMasjidId = null;
     let programSearch = '';
     let financeSearch = '';
     let financeTypeFilter = 'Semua';
@@ -250,6 +259,31 @@ let let pendingLoading = false;
     let reportTab = 'keuangan';
     let reportDateFrom = '';
     let reportDateTo = '';
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeStatus(status) {
+      const s = String(status || '').trim().toLowerCase();
+      if (s === 'aktif' || s === 'active') return 'aktif';
+      if (s === 'pending') return 'pending';
+      return s || 'pending';
+    }
+
+    function isActiveStatus(status) {
+      return normalizeStatus(status) === 'aktif';
+    }
+
+    function getPendingQueue() {
+      if (isCloudConnected && fbDb) return pendingFirestore;
+      return (state.pendingUsers || []).filter(u => normalizeStatus(u.status) !== 'aktif');
+    }
 
     function getDefaultData() {
       return {
@@ -272,9 +306,9 @@ let let pendingLoading = false;
         },
         categories: { Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'Lain-lain'], Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan'] },
         users: [
-          { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'Aktif', programAccess: 'all' },
-          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'Aktif', programAccess: { 'p-1': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-3': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-4': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-5': { view:true, editProfil:false, editSantri:false, editKas:true } } },
-          { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'Aktif', programAccess: { 'p-1': { view:true, editProfil:true, editSantri:true, editKas:false }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:false } } }
+          { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'aktif', programAccess: 'all' },
+          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-3': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-4': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-5': { view:true, editProfil:false, editSantri:false, editKas:true } } },
+          { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:true, editSantri:true, editKas:false }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:false } } }
         ],
         pendingUsers: [],
         programs: [
@@ -294,8 +328,8 @@ let let pendingLoading = false;
           { id: 'm-2', name: 'Masjid Imamimubin', address: 'Bojong Rangkas, Ciampea', imam: 'Ustadz Lukman', programs: ['Tahsin Dewasa'], activities: [] }
         ],
         staff: [
-          { id: 's-1', name: 'H. Ahmad Fauzi', role: 'Ketua / Mudir', division: 'Pengurus', email: 'admin@ylqi.or.id', phone: '0812-3456-7890', status: 'Aktif' },
-          { id: 's-2', name: 'Heni Suhendar', role: 'Sekretaris & Kepala PAUD', division: 'Pendidikan', email: 'heni@ylqi.or.id', phone: '0813-2222-5555', status: 'Aktif' }
+          { id: 's-1', name: 'H. Ahmad Fauzi', role: 'Ketua / Mudir', division: 'Pengurus', email: 'admin@ylqi.or.id', phone: '0812-3456-7890', status: 'aktif' },
+          { id: 's-2', name: 'Heni Suhendar', role: 'Sekretaris & Kepala PAUD', division: 'Pendidikan', email: 'heni@ylqi.or.id', phone: '0813-2222-5555', status: 'aktif' }
         ],
         auditLogs: []
       };
@@ -320,7 +354,10 @@ let let pendingLoading = false;
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) { state = JSON.parse(raw); return; }
+        if (raw) {
+          state = { ...getDefaultData(), ...JSON.parse(raw) };
+          return;
+        }
       } catch (_) {}
       state = getDefaultData();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -341,27 +378,29 @@ let let pendingLoading = false;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (isCloudConnected && fbDb) {
         try {
+          const safeUsers = (state.users || []).map(({ password, ...rest }) => rest);
+          const payload = { ...state, users: safeUsers, pendingUsers: [], updatedAt: serverTimestamp() };
           suppressNextRemote = true;
-          await setDoc(doc(fbDb, 'ylqi_workspace', 'main'), { ...state, updatedAt: serverTimestamp() }, { merge: true });
+          await setDoc(doc(fbDb, 'ylqi_workspace', 'main'), payload, { merge: true });
         } catch (err) {
           showToast('Gagal sync cloud: ' + err.message, 'warning');
         }
       }
     }
 
-   const DEFAULT_FIREBASE_CFG = {
-  apiKey: "AIzaSyBNMfGs8UEt69smGL3p6PIhp3olempqLmU",
-  authDomain: "aksesylqi.firebaseapp.com",
-  projectId: "aksesylqi",
-  appId: "1:47318271720:web:4a80e90399de7e0183eb5d"
-};
+    const DEFAULT_FIREBASE_CFG = {
+      apiKey: "AIzaSyBNMfGs8UEt69smGL3p6PIhp3olempqLmU",
+      authDomain: "aksesylqi.firebaseapp.com",
+      projectId: "aksesylqi",
+      appId: "1:47318271720:web:4a80e90399de7e0183eb5d"
+    };
 
-function getFirebaseConfig() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null');
-    return saved && saved.apiKey ? saved : DEFAULT_FIREBASE_CFG;
-  } catch (_) { return DEFAULT_FIREBASE_CFG; }
-}
+    function getFirebaseConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null');
+        return saved && saved.apiKey ? saved : DEFAULT_FIREBASE_CFG;
+      } catch (_) { return DEFAULT_FIREBASE_CFG; }
+    }
 
     function connectFirebaseIfConfigured(cfg) {
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) {
@@ -382,16 +421,40 @@ function getFirebaseConfig() {
           if (suppressNextRemote) { suppressNextRemote = false; return; }
           const remote = snap.data();
           delete remote.updatedAt;
+          const localUsersById = Object.fromEntries((state.users || []).map(u => [u.id, u]));
           state = { ...getDefaultData(), ...remote };
+          state.users = (state.users || []).map(u => ({ ...localUsersById[u.id], ...u }));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (currentUser) renderApp();
         });
 
-        onAuthStateChanged(fbAuth, (fbUser) => {
-          if (fbUser && !currentUser) {
-            const match = (state.users || []).find(u => u.email?.toLowerCase() === fbUser.email?.toLowerCase() && u.status === 'Aktif');
-            if (match) { currentUser = match; showApp(); }
-          }
+        onAuthStateChanged(fbAuth, async (fbUser) => {
+          if (!fbUser) return;
+          try {
+            const snap = await getDoc(doc(fbDb, 'users', fbUser.uid));
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (!isActiveStatus(data.status)) {
+              await signOut(fbAuth);
+              return;
+            }
+            const role = ROLE_MAP[data.role] || 'Staf / Relawan';
+            const user = {
+              id: fbUser.uid,
+              name: data.nama || fbUser.email,
+              email: fbUser.email,
+              role,
+              status: 'aktif',
+              programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {})
+            };
+            const idx = (state.users || []).findIndex(u => u.id === user.id);
+            if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
+            else state.users.push(user);
+            currentUser = user;
+            localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+            showApp();
+            if (isAdmin()) loadPendingUsers();
+          } catch (_) {}
         });
       } catch (err) {
         isCloudConnected = false;
@@ -420,10 +483,10 @@ function getFirebaseConfig() {
       openModal('Konfigurasi Firebase Cloud Sync', `
         <form onsubmit="saveFirebaseConfig(event)" class="space-y-2.5 text-xs">
           <p class="text-[11px] text-slate-500">Isi kredensial proyek Firebase Anda untuk sinkronisasi lintas perangkat &amp; lintas akun.</p>
-          <input id="fb-apiKey" required placeholder="apiKey" value="${cfg.apiKey || ''}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="fb-authDomain" placeholder="authDomain (opsional)" value="${cfg.authDomain || ''}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="fb-projectId" required placeholder="projectId" value="${cfg.projectId || ''}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="fb-appId" required placeholder="appId" value="${cfg.appId || ''}" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-apiKey" required placeholder="apiKey" value="${escapeHtml(cfg.apiKey || '')}" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-authDomain" placeholder="authDomain (opsional)" value="${escapeHtml(cfg.authDomain || '')}" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-projectId" required placeholder="projectId" value="${escapeHtml(cfg.projectId || '')}" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-appId" required placeholder="appId" value="${escapeHtml(cfg.appId || '')}" class="w-full px-3 py-2 border rounded-xl" />
           <div class="flex justify-between pt-2">
             <button type="button" onclick="clearFirebaseConfig()" class="px-3 py-1.5 text-red-600 font-semibold">Reset Lokal</button>
             <div class="flex gap-2">
@@ -444,6 +507,7 @@ function getFirebaseConfig() {
         appId: document.getElementById('fb-appId').value.trim()
       };
       localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfg));
+      pendingLoaded = false;
       connectFirebaseIfConfigured(cfg);
       closeModal();
       showToast('Konfigurasi Firebase disimpan!', 'success');
@@ -452,6 +516,8 @@ function getFirebaseConfig() {
     window.clearFirebaseConfig = function () {
       localStorage.removeItem(FB_CFG_KEY);
       isCloudConnected = false;
+      pendingFirestore = [];
+      pendingLoaded = false;
       updateCloudBadge();
       closeModal();
       showToast('Kembali ke mode lokal.', 'info');
@@ -468,7 +534,6 @@ function getFirebaseConfig() {
     const initials = (s) => (s || 'U').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
     const isAdmin = () => currentUser && currentUser.role === 'Admin / Mudir';
     const canView = (m) => currentUser && state.rolePermissions?.[currentUser.role]?.[m]?.view;
-    const canEdit = (m) => currentUser && state.rolePermissions?.[currentUser.role]?.[m]?.edit;
 
     function getProgramPermission(programId, user = currentUser) {
       if (!user || !programId) return { view: false, editProfil: false, editSantri: false, editKas: false };
@@ -527,86 +592,107 @@ function getFirebaseConfig() {
     };
 
     window.handleLogin = async function (e) {
-  e.preventDefault();
-  const email = document.getElementById('login-email').value.trim().toLowerCase();
-  const password = document.getElementById('login-password').value;
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
 
-  // 1) Coba login Firebase dulu
-  if (isCloudConnected && fbAuth) {
-    try {
-      const cred = await signInWithEmailAndPassword(fbAuth, email, password);
-      const snap = await getDoc(doc(fbDb, 'users', cred.user.uid));
-      if (!snap.exists()) {
-        await signOut(fbAuth);
-        return showToast('Akun belum terdaftar di database. Hubungi Mudir.', 'warning');
+      if (isCloudConnected && fbAuth) {
+        try {
+          const cred = await signInWithEmailAndPassword(fbAuth, email, password);
+          const snap = await getDoc(doc(fbDb, 'users', cred.user.uid));
+          if (!snap.exists()) {
+            await signOut(fbAuth);
+            return showToast('Akun belum terdaftar di database. Hubungi Mudir.', 'warning');
+          }
+          const data = snap.data();
+          if (!isActiveStatus(data.status)) {
+            await signOut(fbAuth);
+            return showToast('Akun menunggu verifikasi Mudir.', 'warning');
+          }
+          const role = ROLE_MAP[data.role] || 'Staf / Relawan';
+          const user = {
+            id: cred.user.uid,
+            name: data.nama || email,
+            email,
+            role,
+            status: 'aktif',
+            programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {})
+          };
+          const idx = (state.users || []).findIndex(u => u.id === user.id);
+          if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
+          else state.users.push(user);
+          currentUser = user;
+          localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+          showApp();
+          if (isAdmin()) loadPendingUsers();
+          showToast(`Assalamu'alaikum, ${user.name}`, 'success');
+          return;
+        } catch (err) {
+          if (err.code && err.code.startsWith('auth/')) {
+            return showToast('Email atau kata sandi salah.', 'error');
+          }
+          return showToast('Gagal baca data akun: ' + err.message, 'error');
+        }
       }
-      const data = snap.data();
-      if (data.status && data.status !== 'aktif') {
-  await signOut(fbAuth);
-  return showToast('Akun menunggu verifikasi Mudir.', 'warning');
-}
-      const roleMap = { mudir: 'Admin / Mudir', bendahara: 'Bendahara', koordinator: 'Koordinator Program', hrd: 'HRD / SDM', staf: 'Staf / Relawan' };
-      const user = {
-        id: cred.user.uid,
-        name: data.nama || email,
-        email,
-        role: roleMap[data.role] || 'Staf / Relawan',
-        status: 'Aktif',
-        programAccess: data.role === 'mudir' ? 'all' : (data.programAccess || {})
-      };
-      const idx = (state.users || []).findIndex(u => u.id === user.id);
-      if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
-      else state.users.push(user);
-      currentUser = user;
+
+      const user = (state.users || []).find(u => u.email?.toLowerCase() === email && u.password === password);
+      if (!user) return showToast('Email atau kata sandi salah.', 'error');
+      if (!isActiveStatus(user.status)) return showToast('Akun belum diverifikasi Mudir.', 'warning');
+      currentUser = { ...user, status: 'aktif' };
       localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
       showApp();
       showToast(`Assalamu'alaikum, ${user.name}`, 'success');
-      return;
-    } catch (err) {
-      if (err.code && err.code.startsWith('auth/')) {
-        return showToast('Email atau kata sandi salah.', 'error');
-      }
-      return showToast('Gagal baca data akun: ' + err.message, 'error');
-    }
-  }
+    };
 
-  // 2) Mode lokal / demo
-  const user = (state.users || []).find(u => u.email.toLowerCase() === email && u.password === password);
-  if (!user) return showToast('Email atau kata sandi salah.', 'error');
-  if (user.status !== 'Aktif') return showToast('Akun belum diverifikasi Mudir.', 'warning');
-  currentUser = user;
-  localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
-  showApp();
-  showToast(`Assalamu'alaikum, ${user.name}`, 'success');
-};
     window.handleRegister = async function (e) {
-  e.preventDefault();
-  if (!isCloudConnected || !fbAuth) return showToast('Cloud belum terhubung. Hubungi Mudir.', 'warning');
-  const nama = document.getElementById('reg-name').value.trim();
-  const email = document.getElementById('reg-email').value.trim().toLowerCase();
-  const password = document.getElementById('reg-pass').value;
-  const roleLabel = document.getElementById('reg-role').value;
-  const roleMap = { 'Bendahara': 'bendahara', 'Koordinator Program': 'koordinator', 'HRD / SDM': 'hrd', 'Staf / Relawan': 'staf' };
-  try {
-    const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
-    await setDoc(doc(fbDb, 'users', cred.user.uid), {
-      nama, email,
-      role: roleMap[roleLabel] || 'staf',
-      status: 'pending',
-      programAccess: {}
-    });
-    await signOut(fbAuth);
-    e.target.reset();
-    switchAuthTab('login');
-    showToast('Pendaftaran terkirim. Menunggu verifikasi Mudir.', 'success');
-  } catch (err) {
-    if (err.code === 'auth/email-already-in-use') return showToast('Email sudah terdaftar. Silakan masuk.', 'warning');
-    showToast('Gagal daftar: ' + err.message, 'error');
-  }
-};
+      e.preventDefault();
+      const nama = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-pass').value;
+      const roleLabel = document.getElementById('reg-role').value;
+      const roleSlug = ROLE_TO_SLUG[roleLabel] || 'staf';
+
+      if (!isCloudConnected || !fbAuth) {
+        state.pendingUsers = state.pendingUsers || [];
+        state.pendingUsers.push({
+          id: 'req-' + Date.now(),
+          nama,
+          email,
+          password,
+          role: roleSlug,
+          roleLabel,
+          status: 'pending',
+          programAccess: {}
+        });
+        await persistState(`Pendaftaran akun lokal: ${email}`);
+        e.target.reset();
+        switchAuthTab('login');
+        return showToast('Pendaftaran tersimpan di antrean lokal Mudir.', 'success');
+      }
+
+      try {
+        const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
+        await setDoc(doc(fbDb, 'users', cred.user.uid), {
+          nama, email,
+          role: roleSlug,
+          status: 'pending',
+          programAccess: {}
+        });
+        await signOut(fbAuth);
+        e.target.reset();
+        switchAuthTab('login');
+        showToast('Pendaftaran terkirim. Menunggu verifikasi Mudir.', 'success');
+      } catch (err) {
+        if (err.code === 'auth/email-already-in-use') return showToast('Email sudah terdaftar. Silakan masuk.', 'warning');
+        showToast('Gagal daftar: ' + err.message, 'error');
+      }
+    };
+
     window.handleLogout = async function () {
       if (isCloudConnected && fbAuth) { try { await signOut(fbAuth); } catch (_) {} }
       currentUser = null;
+      pendingFirestore = [];
+      pendingLoaded = false;
       localStorage.removeItem(AUTH_KEY);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
@@ -622,14 +708,13 @@ function getFirebaseConfig() {
       if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
       activePage = pageId;
       selectedProgramId = null;
-      selectedMasjidId = null;
       toggleSidebar(false);
       renderApp();
     };
 
     function renderApp() {
       const fresh = (state.users || []).find(u => u.id === currentUser?.id);
-      if (fresh) currentUser = fresh;
+      if (fresh) currentUser = { ...fresh, status: normalizeStatus(fresh.status) };
       if (!currentUser) return;
 
       document.getElementById('sidebar-avatar').textContent = initials(currentUser.name);
@@ -640,14 +725,15 @@ function getFirebaseConfig() {
       const notifBadge = document.getElementById('notif-badge');
       if (isAdmin()) {
         notifBtn.classList.remove('hidden');
-        const pendingCount = (state.pendingUsers || []).length;
+        if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) loadPendingUsers();
+        const pendingCount = getPendingQueue().length;
         notifBadge.textContent = pendingCount;
         notifBadge.classList.toggle('hidden', pendingCount === 0);
       } else notifBtn.classList.add('hidden');
 
       document.getElementById('sidebar-nav').innerHTML = NAV_ITEMS.filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700 text-white' : 'text-emerald-100/80 hover:bg-emerald-900/70'}">
-          <i data-lucide="${i.icon}" class="w-4 h-4 ${activePage === i.id ? 'text-amber-300' : ''}"></i><span class="truncate">${i.label}</span>
+          <i data-lucide="${i.icon}" class="w-4 h-4 ${activePage === i.id ? 'text-amber-300' : ''}"></i><span class="truncate">${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
@@ -659,7 +745,7 @@ function getFirebaseConfig() {
         { id: 'pengaturan', label: 'Akun', icon: 'shield-check' }
       ].filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold ${activePage === i.id ? 'text-emerald-700' : 'text-slate-400'}">
-          <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${i.label}</span>
+          <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
@@ -677,7 +763,7 @@ function getFirebaseConfig() {
       else if (activePage === 'masjid') main.innerHTML = renderMasjid();
       else if (activePage === 'sdm') main.innerHTML = renderSdm();
       else if (activePage === 'laporan') main.innerHTML = renderLaporan();
-      else if (activePage === 'profil') main.innerHTML = `<div class="bg-white rounded-xl border p-5 max-w-2xl space-y-2 text-xs"><h3 class="text-sm font-bold">${state.profile.name}</h3><p>${state.profile.address}</p><p class="text-slate-500">Mudir: ${state.profile.chairperson} • ${state.profile.legalNumber}</p><p class="p-3 bg-emerald-50 rounded-lg text-emerald-900">${state.profile.note}</p></div>`;
+      else if (activePage === 'profil') main.innerHTML = `<div class="bg-white rounded-xl border p-5 max-w-2xl space-y-2 text-xs"><h3 class="text-sm font-bold">${escapeHtml(state.profile.name)}</h3><p>${escapeHtml(state.profile.address)}</p><p class="text-slate-500">Mudir: ${escapeHtml(state.profile.chairperson)} • ${escapeHtml(state.profile.legalNumber)}</p><p class="p-3 bg-emerald-50 rounded-lg text-emerald-900">${escapeHtml(state.profile.note)}</p></div>`;
       else if (activePage === 'pengaturan') main.innerHTML = renderPengaturan();
 
       lucide.createIcons();
@@ -689,17 +775,18 @@ function getFirebaseConfig() {
       const inc = state.transactions.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
       const out = state.transactions.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
       const santri = progs.reduce((s, p) => s + (p.students?.length || 0), 0);
+      const pendingCount = isAdmin() ? getPendingQueue().length : 0;
 
       return `
         <div class="space-y-4">
           <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white rounded-2xl p-4 flex items-center justify-between">
             <div>
-              <p class="text-[11px] text-emerald-200">Assalamu'alaikum, ${currentUser.name}</p>
+              <p class="text-[11px] text-emerald-200">Assalamu'alaikum, ${escapeHtml(currentUser.name)}</p>
               <p class="text-xl lg:text-2xl font-extrabold text-amber-300 mt-0.5">${formatRupiah(inc - out)}</p>
               <p class="text-[10px] text-emerald-100/80">Saldo Kas Bersih Yayasan</p>
             </div>
             <div class="text-right">
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold">${currentUser.role}</span>
+              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold">${escapeHtml(currentUser.role)}</span>
               <p class="text-[10px] text-emerald-100 mt-1">${progs.length} program diakses</p>
             </div>
           </div>
@@ -708,7 +795,7 @@ function getFirebaseConfig() {
             <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Pemasukan</p><p class="text-base font-extrabold text-emerald-700">${formatShort(inc)}</p></div>
             <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Pengeluaran</p><p class="text-base font-extrabold text-red-600">${formatShort(out)}</p></div>
             <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Santri Diakses</p><p class="text-base font-extrabold text-slate-900">${santri}</p></div>
-            <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Antrean Mudir</p><p class="text-base font-extrabold text-amber-600">${(state.pendingUsers || []).length}</p></div>
+            <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Antrean Mudir</p><p class="text-base font-extrabold text-amber-600">${pendingCount}</p></div>
           </div>
 
           <div class="bg-white rounded-xl border p-4">
@@ -758,18 +845,18 @@ function getFirebaseConfig() {
               <button onclick="selectedProgramId=null; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali</button>
               <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-3">
                 <div>
-                  <div class="flex items-center gap-2"><h3 class="text-base font-bold">${p.name}</h3>${canP ? `<button onclick="openProgramModal('${p.id}')" class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold">Edit Profil/PIC</button>` : ''}</div>
-                  <p class="text-xs text-slate-500">PIC: <strong>${p.pic}</strong> • Target: <strong>${formatRupiah(p.targetFund)}</strong></p>
+                  <div class="flex items-center gap-2"><h3 class="text-base font-bold">${escapeHtml(p.name)}</h3>${canP ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold">Edit Profil/PIC</button>` : ''}</div>
+                  <p class="text-xs text-slate-500">PIC: <strong>${escapeHtml(p.pic)}</strong> • Target: <strong>${formatRupiah(p.targetFund)}</strong></p>
                 </div>
                 <div class="text-right"><p class="text-[10px] text-slate-400">Saldo Program</p><p class="text-base font-extrabold text-emerald-700">${formatRupiah(bal.net)}</p></div>
               </div>
               <div class="bg-white rounded-xl border overflow-hidden">
-                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="text-xs font-bold">Santri (${(p.students||[]).length})</h4>${canS ? `<button onclick="openStudentModal('${p.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Santri</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}</div>
-                <table class="w-full text-xs text-left"><tbody class="divide-y">${(p.students||[]).map(s => `<tr><td class="px-4 py-2 font-semibold">${s.name}</td><td class="px-4 py-2 text-slate-500">${s.parent || '-'}</td><td class="px-4 py-2 text-emerald-800">${s.progress || '-'}</td>${canS ? `<td class="px-4 py-2 text-right"><button onclick="deleteStudent('${p.id}','${s.id}')" class="text-red-600 hover:underline">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table>
+                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="text-xs font-bold">Santri (${(p.students||[]).length})</h4>${canS ? `<button onclick="openStudentModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Santri</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}</div>
+                <table class="w-full text-xs text-left"><tbody class="divide-y">${(p.students||[]).map(s => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(s.name)}</td><td class="px-4 py-2 text-slate-500">${escapeHtml(s.parent || '-')}</td><td class="px-4 py-2 text-emerald-800">${escapeHtml(s.progress || '-')}</td>${canS ? `<td class="px-4 py-2 text-right"><button onclick="deleteStudent('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table>
               </div>
               <div class="bg-white rounded-xl border overflow-hidden">
-                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="text-xs font-bold">Kas Program</h4>${canK ? `<button onclick="openTxModal('${p.id}')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Kas Program</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}</div>
-                <table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${t.date}</td><td class="px-4 py-2">${t.description}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table>
+                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="text-xs font-bold">Kas Program</h4>${canK ? `<button onclick="openTxModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Kas Program</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}</div>
+                <table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${escapeHtml(t.date)}</td><td class="px-4 py-2">${escapeHtml(t.description)}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table>
               </div>
             </div>
           `;
@@ -779,7 +866,7 @@ function getFirebaseConfig() {
       return `
         <div class="space-y-3">
           <div class="flex justify-between gap-2">
-            <input value="${programSearch}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" />
+            <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" />
             ${isAdmin() ? `<button onclick="openProgramModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">+ Program</button>` : ''}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -789,8 +876,8 @@ function getFirebaseConfig() {
               return `
                 <div class="bg-white rounded-xl border p-4 space-y-2.5 shadow-sm">
                   <div class="flex justify-between items-start gap-2">
-                    <div><h3 class="text-sm font-bold">${p.name}</h3><p class="text-[11px] text-slate-500">PIC: ${p.pic}</p></div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 font-semibold">${p.status}</span>
+                    <div><h3 class="text-sm font-bold">${escapeHtml(p.name)}</h3><p class="text-[11px] text-slate-500">PIC: ${escapeHtml(p.pic)}</p></div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 font-semibold">${escapeHtml(p.status)}</span>
                   </div>
                   <div class="flex flex-wrap gap-1 text-[10px]">
                     ${perm.editProfil ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">Profil/PIC</span>' : ''}
@@ -801,8 +888,8 @@ function getFirebaseConfig() {
                   <div class="flex justify-between items-center pt-2 border-t text-xs">
                     <span class="font-bold text-emerald-700">${formatShort(bal.net)}</span>
                     <div class="space-x-2">
-                      ${perm.editProfil ? `<button onclick="openProgramModal('${p.id}')" class="text-sky-700 font-semibold hover:underline">Edit</button>` : ''}
-                      <button onclick="selectedProgramId='${p.id}'; renderApp()" class="text-emerald-700 font-semibold hover:underline">Detail →</button>
+                      ${perm.editProfil ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>` : ''}
+                      <button onclick="selectedProgramId='${escapeHtml(p.id)}'; renderApp()" class="text-emerald-700 font-semibold hover:underline">Detail →</button>
                     </div>
                   </div>
                 </div>
@@ -818,15 +905,15 @@ function getFirebaseConfig() {
       if (!id && !isAdmin()) return showToast('Hanya Admin/Mudir yang bisa menambah program.', 'warning');
       const p = id ? state.programs.find(x => x.id === id) : { name: '', category: 'Tahfidz', pic: '', targetFund: 0, status: 'Berjalan' };
       openModal(id ? 'Edit Profil Program' : 'Tambah Program', `
-        <form onsubmit="saveProgram(event,'${id||''}')" class="space-y-2.5 text-xs">
-          <input id="p-name" required value="${p.name}" placeholder="Nama program" class="w-full px-3 py-2 border rounded-xl" />
+        <form onsubmit="saveProgram(event,'${escapeHtml(id||'')}' )" class="space-y-2.5 text-xs">
+          <input id="p-name" required value="${escapeHtml(p.name)}" placeholder="Nama program" class="w-full px-3 py-2 border rounded-xl" />
           <div class="grid grid-cols-2 gap-2">
-            <input id="p-cat" required value="${p.category}" placeholder="Kategori" class="w-full px-3 py-2 border rounded-xl" />
-            <select id="p-status" class="w-full px-3 py-2 border rounded-xl">${['Perencanaan','Berjalan','Selesai'].map(s => `<option ${p.status===s?'selected':''}>${s}</option>`).join('')}</select>
+            <input id="p-cat" required value="${escapeHtml(p.category)}" placeholder="Kategori" class="w-full px-3 py-2 border rounded-xl" />
+            <select id="p-status" class="w-full px-3 py-2 border rounded-xl">${['Perencanaan','Berjalan','Selesai'].map(s => `<option ${p.status===s?'selected':''}>${escapeHtml(s)}</option>`).join('')}</select>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input id="p-pic" required value="${p.pic}" placeholder="PIC" class="w-full px-3 py-2 border rounded-xl" />
-            <input id="p-target" type="number" min="0" value="${p.targetFund}" placeholder="Target Dana" class="w-full px-3 py-2 border rounded-xl" />
+            <input id="p-pic" required value="${escapeHtml(p.pic)}" placeholder="PIC" class="w-full px-3 py-2 border rounded-xl" />
+            <input id="p-target" type="number" min="0" value="${Number(p.targetFund) || 0}" placeholder="Target Dana" class="w-full px-3 py-2 border rounded-xl" />
           </div>
           <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
         </form>
@@ -850,7 +937,7 @@ function getFirebaseConfig() {
     window.openStudentModal = function (pid) {
       if (!canEditProgramSantri(pid)) return showToast('Tidak ada izin edit santri.', 'warning');
       openModal('Tambah Santri', `
-        <form onsubmit="saveStudent(event,'${pid}')" class="space-y-2.5 text-xs">
+        <form onsubmit="saveStudent(event,'${escapeHtml(pid)}')" class="space-y-2.5 text-xs">
           <input id="st-name" required placeholder="Nama Santri" class="w-full px-3 py-2 border rounded-xl" />
           <input id="st-parent" placeholder="Nama Wali" class="w-full px-3 py-2 border rounded-xl" />
           <input id="st-progress" placeholder="Capaian Belajar" class="w-full px-3 py-2 border rounded-xl" />
@@ -890,16 +977,16 @@ function getFirebaseConfig() {
         <div class="space-y-3">
           <div class="flex flex-wrap gap-2 justify-between bg-white p-2.5 rounded-xl border">
             <div class="flex flex-wrap gap-1.5">
-              <input value="${financeSearch}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari transaksi..." class="px-2.5 py-1.5 text-xs border rounded-lg" />
-              <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2 py-1.5 text-xs border rounded-lg"><option>Semua</option><option>Pemasukan</option><option>Pengeluaran</option></select>
-              <select onchange="financeProgramFilter=this.value; renderApp()" class="px-2 py-1.5 text-xs border rounded-lg"><option value="Semua">Semua Program</option>${getAccessiblePrograms().map(p => `<option value="${p.id}" ${financeProgramFilter===p.id?'selected':''}>${p.name}</option>`).join('')}</select>
+              <input value="${escapeHtml(financeSearch)}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari transaksi..." class="px-2.5 py-1.5 text-xs border rounded-lg" />
+              <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2 py-1.5 text-xs border rounded-lg"><option ${financeTypeFilter==='Semua'?'selected':''}>Semua</option><option ${financeTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option><option ${financeTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option></select>
+              <select onchange="financeProgramFilter=this.value; renderApp()" class="px-2 py-1.5 text-xs border rounded-lg"><option value="Semua">Semua Program</option>${getAccessiblePrograms().map(p => `<option value="${escapeHtml(p.id)}" ${financeProgramFilter===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}</select>
             </div>
-            ${(isAdmin() || kasProgs.length > 0) ? `<button onclick="openTxModal('${kasProgs[0]?.id||''}')" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-semibold">+ Transaksi</button>` : ''}
+            ${(isAdmin() || kasProgs.length > 0) ? `<button onclick="openTxModal('${escapeHtml(kasProgs[0]?.id||'')}')" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-semibold">+ Transaksi</button>` : ''}
           </div>
           <div class="bg-white rounded-xl border overflow-x-auto">
             <table class="w-full text-xs text-left"><tbody class="divide-y">${rows.map(t => {
               const pName = state.programs.find(p => p.id === t.programId)?.name || 'Umum';
-              return `<tr><td class="px-3 py-2 text-slate-500">${t.date}</td><td class="px-3 py-2 font-medium">${t.description} <span class="text-[10px] text-emerald-700">(${pName})</span></td><td class="px-3 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td><td class="px-3 py-2 text-right"><button onclick="printReceipt('${t.id}')" class="text-amber-600 font-semibold hover:underline">Nota</button></td></tr>`;
+              return `<tr><td class="px-3 py-2 text-slate-500">${escapeHtml(t.date)}</td><td class="px-3 py-2 font-medium">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700">(${escapeHtml(pName)})</span></td><td class="px-3 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td><td class="px-3 py-2 text-right"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Nota</button></td></tr>`;
             }).join('')}</tbody></table>
           </div>
         </div>
@@ -918,7 +1005,7 @@ function getFirebaseConfig() {
           <input id="t-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3 py-2 border rounded-xl" />
           <select id="t-prog" class="w-full px-3 py-2 border rounded-xl">
             ${isAdmin() ? '<option value="">Umum / Yayasan</option>' : ''}
-            ${kasProgs.map(p => `<option value="${p.id}" ${presetPid===p.id?'selected':''}>${p.name}</option>`).join('')}
+            ${kasProgs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
           </select>
           <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
         </form>
@@ -940,17 +1027,17 @@ function getFirebaseConfig() {
       if (!t) return;
       const pa = document.getElementById('print-area');
       pa.classList.remove('hidden');
-      pa.innerHTML = `<div class="thermal-receipt"><strong>${state.profile.shortName}</strong><br/>${t.date}<br/>${t.description}<br/><strong>${formatRupiah(t.amount)}</strong></div>`;
+      pa.innerHTML = `<div class="thermal-receipt"><strong>${escapeHtml(state.profile.shortName)}</strong><br/>${escapeHtml(t.date)}<br/>${escapeHtml(t.description)}<br/><strong>${formatRupiah(t.amount)}</strong></div>`;
       window.print(); pa.classList.add('hidden');
     };
 
     function renderMasjid() {
-      return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${state.mosques.map(m => `<div class="bg-white rounded-xl border p-4"><h3 class="font-bold text-sm">${m.name}</h3><p class="text-xs text-slate-500">${m.address} • Imam: ${m.imam}</p></div>`).join('')}</div>`;
+      return `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">${state.mosques.map(m => `<div class="bg-white rounded-xl border p-4"><h3 class="font-bold text-sm">${escapeHtml(m.name)}</h3><p class="text-xs text-slate-500">${escapeHtml(m.address)} • Imam: ${escapeHtml(m.imam)}</p></div>`).join('')}</div>`;
     }
 
     function renderSdm() {
       const list = state.staff.filter(s => s.name.toLowerCase().includes(staffSearch.toLowerCase()));
-      return `<div class="space-y-3"><input value="${staffSearch}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" /><div class="bg-white rounded-xl border overflow-x-auto"><table class="w-full text-xs text-left"><tbody class="divide-y">${list.map(s => `<tr><td class="px-4 py-2 font-semibold">${s.name}</td><td class="px-4 py-2">${s.role}</td><td class="px-4 py-2 text-slate-500">${s.email}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `<div class="space-y-3"><input value="${escapeHtml(staffSearch)}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" /><div class="bg-white rounded-xl border overflow-x-auto"><table class="w-full text-xs text-left"><tbody class="divide-y">${list.map(s => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(s.name)}</td><td class="px-4 py-2">${escapeHtml(s.role)}</td><td class="px-4 py-2 text-slate-500">${escapeHtml(s.email)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function renderLaporan() {
@@ -958,16 +1045,16 @@ function getFirebaseConfig() {
       return `
         <div class="space-y-3">
           <div class="bg-white p-3 rounded-xl border flex flex-wrap gap-2 justify-between">
-            <div class="flex gap-1.5">${['keuangan','program'].map(tab => `<button onclick="reportTab='${tab}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${reportTab===tab?'bg-emerald-700 text-white':'bg-slate-100'}">${tab}</button>`).join('')}</div>
-            <div class="flex gap-1.5"><input type="date" value="${reportDateFrom}" onchange="reportDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/><input type="date" value="${reportDateTo}" onchange="reportDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/><button onclick="exportCSV()" class="px-3 py-1.5 bg-amber-500 text-emerald-950 rounded-lg text-xs font-bold">CSV</button></div>
+            <div class="flex gap-1.5">${['keuangan','program'].map(tab => `<button onclick="reportTab='${tab}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${reportTab===tab?'bg-emerald-700 text-white':'bg-slate-100'}">${escapeHtml(tab)}</button>`).join('')}</div>
+            <div class="flex gap-1.5"><input type="date" value="${escapeHtml(reportDateFrom)}" onchange="reportDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/><input type="date" value="${escapeHtml(reportDateTo)}" onchange="reportDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/><button onclick="exportCSV()" class="px-3 py-1.5 bg-amber-500 text-emerald-950 rounded-lg text-xs font-bold">CSV</button></div>
           </div>
-          <div class="bg-white rounded-xl border p-4 overflow-x-auto"><table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-3 py-2">${t.date}</td><td class="px-3 py-2">${t.type}</td><td class="px-3 py-2">${t.description}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table></div>
+          <div class="bg-white rounded-xl border p-4 overflow-x-auto"><table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-3 py-2">${escapeHtml(t.date)}</td><td class="px-3 py-2">${escapeHtml(t.type)}</td><td class="px-3 py-2">${escapeHtml(t.description)}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table></div>
         </div>
       `;
     }
 
     window.exportCSV = function () {
-      const csv = 'Tanggal,Jenis,Keterangan,Nominal\n' + state.transactions.map(t => `${t.date},${t.type},"${t.description}",${t.amount}`).join('\n');
+      const csv = 'Tanggal,Jenis,Keterangan,Nominal\n' + state.transactions.map(t => `${t.date},${t.type},"${String(t.description).replace(/"/g, '""')}",${t.amount}`).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
       a.download = 'laporan_ylqi.csv';
@@ -975,19 +1062,22 @@ function getFirebaseConfig() {
     };
 
     function renderPengaturan() {
-      const pending = pendingFirestore;
-if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) loadPendingUsers();
+      const pending = isAdmin() ? getPendingQueue() : [];
+      if (isAdmin() && isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) loadPendingUsers();
       return `
         <div class="space-y-4">
           ${pending.length ? `
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
-              <h3 class="text-xs font-bold text-amber-900">Antrean Verifikasi Mudir (${pending.length})</h3>
+              <div class="flex justify-between items-center">
+                <h3 class="text-xs font-bold text-amber-900">Antrean Verifikasi Mudir (${pending.length})</h3>
+                ${isCloudConnected ? '<button onclick="refreshPending()" class="text-[11px] font-semibold text-amber-900 underline">Refresh</button>' : ''}
+              </div>
               ${pending.map(req => `
                 <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2.5 rounded-lg border text-xs">
-                  <div><strong>${req.nama}</strong> (${req.email}) — <span class="text-slate-500">${req.role}</span></div>
+                  <div><strong>${escapeHtml(req.nama || req.name)}</strong> (${escapeHtml(req.email)}) — <span class="text-slate-500">${escapeHtml(ROLE_MAP[req.role] || req.roleLabel || req.role)}</span></div>
                   <div class="space-x-1.5">
-                    <button onclick="approvePending('${req.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Setujui</button>
-                    <button onclick="rejectPending('${req.id}')" class="px-2.5 py-1 bg-red-600 text-white rounded-lg text-[11px] font-semibold">Tolak</button>
+                    <button onclick="approvePending('${escapeHtml(req.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Setujui</button>
+                    <button onclick="rejectPending('${escapeHtml(req.id)}')" class="px-2.5 py-1 bg-red-600 text-white rounded-lg text-[11px] font-semibold">Tolak</button>
                   </div>
                 </div>
               `).join('')}
@@ -1001,78 +1091,102 @@ if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) loadPendingUs
 
           <div class="bg-white rounded-xl border overflow-hidden">
             <div class="px-4 py-3 border-b flex justify-between items-center"><h3 class="text-xs font-bold">Akun &amp; Hak Akses Program</h3><button onclick="openUserModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Pengguna</button></div>
-            <table class="w-full text-xs text-left"><tbody class="divide-y">${state.users.map(u => `<tr><td class="px-4 py-2 font-semibold">${u.name}<br><span class="text-[10px] text-slate-400">${u.email}</span></td><td class="px-4 py-2">${u.role}</td><td class="px-4 py-2 text-right"><button onclick="openUserModal('${u.id}')" class="text-emerald-700 font-semibold hover:underline">Edit Akses</button></td></tr>`).join('')}</tbody></table>
+            <table class="w-full text-xs text-left"><tbody class="divide-y">${state.users.map(u => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(u.name)}<br><span class="text-[10px] text-slate-400">${escapeHtml(u.email)}</span></td><td class="px-4 py-2">${escapeHtml(u.role)}</td><td class="px-4 py-2 text-right"><button onclick="openUserModal('${escapeHtml(u.id)}')" class="text-emerald-700 font-semibold hover:underline">Edit Akses</button></td></tr>`).join('')}</tbody></table>
           </div>
 
           <div class="bg-white rounded-xl border p-4 space-y-1.5">
             <h3 class="text-xs font-bold">Audit Log Terbaru</h3>
-            ${(state.auditLogs || []).slice(0, 8).map(a => `<p class="text-[11px] text-slate-600"><span class="text-slate-400">${a.time}</span> • <strong>${a.user}</strong>: ${a.action}</p>`).join('') || '<p class="text-[11px] text-slate-400">Belum ada log.</p>'}
+            ${(state.auditLogs || []).slice(0, 8).map(a => `<p class="text-[11px] text-slate-600"><span class="text-slate-400">${escapeHtml(a.time)}</span> • <strong>${escapeHtml(a.user)}</strong>: ${escapeHtml(a.action)}</p>`).join('') || '<p class="text-[11px] text-slate-400">Belum ada log.</p>'}
           </div>
         </div>
       `;
     }
 
     async function loadPendingUsers() {
-  if (!fbDb || pendingLoading) return;
-  pendingLoading = true;
-  try {
-    const snap = await getDocs(query(collection(fbDb, 'users'), where('status', '==', 'pending')));
-    pendingFirestore = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    pendingLoaded = true;
-  } catch (err) {
-    showToast('Gagal ambil antrean: ' + err.message, 'error');
-  }
-  pendingLoading = false;
-  if (activePage === 'pengaturan') renderApp();
-}
+      if (!fbDb || pendingLoading) return;
+      pendingLoading = true;
+      try {
+        const snap = await getDocs(query(collection(fbDb, 'users'), where('status', '==', 'pending')));
+        pendingFirestore = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        pendingLoaded = true;
+      } catch (err) {
+        showToast('Gagal ambil antrean: ' + err.message, 'error');
+      }
+      pendingLoading = false;
+      if (currentUser && isAdmin()) renderApp();
+    }
 
-window.refreshPending = function () {
-  pendingLoaded = false;
-  loadPendingUsers();
-};
+    window.refreshPending = function () {
+      pendingLoaded = false;
+      loadPendingUsers();
+    };
 
-window.approvePending = async function (uid) {
-  const req = pendingFirestore.find(x => x.id === uid);
-  if (!req) return;
-  try {
-    await updateDoc(doc(fbDb, 'users', uid), {
-      status: 'aktif',
-      programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {})
-    });
-    pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
-    showToast(`Akun ${req.email} disetujui!`, 'success');
-    renderApp();
-  } catch (err) {
-    showToast('Gagal menyetujui: ' + err.message, 'error');
-  }
-};
+    window.approvePending = async function (uid) {
+      const req = getPendingQueue().find(x => x.id === uid);
+      if (!req) return;
+      if (isCloudConnected && fbDb) {
+        try {
+          await updateDoc(doc(fbDb, 'users', uid), {
+            status: 'aktif',
+            programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {})
+          });
+          pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
+          showToast(`Akun ${req.email} disetujui!`, 'success');
+          renderApp();
+        } catch (err) {
+          showToast('Gagal menyetujui: ' + err.message, 'error');
+        }
+        return;
+      }
+      state.pendingUsers = (state.pendingUsers || []).filter(x => x.id !== uid);
+      state.users.push({
+        id: req.id,
+        name: req.nama || req.name,
+        email: req.email,
+        password: req.password || 'password123',
+        role: ROLE_MAP[req.role] || req.roleLabel || 'Staf / Relawan',
+        status: 'aktif',
+        programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {})
+      });
+      await persistState(`Setujui akun lokal ${req.email}`);
+      showToast(`Akun ${req.email} disetujui!`, 'success');
+      renderApp();
+    };
 
-window.rejectPending = async function (uid) {
-  const req = pendingFirestore.find(x => x.id === uid);
-  try {
-    await deleteDoc(doc(fbDb, 'users', uid));
-    pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
-    showToast(`Pendaftaran ${req?.email || ''} ditolak.`, 'info');
-    renderApp();
-  } catch (err) {
-    showToast('Gagal menolak: ' + err.message, 'error');
-  }
-};
+    window.rejectPending = async function (uid) {
+      const req = getPendingQueue().find(x => x.id === uid);
+      if (isCloudConnected && fbDb) {
+        try {
+          await deleteDoc(doc(fbDb, 'users', uid));
+          pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
+          showToast(`Pendaftaran ${req?.email || ''} ditolak.`, 'info');
+          renderApp();
+        } catch (err) {
+          showToast('Gagal menolak: ' + err.message, 'error');
+        }
+        return;
+      }
+      state.pendingUsers = (state.pendingUsers || []).filter(x => x.id !== uid);
+      await persistState(`Tolak pendaftaran lokal ${req?.email || uid}`);
+      showToast(`Pendaftaran ${req?.email || ''} ditolak.`, 'info');
+      renderApp();
+    };
+
     window.openUserModal = function (uid = null) {
-      const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'Aktif', programAccess: {} };
+      const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: {} };
       const isAll = u.role === 'Admin / Mudir' || u.programAccess === 'all';
       const map = normalizeProgramAccess(u);
       openModal(uid ? 'Edit Hak Akses Pengguna' : 'Tambah Pengguna', `
-        <form onsubmit="saveUser(event,'${uid||''}')" class="space-y-2.5 text-xs">
-          <input id="u-name" required value="${u.name}" placeholder="Nama" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="u-email" type="email" required value="${u.email}" placeholder="Email" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="u-pass" required value="${u.password}" placeholder="Kata Sandi" class="w-full px-3 py-2 border rounded-xl" />
-          <select id="u-role" class="w-full px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select>
+        <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}' )" class="space-y-2.5 text-xs">
+          <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="u-email" type="email" required value="${escapeHtml(u.email)}" placeholder="Email" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="u-pass" required value="${escapeHtml(u.password || 'password123')}" placeholder="Kata Sandi" class="w-full px-3 py-2 border rounded-xl" />
+          <select id="u-role" class="w-full px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
           <div class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border">
             ${state.programs.map(p => {
               const perm = isAll ? { view:true, editProfil:true, editSantri:true, editKas:true } : (map[p.id] || { view:false, editProfil:false, editSantri:false, editKas:false });
-              return `<div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2 rounded border" data-pr="${p.id}">
-                <span class="font-semibold">${p.name}</span>
+              return `<div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2 rounded border" data-pr="${escapeHtml(p.id)}">
+                <span class="font-semibold">${escapeHtml(p.name)}</span>
                 <div class="flex gap-2 text-[11px]">
                   <label><input type="checkbox" class="pv" ${perm.view?'checked':''}/> Lihat</label>
                   <label><input type="checkbox" class="pp" ${perm.editProfil?'checked':''}/> Profil/PIC</label>
@@ -1102,26 +1216,29 @@ window.rejectPending = async function (uid) {
           if (view) programAccess[pid] = { view: true, editProfil, editSantri, editKas };
         });
       }
-      const data = { id: uid || 'u-' + Date.now(), name: document.getElementById('u-name').value.trim(), email: document.getElementById('u-email').value.trim().toLowerCase(), password: document.getElementById('u-pass').value, role, status: 'Aktif', programAccess };
+      const data = { id: uid || 'u-' + Date.now(), name: document.getElementById('u-name').value.trim(), email: document.getElementById('u-email').value.trim().toLowerCase(), password: document.getElementById('u-pass').value, role, status: 'aktif', programAccess };
       if (uid) { const idx = state.users.findIndex(x => x.id === uid); if (idx > -1) state.users[idx] = data; }
       else state.users.push(data);
       await persistState(`Perbarui akses akun ${data.email}`);
       closeModal(); renderApp(); showToast('Akses pengguna tersimpan!', 'success');
     };
 
-    window.openNotificationsModal = function () {
-      const pending = state.pendingUsers || [];
-      openModal('Antrean Verifikasi Mudir', pending.length ? pending.map(r => `<div class="p-2.5 border rounded-xl mb-2 text-xs flex justify-between items-center"><div><strong>${r.name}</strong> (${r.role})</div><button onclick="approvePending('${r.id}'); closeModal();" class="px-2 py-1 bg-emerald-700 text-white rounded text-[11px]">Setujui</button></div>`).join('') : '<p class="text-xs text-slate-400">Tidak ada antrean baru.</p>');
+    window.openNotificationsModal = async function () {
+      if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) await loadPendingUsers();
+      const pending = getPendingQueue();
+      openModal('Antrean Verifikasi Mudir', pending.length
+        ? pending.map(r => `<div class="p-2.5 border rounded-xl mb-2 text-xs flex justify-between items-center gap-2"><div><strong>${escapeHtml(r.nama || r.name)}</strong> (${escapeHtml(ROLE_MAP[r.role] || r.roleLabel || r.role)})<br><span class="text-[10px] text-slate-400">${escapeHtml(r.email)}</span></div><button onclick="approvePending('${escapeHtml(r.id)}'); closeModal();" class="px-2.5 py-1 bg-emerald-700 text-white rounded text-[11px] font-semibold">Setujui</button></div>`).join('')
+        : '<p class="text-xs text-slate-400">Tidak ada antrean baru.</p>');
     };
 
     loadLocalState();
     connectFirebaseIfConfigured(getFirebaseConfig());
     const savedUser = localStorage.getItem(AUTH_KEY);
-    if (savedUser) {
+    if (savedUser && !isCloudConnected) {
       try {
         const parsed = JSON.parse(savedUser);
-        const match = (state.users || []).find(u => u.id === parsed.id && u.status === 'Aktif');
-        if (match) { currentUser = match; showApp(); }
+        const match = (state.users || []).find(u => u.id === parsed.id && isActiveStatus(u.status));
+        if (match) { currentUser = { ...match, status: 'aktif' }; showApp(); }
       } catch (_) {}
     }
     lucide.createIcons();

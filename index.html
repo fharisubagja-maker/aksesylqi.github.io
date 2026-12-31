@@ -211,7 +211,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
     const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
@@ -522,25 +522,54 @@
     };
 
     window.handleLogin = async function (e) {
-      e.preventDefault();
-      const email = document.getElementById('login-email').value.trim().toLowerCase();
-      const password = document.getElementById('login-password').value;
+  e.preventDefault();
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
 
-      if (isCloudConnected && fbAuth) {
-        try {
-          await signInWithEmailAndPassword(fbAuth, email, password);
-        } catch (_) {}
+  // 1) Coba login Firebase dulu
+  if (isCloudConnected && fbAuth) {
+    try {
+      const cred = await signInWithEmailAndPassword(fbAuth, email, password);
+      const snap = await getDoc(doc(fbDb, 'users', cred.user.uid));
+      if (!snap.exists()) {
+        await signOut(fbAuth);
+        return showToast('Akun belum terdaftar di database. Hubungi Mudir.', 'warning');
       }
-
-      const user = (state.users || []).find(u => u.email.toLowerCase() === email && u.password === password);
-      if (!user) return showToast('Email atau kata sandi salah.', 'error');
-      if (user.status !== 'Aktif') return showToast('Akun belum diverifikasi Mudir.', 'warning');
+      const data = snap.data();
+      const roleMap = { mudir: 'Admin / Mudir', bendahara: 'Bendahara', koordinator: 'Koordinator Program', hrd: 'HRD / SDM', staf: 'Staf / Relawan' };
+      const user = {
+        id: cred.user.uid,
+        name: data.nama || email,
+        email,
+        role: roleMap[data.role] || 'Staf / Relawan',
+        status: 'Aktif',
+        programAccess: data.role === 'mudir' ? 'all' : (data.programAccess || {})
+      };
+      const idx = (state.users || []).findIndex(u => u.id === user.id);
+      if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
+      else state.users.push(user);
       currentUser = user;
       localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
       showApp();
       showToast(`Assalamu'alaikum, ${user.name}`, 'success');
-    };
+      return;
+    } catch (err) {
+      if (err.code && err.code.startsWith('auth/')) {
+        return showToast('Email atau kata sandi salah.', 'error');
+      }
+      return showToast('Gagal baca data akun: ' + err.message, 'error');
+    }
+  }
 
+  // 2) Mode lokal / demo
+  const user = (state.users || []).find(u => u.email.toLowerCase() === email && u.password === password);
+  if (!user) return showToast('Email atau kata sandi salah.', 'error');
+  if (user.status !== 'Aktif') return showToast('Akun belum diverifikasi Mudir.', 'warning');
+  currentUser = user;
+  localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+  showApp();
+  showToast(`Assalamu'alaikum, ${user.name}`, 'success');
+};
     window.handleRegister = async function (e) {
       e.preventDefault();
       const entry = {

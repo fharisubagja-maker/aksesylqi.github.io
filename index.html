@@ -1745,18 +1745,46 @@
       `;
     }
 
-    async function loadPendingUsers() {
+        async function loadPendingUsers() {
       if (!fbDb || pendingLoading) return;
       pendingLoading = true;
       try {
-        const snap = await getDocs(query(collection(fbDb, 'users'), where('status', '==', 'pending')));
-        pendingFirestore = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const snap = await getDocs(collection(fbDb, 'users'));
+        const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        pendingFirestore = all.filter(u => normalizeStatus(u.status) !== 'aktif');
+
+        let berubah = false;
+        all.filter(u => normalizeStatus(u.status) === 'aktif').forEach(u => {
+          const role = ROLE_MAP[u.role] || u.role || 'Staf / Relawan';
+          const user = {
+            id: u.id,
+            name: u.nama || u.name || u.email,
+            email: u.email,
+            role,
+            status: 'aktif',
+            programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {})
+          };
+          const idx = (state.users || []).findIndex(x =>
+            x.id === user.id || (x.email || '').toLowerCase() === (user.email || '').toLowerCase()
+          );
+          if (idx > -1) {
+            if (JSON.stringify(state.users[idx]) !== JSON.stringify({ ...state.users[idx], ...user })) berubah = true;
+            state.users[idx] = { ...state.users[idx], ...user };
+          } else {
+            state.users.push(user);
+            berubah = true;
+          }
+        });
+
         pendingLoaded = true;
+        if (berubah && isAdmin()) await persistState();
+        if (currentUser) renderApp();
       } catch (err) {
         showToast('Gagal ambil antrean: ' + err.message, 'error');
+      } finally {
+        pendingLoading = false;
       }
-      pendingLoading = false;
-      if (currentUser && isAdmin()) renderApp();
     }
 
     window.refreshPending = function () {

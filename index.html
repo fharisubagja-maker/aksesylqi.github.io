@@ -465,7 +465,8 @@
       if (isCloudConnected && fbDb) {
         try {
           const safeUsers = (state.users || []).map(({ password, ...rest }) => rest);
-          const payload = { ...state, users: safeUsers, pendingUsers: [], updatedAt: serverTimestamp() };
+                    const { pendingUsers, ...stateTanpaPending } = state;
+          const payload = { ...stateTanpaPending, users: safeUsers, pendingUsers: deleteField(), updatedAt: serverTimestamp() };
           suppressNextRemote = true;
           await setDoc(doc(fbDb, 'ylqi_workspace', 'main'), payload, { merge: true });
         } catch (err) {
@@ -2126,7 +2127,7 @@
       closeModal(); renderApp(); showToast(uid ? 'Pengguna diperbarui!' : 'Pengguna ditambahkan!', 'success');
     };
 
-    window.deleteUser = async function (uid) {
+        window.deleteUser = async function (uid) {
       if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat menghapus pengguna.', 'warning');
       if (uid === currentUser?.id) return showToast('Akun yang sedang aktif tidak bisa dihapus.', 'warning');
       const target = (state.users || []).find(u => u.id === uid);
@@ -2137,12 +2138,19 @@
       }
       if (!confirm(`Hapus akun ${target.name} (${target.email})?`)) return;
 
+      if (isCloudConnected && fbDb && uid && !uid.startsWith('u-')) {
+        try {
+          await deleteDoc(doc(fbDb, 'users', uid));
+        } catch (err) {
+          return showToast('Gagal hapus akun di cloud: ' + err.message, 'warning');
+        }
+      }
+
       state.users = (state.users || []).filter(u => u.id !== uid);
       await persistState(`Hapus akun ${target.email}`);
       renderApp();
       showToast(`Akun ${target.email} dihapus.`, 'info');
     };
-
     window.openNotificationsModal = async function () {
       if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) await loadPendingUsers();
       const pending = getPendingQueue();

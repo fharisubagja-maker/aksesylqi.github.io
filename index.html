@@ -390,6 +390,26 @@
       return {};
     }
 
+    function renderProgramAccessBadges(user) {
+      if (user.role === 'Admin / Mudir' || user.programAccess === 'all') {
+        return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Semua Program</span>';
+      }
+      const map = normalizeProgramAccess(user);
+      const entries = Object.entries(map).filter(([, perm]) => perm.view);
+      if (!entries.length) {
+        return '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px]">Belum ada program</span>';
+      }
+      return `<div class="flex flex-wrap gap-1">${entries.map(([pid, perm]) => {
+        const pName = state.programs.find(p => p.id === pid)?.name || pid;
+        const tags = [
+          perm.editProfil ? 'Profil' : '',
+          perm.editSantri ? 'Santri' : '',
+          perm.editKas ? 'Kas' : ''
+        ].filter(Boolean).join('/');
+        return `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px]">${escapeHtml(pName)}${tags ? ` (${tags})` : ''}</span>`;
+      }).join('')}</div>`;
+    }
+
     function ensureCategories() {
       const def = getDefaultData().categories;
       state.categories = state.categories || {};
@@ -1091,7 +1111,6 @@
                 </div>
               </div>
 
-              <!-- ARUS KAS PROGRAM (TERTAUT KAS UMUM YAYASAN) -->
               <div class="bg-white rounded-xl border overflow-hidden shadow-sm">
                 <div class="px-4 py-3 border-b bg-slate-50/70 flex flex-wrap justify-between items-center gap-2">
                   <div>
@@ -1111,18 +1130,9 @@
                   </div>
                 </div>
                 <div class="grid grid-cols-3 divide-x border-b bg-white text-xs">
-                  <div class="px-4 py-2.5">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Pemasukan</span>
-                    <p class="font-extrabold text-emerald-700 mt-0.5">${formatRupiah(bal.inc)}</p>
-                  </div>
-                  <div class="px-4 py-2.5">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Pengeluaran</span>
-                    <p class="font-extrabold text-red-600 mt-0.5">${formatRupiah(bal.out)}</p>
-                  </div>
-                  <div class="px-4 py-2.5">
-                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Saldo Program</span>
-                    <p class="font-extrabold ${bal.net >= 0 ? 'text-slate-900' : 'text-red-600'} mt-0.5">${formatRupiah(bal.net)}</p>
-                  </div>
+                  <div class="px-4 py-2.5"><span class="text-[10px] text-slate-400 uppercase font-semibold">Pemasukan</span><p class="font-extrabold text-emerald-700 mt-0.5">${formatRupiah(bal.inc)}</p></div>
+                  <div class="px-4 py-2.5"><span class="text-[10px] text-slate-400 uppercase font-semibold">Pengeluaran</span><p class="font-extrabold text-red-600 mt-0.5">${formatRupiah(bal.out)}</p></div>
+                  <div class="px-4 py-2.5"><span class="text-[10px] text-slate-400 uppercase font-semibold">Saldo Program</span><p class="font-extrabold ${bal.net >= 0 ? 'text-slate-900' : 'text-red-600'} mt-0.5">${formatRupiah(bal.net)}</p></div>
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-xs text-left">
@@ -1696,8 +1706,35 @@
           </div>
 
           <div class="bg-white rounded-xl border overflow-hidden">
-            <div class="px-4 py-3 border-b flex justify-between items-center"><h3 class="text-xs font-bold">Akun &amp; Hak Akses Program</h3><button onclick="openUserModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Pengguna</button></div>
-            <table class="w-full text-xs text-left"><tbody class="divide-y">${state.users.map(u => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(u.name)}<br><span class="text-[10px] text-slate-400">${escapeHtml(u.email)}</span></td><td class="px-4 py-2">${escapeHtml(u.role)}</td><td class="px-4 py-2 text-right"><button onclick="openUserModal('${escapeHtml(u.id)}')" class="text-emerald-700 font-semibold hover:underline">Edit Hak Akses</button></td></tr>`).join('')}</tbody></table>
+            <div class="px-4 py-3 border-b flex justify-between items-center">
+              <h3 class="text-xs font-bold">Akun &amp; Hak Akses Program (${state.users.length})</h3>
+              ${isAdmin() ? `<button onclick="openUserModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Pengguna</button>` : ''}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
+                  <tr><th class="px-4 py-2">Pengguna</th><th class="px-4 py-2">Peran</th><th class="px-4 py-2">Akses Program</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Aksi</th></tr>
+                </thead>
+                <tbody class="divide-y">
+                  ${state.users.map(u => {
+                    const st = normalizeStatus(u.status);
+                    const isSelf = u.id === currentUser?.id;
+                    return `
+                      <tr>
+                        <td class="px-4 py-2 font-semibold">${escapeHtml(u.name)}<br><span class="text-[10px] text-slate-400">${escapeHtml(u.email)}</span></td>
+                        <td class="px-4 py-2 whitespace-nowrap">${escapeHtml(u.role)}</td>
+                        <td class="px-4 py-2">${renderProgramAccessBadges(u)}</td>
+                        <td class="px-4 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${st==='aktif'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHtml(st)}</span></td>
+                        <td class="px-4 py-2 text-right space-x-2 whitespace-nowrap">
+                          ${isAdmin() ? `<button onclick="openUserModal('${escapeHtml(u.id)}')" class="text-emerald-700 font-semibold hover:underline">Edit</button>` : ''}
+                          ${isAdmin() && !isSelf ? `<button onclick="deleteUser('${escapeHtml(u.id)}')" class="text-red-600 font-semibold hover:underline">Hapus</button>` : ''}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div class="bg-white rounded-xl border p-4 space-y-1.5">
@@ -1779,16 +1816,32 @@
     };
 
     window.openUserModal = function (uid = null) {
+      if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat mengelola pengguna.', 'warning');
       const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: {} };
       const isAll = u.role === 'Admin / Mudir' || u.programAccess === 'all';
       const map = normalizeProgramAccess(u);
-      openModal(uid ? 'Edit Hak Akses Pengguna' : 'Tambah Pengguna', `
+      const uStatus = normalizeStatus(u.status);
+      openModal(uid ? 'Edit Pengguna & Hak Akses Program' : 'Tambah Pengguna & Hak Akses Program', `
         <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}' )" class="space-y-2.5 text-xs">
-          <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama Lengkap" class="w-full px-3 py-2 border rounded-xl" />
           <input id="u-email" type="email" required value="${escapeHtml(u.email)}" placeholder="Email" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="u-pass" required value="${escapeHtml(u.password || 'password123')}" placeholder="Kata Sandi" class="w-full px-3 py-2 border rounded-xl" />
-          <select id="u-role" class="w-full px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
-          <div class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border">
+          <input id="u-pass" ${uid ? '' : 'required'} value="${escapeHtml(uid ? '' : (u.password || 'password123'))}" placeholder="${uid ? 'Kosongkan jika tidak mengubah kata sandi lokal' : 'Kata Sandi'}" class="w-full px-3 py-2 border rounded-xl" />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="u-role" onchange="syncUserProgramMatrixRole()" class="px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
+            <select id="u-status" class="px-3 py-2 border rounded-xl">
+              <option value="aktif" ${uStatus==='aktif'?'selected':''}>aktif</option>
+              <option value="pending" ${uStatus==='pending'?'selected':''}>pending</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] font-bold text-slate-700">Hak Akses per Program</span>
+            <div id="u-prog-actions" class="flex gap-1.5 ${isAll ? 'hidden' : ''}">
+              <button type="button" onclick="setAllProgramAccess(true)" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Semua Program</button>
+              <button type="button" onclick="setAllProgramAccess(false)" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Kosongkan</button>
+            </div>
+          </div>
+          <p id="u-admin-note" class="text-[10px] text-emerald-700 font-semibold ${isAll ? '' : 'hidden'}">Admin / Mudir otomatis memiliki akses penuh ke seluruh program.</p>
+          <div id="u-prog-matrix" class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border ${isAll ? 'opacity-60 pointer-events-none' : ''}">
             ${state.programs.map(p => {
               const perm = isAll ? { view:true, editProfil:true, editSantri:true, editKas:true } : (map[p.id] || { view:false, editProfil:false, editSantri:false, editKas:false });
               return `<div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2 rounded border" data-pr="${escapeHtml(p.id)}">
@@ -1802,14 +1855,38 @@
               </div>`;
             }).join('')}
           </div>
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
+          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Pengguna</button>
         </form>
       `, 'max-w-xl');
+
+      window.syncUserProgramMatrixRole = function () {
+        const isMudir = document.getElementById('u-role').value === 'Admin / Mudir';
+        document.getElementById('u-prog-actions').classList.toggle('hidden', isMudir);
+        document.getElementById('u-admin-note').classList.toggle('hidden', !isMudir);
+        document.getElementById('u-prog-matrix').classList.toggle('opacity-60', isMudir);
+        document.getElementById('u-prog-matrix').classList.toggle('pointer-events-none', isMudir);
+        if (isMudir) setAllProgramAccess(true);
+      };
+
+      window.setAllProgramAccess = function (enabled) {
+        document.querySelectorAll('#u-prog-matrix [data-pr]').forEach(row => {
+          row.querySelector('.pv').checked = enabled;
+          row.querySelector('.pp').checked = enabled;
+          row.querySelector('.ps').checked = enabled;
+          row.querySelector('.pk').checked = enabled;
+        });
+      };
     };
 
     window.saveUser = async function (e, uid) {
       e.preventDefault();
+      if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat menyimpan pengguna.', 'warning');
       const role = document.getElementById('u-role').value;
+      const status = normalizeStatus(document.getElementById('u-status').value);
+      const email = document.getElementById('u-email').value.trim().toLowerCase();
+      const dup = (state.users || []).find(x => x.email?.toLowerCase() === email && x.id !== uid);
+      if (dup) return showToast('Email sudah digunakan akun lain.', 'warning');
+
       let programAccess = 'all';
       if (role !== 'Admin / Mudir') {
         programAccess = {};
@@ -1822,11 +1899,65 @@
           if (view) programAccess[pid] = { view: true, editProfil, editSantri, editKas };
         });
       }
-      const data = { id: uid || 'u-' + Date.now(), name: document.getElementById('u-name').value.trim(), email: document.getElementById('u-email').value.trim().toLowerCase(), password: document.getElementById('u-pass').value, role, status: 'aktif', programAccess };
-      if (uid) { const idx = state.users.findIndex(x => x.id === uid); if (idx > -1) state.users[idx] = data; }
-      else state.users.push(data);
-      await persistState(`Perbarui akses akun ${data.email}`);
-      closeModal(); renderApp(); showToast('Akses pengguna tersimpan!', 'success');
+
+      const existing = uid ? state.users.find(x => x.id === uid) : null;
+      const inputPass = document.getElementById('u-pass').value;
+      const password = inputPass ? inputPass : (existing?.password || 'password123');
+      const data = {
+        id: uid || 'u-' + Date.now(),
+        name: document.getElementById('u-name').value.trim(),
+        email,
+        password,
+        role,
+        status,
+        programAccess
+      };
+
+      if (uid) {
+        const idx = state.users.findIndex(x => x.id === uid);
+        if (idx > -1) state.users[idx] = data;
+      } else {
+        state.users.push(data);
+      }
+
+      if (isCloudConnected && fbDb && uid && !uid.startsWith('u-')) {
+        try {
+          await setDoc(doc(fbDb, 'users', uid), {
+            nama: data.name,
+            email: data.email,
+            role: ROLE_TO_SLUG[data.role] || 'staf',
+            status: data.status,
+            programAccess: data.programAccess
+          }, { merge: true });
+        } catch (err) {
+          showToast('Peringatan sync profil Firestore: ' + err.message, 'warning');
+        }
+      }
+
+      if (currentUser && currentUser.id === data.id) {
+        currentUser = { ...data };
+        localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+      }
+
+      await persistState(`${uid ? 'Edit' : 'Tambah'} akun ${data.email} (${data.role})`);
+      closeModal(); renderApp(); showToast(uid ? 'Pengguna diperbarui!' : 'Pengguna ditambahkan!', 'success');
+    };
+
+    window.deleteUser = async function (uid) {
+      if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat menghapus pengguna.', 'warning');
+      if (uid === currentUser?.id) return showToast('Akun yang sedang aktif tidak bisa dihapus.', 'warning');
+      const target = (state.users || []).find(u => u.id === uid);
+      if (!target) return;
+      const activeAdmins = (state.users || []).filter(u => u.role === 'Admin / Mudir' && isActiveStatus(u.status));
+      if (target.role === 'Admin / Mudir' && activeAdmins.length <= 1) {
+        return showToast('Minimal harus ada 1 Admin / Mudir aktif.', 'warning');
+      }
+      if (!confirm(`Hapus akun ${target.name} (${target.email})?`)) return;
+
+      state.users = (state.users || []).filter(u => u.id !== uid);
+      await persistState(`Hapus akun ${target.email}`);
+      renderApp();
+      showToast(`Akun ${target.email} dihapus.`, 'info');
     };
 
     window.openNotificationsModal = async function () {

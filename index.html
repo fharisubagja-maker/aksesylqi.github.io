@@ -255,8 +255,8 @@
     const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional & sinkronisasi YLQI' },
-      { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Profil/PIC, data santri & kas per program' },
-      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Arus kas yayasan, kalkulasi program & nota thermal' },
+      { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Profil/PIC, data santri & arus kas tertaut yayasan' },
+      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Kas umum yayasan, kalkulasi program & nota thermal' },
       { id: 'masjid', label: 'Masjid Binaan', icon: 'landmark', subtitle: 'Masjid El Tasnim & Masjid Imamimubin' },
       { id: 'sdm', label: 'SDM & Relawan', icon: 'users', subtitle: 'Data pengurus, pengajar, staf & relawan' },
       { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Filter tanggal, cetak & ekspor CSV' },
@@ -282,6 +282,7 @@
     let suppressNextRemote = false;
 
     let selectedProgramId = null;
+    let programCashFilter = 'Semua';
     let selectedMosqueId = null;
     let programSearch = '';
     let financeSearch = '';
@@ -628,6 +629,13 @@
       return { inc, out, net: inc - out };
     }
 
+    function getFoundationBalance() {
+      const txs = state.transactions || [];
+      const inc = txs.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const out = txs.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
+      return { inc, out, net: inc - out };
+    }
+
     function getMosqueBalance(mid) {
       const inc = (state.transactions || []).filter(t => t.mosqueId === mid && t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
       const out = (state.transactions || []).filter(t => t.mosqueId === mid && t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
@@ -777,6 +785,7 @@
       if (isCloudConnected && fbAuth) { try { await signOut(fbAuth); } catch (_) {} }
       currentUser = null;
       selectedProgramId = null;
+      programCashFilter = 'Semua';
       selectedMosqueId = null;
       pendingFirestore = [];
       pendingLoaded = false;
@@ -794,7 +803,7 @@
     window.navigate = function (pageId) {
       if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
       activePage = pageId;
-      if (pageId !== 'program') selectedProgramId = null;
+      if (pageId !== 'program') { selectedProgramId = null; programCashFilter = 'Semua'; }
       if (pageId !== 'masjid') selectedMosqueId = null;
       toggleSidebar(false);
       renderApp();
@@ -915,7 +924,7 @@
               <p class="text-[11px] text-emerald-100/80">Saldo Kas Bersih Ter-scope • ${progs.length} Program Aktif Diakses</p>
             </div>
             <div class="relative flex flex-wrap items-center gap-2">
-              <button onclick="openTxModal('')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-emerald-950 rounded-xl text-xs font-bold shadow-sm transition">+ Transaksi</button>
+              <button onclick="openTxModal('','','Pemasukan')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-emerald-950 rounded-xl text-xs font-bold shadow-sm transition">+ Transaksi</button>
               <button onclick="navigate('program')" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-semibold transition">Kelola Program</button>
             </div>
           </div>
@@ -943,7 +952,7 @@
                   const bal = getProgramBalance(p.id);
                   const pct = p.targetFund > 0 ? Math.min(100, Math.round((bal.inc / p.targetFund) * 100)) : 0;
                   return `
-                    <button onclick="selectedProgramId='${escapeHtml(p.id)}'; navigate('program')" class="w-full text-left group p-2 rounded-lg hover:bg-slate-50 transition">
+                    <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; navigate('program')" class="w-full text-left group p-2 rounded-lg hover:bg-slate-50 transition">
                       <div class="flex justify-between items-baseline gap-2">
                         <span class="text-xs font-bold text-slate-800 group-hover:text-emerald-700 truncate">${escapeHtml(p.name)}</span>
                         <span class="text-xs font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</span>
@@ -968,7 +977,7 @@
               </div>
               <div class="space-y-2.5">
                 ${recent.map(t => {
-                  const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
+                  const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Kas Umum Yayasan');
                   const masuk = t.type === 'Pemasukan';
                   return `
                     <div class="flex items-center gap-2.5">
@@ -1049,15 +1058,23 @@
           const canS = canEditProgramSantri(p.id);
           const canK = canEditProgramKas(p.id);
           const bal = getProgramBalance(p.id);
-          const txs = state.transactions.filter(t => t.programId === p.id);
+          const foundationBal = getFoundationBalance();
+          const allProgTxs = (state.transactions || [])
+            .filter(t => t.programId === p.id)
+            .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          const txs = programCashFilter === 'Semua'
+            ? allProgTxs
+            : allProgTxs.filter(t => t.type === programCashFilter);
           const showBack = !portalOnly || accessible.length > 1;
           return `
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 ${showBack
-                  ? `<button onclick="selectedProgramId=null; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Program</button>`
+                  ? `<button onclick="selectedProgramId=null; programCashFilter='Semua'; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Program</button>`
                   : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Portal Program Terisolasi</span>`}
-                ${portalOnly && accessible.length > 1 ? `<span class="text-[11px] text-slate-500">Akses ${accessible.length} program</span>` : ''}
+                <button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 underline">
+                  Kas Umum Yayasan: ${formatRupiah(foundationBal.net)} →
+                </button>
               </div>
               <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-3">
                 <div>
@@ -1069,10 +1086,64 @@
                   <p class="text-xs text-slate-500 mt-0.5">PIC: <strong>${escapeHtml(p.pic)}</strong> • Target: <strong>${formatRupiah(p.targetFund)}</strong></p>
                 </div>
                 <div class="text-right">
-                  <p class="text-[10px] text-slate-400">Saldo Kas Program (Tertaut Yayasan)</p>
-                  <p class="text-base font-extrabold text-emerald-700">${formatRupiah(bal.net)}</p>
+                  <p class="text-[10px] text-slate-400">Saldo Kas Program (Tertaut Kas Umum Yayasan)</p>
+                  <p class="text-base font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</p>
                 </div>
               </div>
+
+              <!-- ARUS KAS PROGRAM (TERTAUT KAS UMUM YAYASAN) -->
+              <div class="bg-white rounded-xl border overflow-hidden shadow-sm">
+                <div class="px-4 py-3 border-b bg-slate-50/70 flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <h4 class="text-xs font-bold text-slate-900">Arus Kas Program — ${escapeHtml(p.name)}</h4>
+                    <p class="text-[10px] text-slate-500">Setiap pemasukan &amp; pengeluaran program otomatis tercatat di Kas Umum Yayasan.</p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="flex rounded-lg bg-white border p-0.5 text-[10px] font-semibold">
+                      ${['Semua', 'Pemasukan', 'Pengeluaran'].map(f => `
+                        <button onclick="programCashFilter='${f}'; renderApp()" class="px-2 py-1 rounded-md ${programCashFilter === f ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}">${f}</button>
+                      `).join('')}
+                    </div>
+                    ${canK
+                      ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-semibold">+ Pemasukan</button>
+                         <button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-emerald-950 rounded-lg text-[11px] font-bold">+ Pengeluaran</button>`
+                      : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 divide-x border-b bg-white text-xs">
+                  <div class="px-4 py-2.5">
+                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Pemasukan</span>
+                    <p class="font-extrabold text-emerald-700 mt-0.5">${formatRupiah(bal.inc)}</p>
+                  </div>
+                  <div class="px-4 py-2.5">
+                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Pengeluaran</span>
+                    <p class="font-extrabold text-red-600 mt-0.5">${formatRupiah(bal.out)}</p>
+                  </div>
+                  <div class="px-4 py-2.5">
+                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Saldo Program</span>
+                    <p class="font-extrabold ${bal.net >= 0 ? 'text-slate-900' : 'text-red-600'} mt-0.5">${formatRupiah(bal.net)}</p>
+                  </div>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
+                      <tr><th class="px-4 py-2">Tanggal</th><th class="px-4 py-2">Jenis</th><th class="px-4 py-2">Keterangan &amp; Kategori</th><th class="px-4 py-2 text-right">Nominal</th><th class="px-4 py-2 text-right">Nota</th></tr>
+                    </thead>
+                    <tbody class="divide-y">
+                      ${txs.map(t => `
+                        <tr>
+                          <td class="px-4 py-2 text-slate-500 whitespace-nowrap">${escapeHtml(t.date)}</td>
+                          <td class="px-4 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.type==='Pemasukan'?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${escapeHtml(t.type)}</span></td>
+                          <td class="px-4 py-2">${escapeHtml(t.description)} <span class="text-[10px] text-slate-400">[${escapeHtml(t.category || 'Umum')}]</span></td>
+                          <td class="px-4 py-2 text-right font-bold whitespace-nowrap ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
+                          <td class="px-4 py-2 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Nota</button></td>
+                        </tr>
+                      `).join('') || '<tr><td colspan="5" class="px-4 py-3 text-slate-400 text-center">Belum ada arus kas pada filter ini.</td></tr>'}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
               <div class="bg-white rounded-xl border overflow-hidden">
                 <div class="px-4 py-3 border-b flex justify-between items-center">
                   <h4 class="text-xs font-bold">Data Santri &amp; Capaian Belajar (${(p.students||[]).length})</h4>
@@ -1096,32 +1167,22 @@
                   </table>
                 </div>
               </div>
-              <div class="bg-white rounded-xl border overflow-hidden">
-                <div class="px-4 py-3 border-b flex justify-between items-center">
-                  <h4 class="text-xs font-bold">Keuangan / Kas Program (Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)})</h4>
-                  ${canK ? `<button onclick="openTxModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Kas Program</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}
-                </div>
-                <table class="w-full text-xs text-left">
-                  <tbody class="divide-y">
-                    ${txs.map(t => `
-                      <tr>
-                        <td class="px-4 py-2 text-slate-500">${escapeHtml(t.date)}</td>
-                        <td class="px-4 py-2">${escapeHtml(t.description)} <span class="text-[10px] text-slate-400">[${escapeHtml(t.category || 'Umum')}]</span></td>
-                        <td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
-                        <td class="px-4 py-2 text-right"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Nota</button></td>
-                      </tr>
-                    `).join('') || '<tr><td class="px-4 py-3 text-slate-400">Belum ada transaksi program.</td></tr>'}
-                  </tbody>
-                </table>
-              </div>
             </div>
           `;
         }
       }
 
       const list = accessible.filter(p => p.name.toLowerCase().includes(programSearch.toLowerCase()));
+      const foundationBal = getFoundationBalance();
       return `
         <div class="space-y-3">
+          <div class="bg-emerald-950 text-white rounded-xl px-4 py-3 flex flex-wrap justify-between items-center gap-2 text-xs">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Tertaut ke Kas Umum Yayasan</span>
+              <p class="font-bold mt-0.5">Saldo Yayasan: ${formatRupiah(foundationBal.net)} <span class="text-emerald-300 font-normal">(Masuk ${formatShort(foundationBal.inc)} • Keluar ${formatShort(foundationBal.out)})</span></p>
+            </div>
+            <button onclick="navigate('keuangan')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-[11px] font-semibold">Buka Kas Umum</button>
+          </div>
           <div class="flex justify-between gap-2">
             <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" />
             ${isAdmin() ? `<button onclick="openProgramModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">+ Program</button>` : ''}
@@ -1136,6 +1197,11 @@
                     <div><h3 class="text-sm font-bold">${escapeHtml(p.name)}</h3><p class="text-[11px] text-slate-500">PIC: ${escapeHtml(p.pic)} • ${(p.students||[]).length} santri</p></div>
                     <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 font-semibold">${escapeHtml(p.status)}</span>
                   </div>
+                  <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-2 text-[10px]">
+                    <div><span class="text-slate-400 block">Masuk</span><strong class="text-emerald-700">${formatShort(bal.inc)}</strong></div>
+                    <div><span class="text-slate-400 block">Keluar</span><strong class="text-red-600">${formatShort(bal.out)}</strong></div>
+                    <div><span class="text-slate-400 block">Saldo</span><strong class="${bal.net>=0?'text-slate-900':'text-red-600'}">${formatShort(bal.net)}</strong></div>
+                  </div>
                   <div class="flex flex-wrap gap-1 text-[10px]">
                     ${perm.editProfil ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">Profil/PIC</span>' : ''}
                     ${perm.editSantri ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Santri</span>' : ''}
@@ -1143,10 +1209,12 @@
                     ${!perm.editProfil && !perm.editSantri && !perm.editKas ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Lihat Saja</span>' : ''}
                   </div>
                   <div class="flex justify-between items-center pt-2 border-t text-xs">
-                    <span class="font-bold text-emerald-700">${formatShort(bal.net)}</span>
+                    <div class="flex gap-1.5">
+                      ${perm.editKas ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">+ Masuk</button><button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">+ Keluar</button>` : ''}
+                    </div>
                     <div class="space-x-2">
                       ${perm.editProfil ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>` : ''}
-                      <button onclick="selectedProgramId='${escapeHtml(p.id)}'; renderApp()" class="text-emerald-700 font-semibold hover:underline">Detail →</button>
+                      <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; renderApp()" class="text-emerald-700 font-semibold hover:underline">Detail →</button>
                     </div>
                   </div>
                 </div>
@@ -1270,7 +1338,7 @@
             </div>
             <div class="flex gap-1.5">
               <button onclick="openCategoryModal()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold">+ Kategori</button>
-              ${(isAdmin() || kasProgs.length > 0) ? `<button onclick="openTxModal('${escapeHtml(kasProgs[0]?.id||'')}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Transaksi</button>` : ''}
+              ${(isAdmin() || kasProgs.length > 0) ? `<button onclick="openTxModal('${escapeHtml(kasProgs[0]?.id||'')}','','Pemasukan')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Transaksi</button>` : ''}
             </div>
           </div>
 
@@ -1352,27 +1420,33 @@
       closeModal(); renderApp(); showToast('Kategori ditambahkan!', 'success');
     };
 
-    window.openTxModal = function (presetPid = '', presetMid = '') {
+    window.openTxModal = function (presetPid = '', presetMid = '', presetType = 'Pemasukan') {
       const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
       const portalOnly = isPortalOnlyUser();
       if (!isAdmin() && kasProgs.length === 0 && !presetMid) return showToast('Tidak ada izin kas program.', 'warning');
       ensureCategories();
       const incCats = state.categories.Pemasukan;
       const outCats = state.categories.Pengeluaran;
-      openModal('Catat Transaksi', `
+      const initialType = presetType === 'Pengeluaran' ? 'Pengeluaran' : 'Pemasukan';
+      const initialCats = initialType === 'Pemasukan' ? incCats : outCats;
+      const progObj = presetPid ? state.programs.find(p => p.id === presetPid) : null;
+      openModal(progObj ? `Catat Kas Program — ${progObj.name}` : 'Catat Transaksi', `
         <form onsubmit="saveTx(event,'${escapeHtml(presetMid||'')}')" class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <input id="t-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="px-3 py-2 border rounded-xl" />
-            <select id="t-type" onchange="syncTxCategoryOptions()" class="px-3 py-2 border rounded-xl"><option>Pemasukan</option><option>Pengeluaran</option></select>
+            <select id="t-type" onchange="syncTxCategoryOptions()" class="px-3 py-2 border rounded-xl">
+              <option ${initialType==='Pemasukan'?'selected':''}>Pemasukan</option>
+              <option ${initialType==='Pengeluaran'?'selected':''}>Pengeluaran</option>
+            </select>
           </div>
-          <select id="t-cat" class="w-full px-3 py-2 border rounded-xl">${incCats.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
+          <select id="t-cat" class="w-full px-3 py-2 border rounded-xl">${initialCats.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
           <input id="t-desc" required placeholder="Keterangan" class="w-full px-3 py-2 border rounded-xl" />
           <input id="t-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3 py-2 border rounded-xl" />
           ${presetMid
-            ? `<p class="text-[11px] text-emerald-700 font-semibold">Tertaut ke Kas Masjid Binaan</p>`
+            ? `<p class="text-[11px] text-emerald-700 font-semibold">Tertaut ke Kas Masjid Binaan &amp; Kas Umum Yayasan</p>`
             : `<select id="t-prog" ${portalOnly ? 'required' : ''} class="w-full px-3 py-2 border rounded-xl">
-                ${!portalOnly ? '<option value="">Umum / Yayasan</option>' : ''}
-                ${kasProgs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
+                ${!portalOnly ? '<option value="">Kas Umum Yayasan</option>' : ''}
+                ${kasProgs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)} (Tertaut Yayasan)</option>`).join('')}
               </select>`}
           <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
         </form>
@@ -1400,8 +1474,9 @@
         mosqueId: presetMid || ''
       };
       state.transactions.unshift(tx);
-      await persistState(`Catat ${tx.type} [${tx.category}]: ${tx.description}`);
-      closeModal(); renderApp(); showToast('Transaksi tersimpan!', 'success');
+      const progName = state.programs.find(p => p.id === pid)?.name;
+      await persistState(`Catat ${tx.type} [${tx.category}]${progName ? ` (${progName})` : ''}: ${tx.description}`);
+      closeModal(); renderApp(); showToast('Transaksi tersimpan & tertaut ke Kas Yayasan!', 'success');
     };
 
     window.printReceipt = function (txId) {
@@ -1438,7 +1513,7 @@
                 <div class="divide-y">${(m.activities||[]).map(a => `<div class="py-2"><strong>${escapeHtml(a.title)}</strong> <span class="text-slate-400">(${escapeHtml(a.date)})</span><p class="text-slate-500">${escapeHtml(a.notes || '-')}</p></div>`).join('') || '<p class="text-slate-400">Belum ada kegiatan.</p>'}</div>
               </div>
               <div class="bg-white rounded-xl border overflow-hidden">
-                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="font-bold">Keuangan Masjid</h4><button onclick="openTxModal('','${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Kas Masjid</button></div>
+                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="font-bold">Keuangan Masjid</h4><button onclick="openTxModal('','${escapeHtml(m.id)}','Pemasukan')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Kas Masjid</button></div>
                 <table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${escapeHtml(t.date)}</td><td class="px-4 py-2">${escapeHtml(t.description)}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('') || '<tr><td class="px-4 py-3 text-slate-400">Belum ada transaksi masjid.</td></tr>'}</tbody></table>
               </div>
             </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Akses YLQI</title>
+  <title>Akses YLQI — Yayasan Literasi Quran Indonesia</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -32,6 +32,10 @@
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     .fade-in { animation: fadeIn 0.18s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .finance-hero {
+      background: radial-gradient(circle at 85% 15%, rgba(45, 212, 191, 0.28), transparent 45%),
+                  linear-gradient(135deg, #0b4f54 0%, #0f6b6e 48%, #073b40 100%);
+    }
     @media print {
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
@@ -171,8 +175,8 @@
             <i data-lucide="book-open" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <h1 id="sidebar-brand-title" class="font-bold text-xs tracking-tight leading-none truncate">Akses YLQI</h1>
-            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/80 mt-0.5 truncate">Yayasan Literasi Quran Indonesia</p>
+            <h1 id="sidebar-brand-title" class="font-bold text-xs tracking-tight leading-none truncate">YLQI Cloud</h1>
+            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/80 mt-0.5 truncate">Literasi Quran</p>
           </div>
         </div>
         <button onclick="toggleSidebar(false)" class="lg:hidden text-emerald-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -256,7 +260,7 @@
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional & sinkronisasi YLQI' },
       { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Profil/PIC, data santri & arus kas tertaut yayasan' },
-      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Kas umum yayasan, kalkulasi program & nota thermal' },
+      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Ringkasan keuangan, arus kas unit & nota thermal' },
       { id: 'masjid', label: 'Masjid Binaan', icon: 'landmark', subtitle: 'Masjid El Tasnim & Masjid Imamimubin' },
       { id: 'sdm', label: 'SDM & Relawan', icon: 'users', subtitle: 'Data pengurus, pengajar, staf & relawan' },
       { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Filter tanggal, cetak & ekspor CSV' },
@@ -289,8 +293,9 @@
     let financeTypeFilter = 'Semua';
     let financeCategoryFilter = 'Semua';
     let financeProgramFilter = 'Semua';
-    let financeDateFrom = '';
-    let financeDateTo = '';
+    let financeDateFrom = '2026-07-01';
+    let financeDateTo = '2026-12-30';
+    let financeShowAllUnits = false;
     let staffSearch = '';
     let reportTab = 'keuangan';
     let reportDateFrom = '';
@@ -303,6 +308,22 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function formatIndoDate(isoStr) {
+      if (!isoStr) return '-';
+      const d = new Date(`${isoStr}T00:00:00`);
+      if (Number.isNaN(d.getTime())) return isoStr;
+      return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function formatShortRange(fromStr, toStr) {
+      const f = fromStr ? new Date(`${fromStr}T00:00:00`) : null;
+      const t = toStr ? new Date(`${toStr}T00:00:00`) : null;
+      const opts = { day: 'numeric', month: 'short', year: 'numeric' };
+      const a = f && !Number.isNaN(f.getTime()) ? f.toLocaleDateString('id-ID', opts) : 'Awal';
+      const b = t && !Number.isNaN(t.getTime()) ? t.toLocaleDateString('id-ID', opts) : 'Sekarang';
+      return `${a} – ${b}`;
     }
 
     function normalizeStatus(status) {
@@ -341,7 +362,7 @@
           'Staf / Relawan': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, masjid:{view:true,edit:false}, sdm:{view:false,edit:false}, laporan:{view:false,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} }
         },
         categories: {
-          Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'Lain-lain'],
+          Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'SPP / Syahriah', 'Lain-lain'],
           Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan']
         },
         users: [
@@ -361,6 +382,9 @@
           { id: 't-1', date: '2026-12-28', type: 'Pemasukan', category: 'Wakaf', description: 'Wakaf Tunai Takhosus', amount: 25000000, programId: 'p-5', mosqueId: '' },
           { id: 't-2', date: '2026-12-25', type: 'Pemasukan', category: 'Donasi', description: 'Donasi KB Liquid', amount: 6500000, programId: 'p-1', mosqueId: '' },
           { id: 't-3', date: '2026-12-22', type: 'Pengeluaran', category: 'Operasional', description: 'Listrik & ATK Sekretariat', amount: 1800000, programId: '', mosqueId: '' }
+        ],
+        invoices: [
+          { id: 'inv-1', date: '2026-12-20', programId: 'p-1', studentName: 'Aisyah Putri', title: 'SPP KB Liquid Des 2026', amount: 350000, status: 'Belum Lunas' }
         ],
         mosques: [
           { id: 'm-1', name: 'Masjid El Tasnim', address: 'Ciampea, Bogor', imam: 'Ustadz Farhan', programs: ['Kajian Subuh Ahad'], activities: [{ id: 'act-1', date: '2026-12-27', title: 'Kajian Tafsir Rutin', notes: 'Dihadiri jamaah sekitar' }] },
@@ -415,6 +439,7 @@
       state.categories = state.categories || {};
       state.categories.Pemasukan = Array.from(new Set([...def.Pemasukan, ...(state.categories.Pemasukan || [])]));
       state.categories.Pengeluaran = Array.from(new Set([...def.Pengeluaran, ...(state.categories.Pengeluaran || [])]));
+      state.invoices = state.invoices || [];
     }
 
     function loadLocalState() {
@@ -874,9 +899,9 @@
         brandSub.textContent = 'Portal Program YLQI';
       } else if (portalOnly) {
         brandTitle.textContent = 'Portal Program';
-        brandSub.textContent = 'Akses YLQI';
+        brandSub.textContent = 'YLQI Cloud';
       } else {
-        brandTitle.textContent = 'Akses YLQI';
+        brandTitle.textContent = 'YLQI Cloud';
         brandSub.textContent = 'Literasi Quran';
       }
 
@@ -940,6 +965,7 @@
 
       lucide.createIcons();
       if (activePage === 'dashboard') initChart();
+      if (activePage === 'keuangan') initFinanceTrendChart();
     }
 
     function renderDashboard() {
@@ -1082,6 +1108,359 @@
         }
       });
     }
+
+    function getFilteredFinanceTransactions() {
+      return getScopedTransactions().filter(t => {
+        const mS = !financeSearch || (t.description || '').toLowerCase().includes(financeSearch.toLowerCase()) || (t.category || '').toLowerCase().includes(financeSearch.toLowerCase());
+        const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
+        const mC = financeCategoryFilter === 'Semua' || (t.category || 'Umum') === financeCategoryFilter;
+        const mP = financeProgramFilter === 'Semua' || t.programId === financeProgramFilter;
+        const mFrom = !financeDateFrom || (t.date || '') >= financeDateFrom;
+        const mTo = !financeDateTo || (t.date || '') <= financeDateTo;
+        return mS && mT && mC && mP && mFrom && mTo;
+      });
+    }
+
+    function initFinanceTrendChart() {
+      const ctx = document.getElementById('finance-trend-chart');
+      if (!ctx) return;
+      const txs = getFilteredFinanceTransactions();
+      const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+      const labels = ['Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+      const values = months.map(m => txs.filter(t => t.type === 'Pemasukan' && (t.date || '').startsWith(m)).reduce((s, t) => s + Number(t.amount), 0));
+
+      const g = ctx.getContext('2d').createLinearGradient(0, 0, 0, 120);
+      g.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+      g.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+
+      charts.financeTrend = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            borderColor: 'rgba(255, 255, 255, 0.9)',
+            borderWidth: 2,
+            fill: true,
+            backgroundColor: g,
+            tension: 0.35,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            pointHoverBackgroundColor: '#fbbf24'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (item) => formatRupiah(item.raw) } } },
+          scales: {
+            x: { display: false },
+            y: { display: false, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function renderKeuangan() {
+      const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
+      const allCats = Array.from(new Set([...(state.categories?.Pemasukan || []), ...(state.categories?.Pengeluaran || [])]));
+      const rows = getFilteredFinanceTransactions().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const totalInc = rows.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const totalOut = rows.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
+      const surplus = totalInc - totalOut;
+      const ratioPct = totalInc > 0 ? Math.max(4, Math.min(100, Math.round((surplus / totalInc) * 100))) : 0;
+
+      const accessibleProgs = getAccessiblePrograms();
+      const visibleProgs = financeShowAllUnits ? accessibleProgs : accessibleProgs.slice(0, 3);
+      const presetPid = financeProgramFilter !== 'Semua' ? financeProgramFilter : (kasProgs[0]?.id || '');
+
+      return `
+        <div class="space-y-4">
+          <!-- Header & Filter Section -->
+          <div class="bg-gradient-to-b from-teal-50/70 to-white rounded-2xl border border-teal-100/90 p-4 lg:p-5 space-y-4 shadow-sm">
+            <div class="space-y-1">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200/80 text-[11px] font-semibold">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-600"></i> Keuangan Yayasan
+              </span>
+              <h3 class="text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight">Ringkasan Keuangan</h3>
+              <p class="text-xs text-slate-500">Semua uang masuk, uang keluar, dan tagihan seluruh unit dalam satu layar.</p>
+            </div>
+
+            <div class="flex flex-wrap items-stretch gap-2.5">
+              <div class="flex items-center bg-white border border-slate-200 rounded-xl px-3 py-1.5 divide-x divide-slate-200 shadow-2xs">
+                <div class="pr-3">
+                  <label class="block text-[10px] font-semibold text-slate-400">Dari</label>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <input id="fin-from" type="date" value="${escapeHtml(financeDateFrom)}" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none" />
+                  </div>
+                  <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatIndoDate(financeDateFrom))}</p>
+                </div>
+                <div class="pl-3">
+                  <label class="block text-[10px] font-semibold text-slate-400">Sampai</label>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <input id="fin-to" type="date" value="${escapeHtml(financeDateTo)}" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none" />
+                  </div>
+                  <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatIndoDate(financeDateTo))}</p>
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 flex flex-col justify-center min-w-[165px]">
+                <label class="text-[10px] font-semibold text-slate-400 flex items-center gap-1">
+                  <i data-lucide="building" class="w-3 h-3 text-slate-400"></i> Unit / Program
+                </label>
+                <select id="fin-prog-select" onchange="financeProgramFilter=this.value; renderApp()" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none mt-0.5">
+                  <option value="Semua" ${financeProgramFilter==='Semua'?'selected':''}>Semua unit</option>
+                  ${accessibleProgs.map(p => `<option value="${escapeHtml(p.id)}" ${financeProgramFilter===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+              </div>
+
+              <button onclick="applyFinanceDateFilter()" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white hover:bg-teal-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition self-center">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-teal-700"></i> Perbarui
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Card + Mau melakukan apa? -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 finance-hero text-white rounded-3xl p-5 lg:p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
+              <div class="space-y-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-teal-100">
+                    <i data-lucide="wallet" class="w-4 h-4"></i>
+                  </div>
+                  <span class="text-xs font-semibold text-teal-100">Uang tersedia di Kas &amp; Bank</span>
+                </div>
+
+                <div>
+                  <p class="text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums">${formatRupiah(surplus)}</p>
+                  <p class="text-xs text-teal-100/80 mt-1">Periode ${escapeHtml(formatShortRange(financeDateFrom, financeDateTo))}</p>
+                </div>
+
+                <div class="pt-1">
+                  <p class="text-[11px] text-teal-100/85 mb-1.5">Uang masuk tiap bulan</p>
+                  <div class="h-24 w-full relative">
+                    <canvas id="finance-trend-chart"></canvas>
+                  </div>
+                  <div class="flex justify-between text-[10px] text-teal-100/75 mt-1">
+                    <span>Jul</span>
+                    <span>Des</span>
+                  </div>
+                  <div class="h-1.5 w-full bg-white/15 rounded-full mt-2 overflow-hidden flex items-center">
+                    <div class="h-full bg-emerald-300 rounded-full" style="width:${ratioPct}%"></div>
+                    <span class="w-2 h-2 rounded-full bg-amber-300 -ml-1"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-5">
+                <div class="rounded-2xl bg-black/15 border border-white/15 px-3.5 py-3">
+                  <p class="text-[11px] text-teal-100/80 flex items-center gap-1">
+                    <i data-lucide="arrow-down-left" class="w-3.5 h-3.5 text-emerald-300"></i> Uang masuk
+                  </p>
+                  <p class="text-sm font-extrabold mt-1 tabular-nums">${formatRupiah(totalInc)}</p>
+                </div>
+                <div class="rounded-2xl bg-black/15 border border-white/15 px-3.5 py-3">
+                  <p class="text-[11px] text-teal-100/80 flex items-center gap-1">
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-amber-300"></i> Uang keluar
+                  </p>
+                  <p class="text-sm font-extrabold mt-1 tabular-nums">${formatRupiah(totalOut)}</p>
+                </div>
+                <div class="rounded-2xl bg-black/15 border border-white/15 px-3.5 py-3">
+                  <p class="text-[11px] text-teal-100/80">Surplus</p>
+                  <p class="text-sm font-extrabold mt-1 tabular-nums ${surplus >= 0 ? 'text-emerald-300' : 'text-amber-300'}">${formatRupiah(surplus)}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-between shadow-sm">
+              <div class="space-y-3">
+                <h4 class="text-sm font-extrabold text-slate-900">Mau melakukan apa?</h4>
+
+                <button onclick="openTxModal('${escapeHtml(presetPid)}','','Pemasukan')" class="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 hover:bg-teal-50/40 transition group">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center shrink-0">
+                      <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-900 group-hover:text-teal-800">Terima Pembayaran</p>
+                      <p class="text-[11px] text-slate-500 truncate">Catat uang yang dibayar santri / donatur</p>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0"></i>
+                </button>
+
+                <button onclick="openTxModal('${escapeHtml(presetPid)}','','Pengeluaran')" class="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 hover:bg-teal-50/40 transition group">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+                      <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-900 group-hover:text-teal-800">Catat Pengeluaran</p>
+                      <p class="text-[11px] text-slate-500 truncate">Catat uang yang keluar</p>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0"></i>
+                </button>
+
+                <button onclick="openInvoiceModal('${escapeHtml(presetPid)}')" class="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 hover:bg-teal-50/40 transition group">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <i data-lucide="plus" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-extrabold text-slate-900 group-hover:text-teal-800">Buat Tagihan</p>
+                      <p class="text-[11px] text-slate-500 truncate">Tagihan SPP / syahriah atau lainnya</p>
+                    </div>
+                  </div>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Keuangan per Unit / Program -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 lg:p-5 space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Keuangan per Unit / Program</h4>
+                <p class="text-[11px] text-slate-500">Bandingkan semua unit. Klik salah satu untuk membuka laporannya.</p>
+              </div>
+              ${accessibleProgs.length > 3 ? `
+                <button onclick="financeShowAllUnits=!financeShowAllUnits; renderApp()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">
+                  ${financeShowAllUnits ? 'Ringkas' : 'Lihat Semua'} <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                </button>
+              ` : ''}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${visibleProgs.map(p => {
+                const bal = getProgramBalance(p.id);
+                return `
+                  <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; navigate('program')" class="text-left border border-slate-200/90 hover:border-teal-500 rounded-2xl p-3.5 bg-slate-50/60 hover:bg-teal-50/30 transition">
+                    <div class="flex justify-between items-start gap-2">
+                      <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</span>
+                      <span class="text-xs font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatShort(bal.net)}</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1">Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)}</p>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Filter Lanjutan & Tabel Transaksi -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm text-xs">
+            <div class="px-4 py-3 border-b flex flex-wrap gap-2 justify-between items-center bg-slate-50/70">
+              <div class="flex flex-wrap gap-1.5">
+                <input value="${escapeHtml(financeSearch)}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari keterangan / kategori..." class="px-2.5 py-1.5 text-[11px] border rounded-lg bg-white w-44" />
+                <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border rounded-lg bg-white">
+                  <option ${financeTypeFilter==='Semua'?'selected':''}>Semua</option>
+                  <option ${financeTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option>
+                  <option ${financeTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option>
+                </select>
+                <select onchange="financeCategoryFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border rounded-lg bg-white">
+                  <option value="Semua">Semua Kategori</option>
+                  ${allCats.map(c => `<option ${financeCategoryFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+              </div>
+              <button onclick="openCategoryModal()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold">+ Kategori</button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] text-left">
+                <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2">Tanggal</th>
+                    <th class="px-3 py-2">Keterangan</th>
+                    <th class="px-3 py-2">Kategori</th>
+                    <th class="px-3 py-2 text-right">Nominal</th>
+                    <th class="px-3 py-2 text-right">Thermal</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  ${rows.map(t => {
+                    const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
+                    return `
+                      <tr>
+                        <td class="px-3 py-2 text-slate-500 whitespace-nowrap">${escapeHtml(t.date)}</td>
+                        <td class="px-3 py-2 font-medium">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700">(${escapeHtml(pName)})</span></td>
+                        <td class="px-3 py-2 text-slate-600">${escapeHtml(t.category || 'Umum')}</td>
+                        <td class="px-3 py-2 text-right font-bold whitespace-nowrap ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
+                        <td class="px-3 py-2 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Cetak</button></td>
+                      </tr>
+                    `;
+                  }).join('') || '<tr><td colspan="5" class="px-4 py-4 text-slate-400 text-center">Tidak ada transaksi sesuai filter.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${(state.invoices || []).length ? `
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2 shadow-sm text-xs">
+              <h4 class="font-extrabold text-slate-900">Daftar Tagihan (${state.invoices.length})</h4>
+              <div class="divide-y">
+                ${state.invoices.map(inv => {
+                  const pName = state.programs.find(p => p.id === inv.programId)?.name || 'Umum';
+                  return `
+                    <div class="py-2 flex flex-wrap justify-between items-center gap-2">
+                      <div>
+                        <strong class="text-slate-900">${escapeHtml(inv.title)}</strong>
+                        <span class="text-[10px] text-slate-500">• ${escapeHtml(inv.studentName)} (${escapeHtml(pName)})</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-800">${formatRupiah(inv.amount)}</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${inv.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(inv.status)}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    window.applyFinanceDateFilter = function () {
+      financeDateFrom = document.getElementById('fin-from')?.value || '';
+      financeDateTo = document.getElementById('fin-to')?.value || '';
+      financeProgramFilter = document.getElementById('fin-prog-select')?.value || 'Semua';
+      renderApp();
+      showToast('Ringkasan keuangan diperbarui.', 'info');
+    };
+
+    window.openInvoiceModal = function (presetPid = '') {
+      const progs = getAccessiblePrograms();
+      openModal('Buat Tagihan SPP / Program', `
+        <form onsubmit="saveInvoice(event)" class="space-y-2.5 text-xs">
+          <select id="inv-prog" required class="w-full px-3 py-2 border rounded-xl">
+            ${progs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
+          </select>
+          <input id="inv-student" required placeholder="Nama Santri / Donatur" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="inv-title" required placeholder="Judul Tagihan (mis. SPP Jan 2027)" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="inv-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3 py-2 border rounded-xl" />
+          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Tagihan</button>
+        </form>
+      `);
+    };
+
+    window.saveInvoice = async function (e) {
+      e.preventDefault();
+      const inv = {
+        id: 'inv-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        programId: document.getElementById('inv-prog').value,
+        studentName: document.getElementById('inv-student').value.trim(),
+        title: document.getElementById('inv-title').value.trim(),
+        amount: Number(document.getElementById('inv-amount').value),
+        status: 'Belum Lunas'
+      };
+      state.invoices = state.invoices || [];
+      state.invoices.unshift(inv);
+      await persistState(`Buat tagihan ${inv.title} (${inv.studentName})`);
+      closeModal(); renderApp(); showToast('Tagihan tersimpan!', 'success');
+    };
 
     function renderProgram() {
       const portalOnly = isPortalOnlyUser();
@@ -1343,85 +1722,6 @@
       renderApp();
     };
 
-    function renderKeuangan() {
-      const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
-      const allCats = Array.from(new Set([...(state.categories?.Pemasukan || []), ...(state.categories?.Pengeluaran || [])]));
-      const rows = getScopedTransactions().filter(t => {
-        const mS = (t.description || '').toLowerCase().includes(financeSearch.toLowerCase());
-        const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
-        const mC = financeCategoryFilter === 'Semua' || (t.category || 'Umum') === financeCategoryFilter;
-        const mP = financeProgramFilter === 'Semua' || t.programId === financeProgramFilter;
-        const mFrom = !financeDateFrom || (t.date || '') >= financeDateFrom;
-        const mTo = !financeDateTo || (t.date || '') <= financeDateTo;
-        return mS && mT && mC && mP && mFrom && mTo;
-      });
-
-      const totalInc = rows.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
-      const totalOut = rows.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
-
-      return `
-        <div class="space-y-3 text-xs">
-          <div class="flex flex-wrap gap-1.5 justify-between items-center bg-white p-2 rounded-xl border">
-            <div class="flex flex-wrap gap-1.5">
-              <input value="${escapeHtml(financeSearch)}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari..." class="px-2 py-1 text-[11px] border rounded-lg w-32" />
-              <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2 py-1 text-[11px] border rounded-lg"><option ${financeTypeFilter==='Semua'?'selected':''}>Semua</option><option ${financeTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option><option ${financeTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option></select>
-              <select onchange="financeCategoryFilter=this.value; renderApp()" class="px-2 py-1 text-[11px] border rounded-lg"><option value="Semua">Semua Kategori</option>${allCats.map(c => `<option ${financeCategoryFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select>
-              <select onchange="financeProgramFilter=this.value; renderApp()" class="px-2 py-1 text-[11px] border rounded-lg"><option value="Semua">Semua Program</option>${getAccessiblePrograms().map(p => `<option value="${escapeHtml(p.id)}" ${financeProgramFilter===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}</select>
-              <input type="date" value="${escapeHtml(financeDateFrom)}" onchange="financeDateFrom=this.value; renderApp()" class="px-2 py-1 text-[11px] border rounded-lg" />
-              <input type="date" value="${escapeHtml(financeDateTo)}" onchange="financeDateTo=this.value; renderApp()" class="px-2 py-1 text-[11px] border rounded-lg" />
-            </div>
-            <div class="flex gap-1.5">
-              <button onclick="openCategoryModal()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold">+ Kategori</button>
-              ${(isAdmin() || kasProgs.length > 0) ? `<button onclick="openTxModal('${escapeHtml(kasProgs[0]?.id||'')}','','Pemasukan')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Transaksi</button>` : ''}
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div class="bg-white border rounded-xl px-3 py-2"><span class="text-[10px] text-slate-400">Masuk</span><p class="font-bold text-emerald-700">${formatRupiah(totalInc)}</p></div>
-            <div class="bg-white border rounded-xl px-3 py-2"><span class="text-[10px] text-slate-400">Keluar</span><p class="font-bold text-red-600">${formatRupiah(totalOut)}</p></div>
-            <div class="bg-white border rounded-xl px-3 py-2"><span class="text-[10px] text-slate-400">Selisih</span><p class="font-bold text-slate-900">${formatRupiah(totalInc - totalOut)}</p></div>
-          </div>
-
-          <div class="bg-white rounded-xl border overflow-x-auto">
-            <table class="w-full text-[11px] text-left">
-              <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
-                <tr><th class="px-2.5 py-1.5">Tanggal</th><th class="px-2.5 py-1.5">Keterangan</th><th class="px-2.5 py-1.5">Kategori</th><th class="px-2.5 py-1.5 text-right">Nominal</th><th class="px-2.5 py-1.5 text-right">Thermal</th></tr>
-              </thead>
-              <tbody class="divide-y">
-                ${rows.map(t => {
-                  const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
-                  return `
-                    <tr>
-                      <td class="px-2.5 py-1.5 text-slate-500 whitespace-nowrap">${escapeHtml(t.date)}</td>
-                      <td class="px-2.5 py-1.5 font-medium">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700">(${escapeHtml(pName)})</span></td>
-                      <td class="px-2.5 py-1.5 text-slate-600">${escapeHtml(t.category || 'Umum')}</td>
-                      <td class="px-2.5 py-1.5 text-right font-bold whitespace-nowrap ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
-                      <td class="px-2.5 py-1.5 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Cetak</button></td>
-                    </tr>
-                  `;
-                }).join('') || '<tr><td colspan="5" class="px-3 py-3 text-slate-400 text-center">Tidak ada transaksi sesuai filter.</td></tr>'}
-              </tbody>
-            </table>
-          </div>
-
-          <div class="bg-white rounded-xl border p-3 space-y-2">
-            <h4 class="text-[11px] font-bold text-slate-800">Kalkulasi &amp; Rekap Kas per Program (Tertaut Yayasan)</h4>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              ${getAccessiblePrograms().map(p => {
-                const bal = getProgramBalance(p.id);
-                return `
-                  <div class="border rounded-lg p-2.5 bg-slate-50/70">
-                    <div class="flex justify-between font-bold"><span>${escapeHtml(p.name)}</span><span class="text-emerald-700">${formatShort(bal.net)}</span></div>
-                    <p class="text-[10px] text-slate-500 mt-0.5">Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)}</p>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
     window.openCategoryModal = function () {
       ensureCategories();
       openModal('Kelola Kategori Kas', `
@@ -1464,7 +1764,7 @@
       const initialType = presetType === 'Pengeluaran' ? 'Pengeluaran' : 'Pemasukan';
       const initialCats = initialType === 'Pemasukan' ? incCats : outCats;
       const progObj = presetPid ? state.programs.find(p => p.id === presetPid) : null;
-      openModal(progObj ? `Catat Kas Program — ${progObj.name}` : 'Catat Transaksi', `
+      openModal(progObj ? `Catat Kas Program — ${progObj.name}` : (initialType === 'Pemasukan' ? 'Terima Pembayaran / Pemasukan' : 'Catat Pengeluaran'), `
         <form onsubmit="saveTx(event,'${escapeHtml(presetMid||'')}')" class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <input id="t-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="px-3 py-2 border rounded-xl" />

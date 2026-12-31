@@ -70,7 +70,7 @@
           Kelola Program, Santri, Keuangan &amp; Masjid Binaan.
         </h2>
         <p class="text-emerald-100/80 text-xs lg:text-sm leading-relaxed">
-          Akses akun hanya dapat dibuat oleh Admin / Mudir melalui menu Pengaturan Hak Akun demi menjaga keamanan data yayasan.
+          Hak akses modul serta izin profil/PIC, santri, dan kas per program diatur langsung oleh Admin / Mudir.
         </p>
       </div>
 
@@ -172,7 +172,6 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <!-- Notifikasi Admin / Mudir -->
           <button onclick="openNotificationsModal()" id="notif-btn" class="relative p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hidden" title="Notifikasi Aktivitas">
             <i data-lucide="bell" class="w-4 h-4"></i>
             <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
@@ -211,29 +210,23 @@
     const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
     const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
     const MODULE_LABELS = {
-      dashboard: 'Dashboard',
-      program: 'Program',
-      keuangan: 'Keuangan',
-      masjid: 'Masjid Binaan',
-      sdm: 'SDM',
-      laporan: 'Laporan',
-      profil: 'Profil Yayasan',
-      pengaturan: 'Hak Akun'
+      dashboard: 'Dashboard', program: 'Program', keuangan: 'Keuangan', masjid: 'Masjid Binaan',
+      sdm: 'SDM', laporan: 'Laporan', profil: 'Profil Yayasan', pengaturan: 'Hak Akun'
     };
 
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional Yayasan Literasi Quran Indonesia' },
-      { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Program pendidikan, data santri & keuangan program' },
+      { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Program pendidikan, profil/PIC, santri & keuangan program' },
       { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Arus kas yayasan, kalkulasi program & cetak nota thermal' },
       { id: 'masjid', label: 'Masjid Binaan', icon: 'landmark', subtitle: 'Kelola Masjid El Tasnim & Masjid Imamimubin' },
       { id: 'sdm', label: 'SDM & Relawan', icon: 'users', subtitle: 'Data pengurus, pengajar, staf & relawan' },
       { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Filter tanggal, cetak & download laporan CSV' },
       { id: 'profil', label: 'Profil Yayasan', icon: 'building-2', subtitle: 'Identitas resmi & kebijakan keuangan yayasan' },
-      { id: 'pengaturan', label: 'Pengaturan Hak Akun', icon: 'shield-check', subtitle: 'Tambah/edit pengguna & matriks hak akses' }
+      { id: 'pengaturan', label: 'Pengaturan Hak Akun', icon: 'shield-check', subtitle: 'Tambah/edit pengguna, akses program & matriks izin' }
     ];
 
-    const STORAGE_KEY = 'ylqi_management_v2';
-    const AUTH_KEY = 'ylqi_current_user_v2';
+    const STORAGE_KEY = 'ylqi_management_v5';
+    const AUTH_KEY = 'ylqi_current_user_v5';
 
     let state = {};
     let currentUser = null;
@@ -306,10 +299,31 @@
           Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan']
         },
         users: [
-          { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'Aktif' },
-          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'Aktif' },
-          { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'Aktif' },
-          { id: 'u-4', name: 'Nurul Hidayah', email: 'hrd@ylqi.or.id', password: 'password123', role: 'HRD / SDM', status: 'Aktif' }
+          { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'Aktif', programAccess: 'all' },
+          {
+            id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'Aktif',
+            programAccess: {
+              'p-1': { view: true, editProfil: false, editSantri: false, editKas: true },
+              'p-2': { view: true, editProfil: false, editSantri: false, editKas: true },
+              'p-3': { view: true, editProfil: false, editSantri: false, editKas: true },
+              'p-4': { view: true, editProfil: false, editSantri: false, editKas: true },
+              'p-5': { view: true, editProfil: false, editSantri: false, editKas: true }
+            }
+          },
+          {
+            id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'Aktif',
+            programAccess: {
+              'p-1': { view: true, editProfil: true, editSantri: true, editKas: false },
+              'p-2': { view: true, editProfil: false, editSantri: false, editKas: false }
+            }
+          },
+          {
+            id: 'u-4', name: 'Nurul Hidayah', email: 'hrd@ylqi.or.id', password: 'password123', role: 'HRD / SDM', status: 'Aktif',
+            programAccess: {
+              'p-1': { view: true, editProfil: false, editSantri: true, editKas: false },
+              'p-3': { view: true, editProfil: false, editSantri: false, editKas: false }
+            }
+          }
         ],
         programs: [
           {
@@ -363,16 +377,12 @@
           {
             id: 'm-1', name: 'Masjid El Tasnim', address: 'Ciampea, Bogor', imam: 'Ustadz Farhan',
             programs: ['Kajian Subuh Ahad', 'Taman Pendidikan Al-Quran'],
-            activities: [
-              { id: 'ma-1', date: '2026-12-27', title: 'Kajian Tafsir Juz Amma', pic: 'Ustadz Farhan', notes: 'Dihadiri 85 jamaah' }
-            ]
+            activities: [{ id: 'ma-1', date: '2026-12-27', title: 'Kajian Tafsir Juz Amma', pic: 'Ustadz Farhan', notes: 'Dihadiri 85 jamaah' }]
           },
           {
             id: 'm-2', name: 'Masjid Imamimubin', address: 'Bojong Rangkas, Ciampea', imam: 'Ustadz Lukman',
             programs: ['Tahsin Dewasa Malam', 'Santunan Yatim Bulanan'],
-            activities: [
-              { id: 'ma-2', date: '2026-12-20', title: 'Santunan & Doa Bersama', pic: 'Ustadz Lukman', notes: '40 anak yatim menerima paket' }
-            ]
+            activities: [{ id: 'ma-2', date: '2026-12-20', title: 'Santunan & Doa Bersama', pic: 'Ustadz Lukman', notes: '40 anak yatim menerima paket' }]
           }
         ],
         staff: [
@@ -388,22 +398,46 @@
     }
 
     // =========================================================
-    // 3. SYNC & STORAGE
+    // 3. SYNC & MIGRASI
     // =========================================================
-    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('ylqi_sync_v2') : null;
+    const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('ylqi_sync_v5') : null;
     if (syncChannel) {
       syncChannel.onmessage = (e) => {
-        if (e.data?.type === 'STATE_UPDATED') {
-          loadState();
-          if (currentUser) renderApp();
-        }
+        if (e.data?.type === 'STATE_UPDATED') { loadState(); if (currentUser) renderApp(); }
       };
+    }
+
+    function normalizeProgramAccess(user) {
+      if (!user || user.role === 'Admin / Mudir' || user.programAccess === 'all') return 'all';
+      if (Array.isArray(user.programAccess)) {
+        const map = {};
+        user.programAccess.forEach(pid => {
+          map[pid] = { view: true, editProfil: true, editSantri: true, editKas: true };
+        });
+        return map;
+      }
+      if (user.programAccess && typeof user.programAccess === 'object') {
+        const map = {};
+        Object.entries(user.programAccess).forEach(([pid, perm]) => {
+          const editProfil = Boolean(perm?.editProfil);
+          const editSantri = Boolean(perm?.editSantri);
+          const editKas = Boolean(perm?.editKas);
+          const view = Boolean(perm?.view || editProfil || editSantri || editKas);
+          map[pid] = { view, editProfil, editSantri, editKas };
+        });
+        return map;
+      }
+      return {};
+    }
+
+    function migrateState() {
+      state.users = (state.users || []).map(u => ({ ...u, programAccess: normalizeProgramAccess(u) }));
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) { state = JSON.parse(raw); return; }
+        if (raw) { state = JSON.parse(raw); migrateState(); return; }
       } catch (e) {}
       state = getDefaultData();
       saveState(false);
@@ -420,16 +454,13 @@
       state.notifications.unshift({
         id: 'n-' + Date.now(),
         time: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
-        user: currentUser.name,
-        role: currentUser.role,
-        message,
-        read: false
+        user: currentUser.name, role: currentUser.role, message, read: false
       });
       if (state.notifications.length > 50) state.notifications.pop();
     }
 
     // =========================================================
-    // 4. UTILITAS
+    // 4. UTILITAS & HAK AKSES GRANULAR PER PROGRAM
     // =========================================================
     const formatRupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
     const formatShort = (n) => {
@@ -444,13 +475,46 @@
     const canEdit = (m) => currentUser && state.rolePermissions[currentUser.role]?.[m]?.edit;
     const isAdmin = () => currentUser && currentUser.role === 'Admin / Mudir';
 
+    function getProgramPermission(programId, user = currentUser) {
+      if (!user || !programId) return { view: false, editProfil: false, editSantri: false, editKas: false };
+      if (user.role === 'Admin / Mudir' || user.programAccess === 'all') {
+        return { view: true, editProfil: true, editSantri: true, editKas: true };
+      }
+      const map = normalizeProgramAccess(user);
+      return map[programId] || { view: false, editProfil: false, editSantri: false, editKas: false };
+    }
+
+    const canViewProgram = (programId, user = currentUser) => getProgramPermission(programId, user).view;
+    const canEditProgramProfil = (programId, user = currentUser) => getProgramPermission(programId, user).editProfil;
+    const canEditProgramSantri = (programId, user = currentUser) => getProgramPermission(programId, user).editSantri;
+    const canEditProgramKas = (programId, user = currentUser) => getProgramPermission(programId, user).editKas;
+
+    function getAccessiblePrograms(user = currentUser) {
+      if (!user) return [];
+      return (state.programs || []).filter(p => canViewProgram(p.id, user));
+    }
+
+    function getProgramAccessSummary(user) {
+      if (user.role === 'Admin / Mudir' || user.programAccess === 'all') return ['Semua Program (Penuh)'];
+      const map = normalizeProgramAccess(user);
+      const tags = [];
+      (state.programs || []).forEach(p => {
+        const perm = map[p.id];
+        if (!perm?.view) return;
+        const rights = [];
+        if (perm.editProfil) rights.push('Profil/PIC');
+        if (perm.editSantri) rights.push('Santri');
+        if (perm.editKas) rights.push('Kas');
+        tags.push(`${p.name}: ${rights.length ? rights.join(' + ') : 'Lihat saja'}`);
+      });
+      return tags.length ? tags : ['Tidak ada akses program'];
+    }
+
     function showToast(msg, type = 'info') {
       const c = document.getElementById('toast-container');
       const colors = {
-        success: 'bg-emerald-800 text-white border-emerald-700',
-        error: 'bg-red-700 text-white border-red-600',
-        warning: 'bg-amber-600 text-white border-amber-500',
-        info: 'bg-slate-800 text-white border-slate-700'
+        success: 'bg-emerald-800 text-white border-emerald-700', error: 'bg-red-700 text-white border-red-600',
+        warning: 'bg-amber-600 text-white border-amber-500', info: 'bg-slate-800 text-white border-slate-700'
       };
       const el = document.createElement('div');
       el.className = `px-3 py-2 rounded-xl shadow-lg border text-xs font-medium fade-in ${colors[type] || colors.info}`;
@@ -537,9 +601,7 @@
       openModal('Notifikasi Aktivitas Pengguna', `
         <div class="space-y-3">
           ${list.length === 0 ? `<p class="text-xs text-slate-400 text-center py-6">Belum ada aktivitas baru.</p>` : `
-            <div class="flex justify-end">
-              <button onclick="markAllNotifRead()" class="text-[11px] font-semibold text-emerald-700 hover:underline">Tandai Semua Dibaca</button>
-            </div>
+            <div class="flex justify-end"><button onclick="markAllNotifRead()" class="text-[11px] font-semibold text-emerald-700 hover:underline">Tandai Semua Dibaca</button></div>
             <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto scrollbar-thin">
               ${list.map(n => `
                 <div class="py-2.5 flex items-start gap-2.5 ${n.read ? 'opacity-70' : 'bg-emerald-50/50 -mx-2 px-2 rounded-lg'}">
@@ -559,9 +621,7 @@
 
     function markAllNotifRead() {
       (state.notifications || []).forEach(n => n.read = true);
-      saveState();
-      closeModal();
-      renderApp();
+      saveState(); closeModal(); renderApp();
     }
 
     // =========================================================
@@ -585,7 +645,6 @@
       document.getElementById('sidebar-user-name').textContent = currentUser.name;
       document.getElementById('sidebar-user-role').textContent = currentUser.role;
 
-      // Notification badge for Admin / Mudir
       const notifBtn = document.getElementById('notif-btn');
       const notifBadge = document.getElementById('notif-badge');
       if (isAdmin()) {
@@ -597,7 +656,6 @@
         notifBtn.classList.add('hidden');
       }
 
-      // Sidebar Nav
       document.getElementById('sidebar-nav').innerHTML = NAV_ITEMS.filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${
           activePage === i.id ? 'bg-emerald-700 text-white shadow-sm' : 'text-emerald-100/80 hover:bg-emerald-900/70 hover:text-white'
@@ -607,20 +665,16 @@
         </button>
       `).join('');
 
-      // Mobile Bottom Nav (4 menu utama)
       const mobileItems = [
         { id: 'dashboard', label: 'Beranda', icon: 'home' },
         { id: 'program', label: 'Program', icon: 'book-open-check' },
-        { id: 'keuangan', label: 'Keuangan', icon: 'wallet' },
+        { id: 'keuangan', label: 'Kas', icon: 'wallet' },
         { id: 'masjid', label: 'Masjid', icon: 'landmark' },
         { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2' }
       ].filter(i => canView(i.id)).slice(0, 5);
       document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.map(i => `
-        <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold ${
-          activePage === i.id ? 'text-emerald-700' : 'text-slate-400'
-        }">
-          <i data-lucide="${i.icon}" class="w-4 h-4"></i>
-          <span>${i.label}</span>
+        <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold ${activePage === i.id ? 'text-emerald-700' : 'text-slate-400'}">
+          <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${i.label}</span>
         </button>
       `).join('');
 
@@ -647,18 +701,18 @@
     }
 
     // =========================================================
-    // 8. DASHBOARD (Ringkas & Menarik di Mobile)
+    // 8. DASHBOARD
     // =========================================================
     function renderDashboard() {
+      const accessiblePrograms = getAccessiblePrograms();
       const totalIn = state.transactions.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
       const totalOut = state.transactions.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
       const saldo = totalIn - totalOut;
-      const totalSantri = state.programs.reduce((s, p) => s + (p.students?.length || 0), 0);
+      const totalSantri = accessiblePrograms.reduce((s, p) => s + (p.students?.length || 0), 0);
       const unreadNotif = isAdmin() ? (state.notifications || []).filter(n => !n.read).length : 0;
 
       return `
         <div class="space-y-4">
-          <!-- Hero Mobile Card -->
           <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
             <div>
               <p class="text-[11px] text-emerald-200">Assalamu'alaikum, ${currentUser.name.split(' ')[0]}</p>
@@ -667,11 +721,11 @@
             </div>
             <div class="text-right shrink-0">
               <span class="inline-block px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold">${currentUser.role}</span>
-              ${unreadNotif > 0 ? `<p class="text-[10px] text-amber-300 mt-1.5 font-semibold">${unreadNotif} Notifikasi Baru</p>` : ''}
+              <p class="text-[10px] text-emerald-100/90 mt-1">${accessiblePrograms.length} program dapat diakses</p>
+              ${unreadNotif > 0 ? `<p class="text-[10px] text-amber-300 mt-0.5 font-semibold">${unreadNotif} Notifikasi Baru</p>` : ''}
             </div>
           </div>
 
-          <!-- Menu Cepat (Mobile Friendly Grid) -->
           <div class="grid grid-cols-4 gap-2 sm:hidden">
             ${[
               { id: 'program', label: 'Program', icon: 'book-open-check', color: 'bg-emerald-50 text-emerald-700' },
@@ -686,27 +740,13 @@
             `).join('')}
           </div>
 
-          <!-- Compact KPI Grid -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-slate-500 uppercase">Pemasukan</p>
-              <p class="text-base lg:text-lg font-extrabold text-emerald-700 mt-0.5">${formatShort(totalIn)}</p>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-slate-500 uppercase">Pengeluaran</p>
-              <p class="text-base lg:text-lg font-extrabold text-red-600 mt-0.5">${formatShort(totalOut)}</p>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Program</p>
-              <p class="text-base lg:text-lg font-extrabold text-slate-900 mt-0.5">${state.programs.length} <span class="text-[10px] font-normal text-slate-400">aktif</span></p>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-slate-500 uppercase">Total Santri</p>
-              <p class="text-base lg:text-lg font-extrabold text-slate-900 mt-0.5">${totalSantri} <span class="text-[10px] font-normal text-slate-400">terdaftar</span></p>
-            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">Pemasukan</p><p class="text-base lg:text-lg font-extrabold text-emerald-700 mt-0.5">${formatShort(totalIn)}</p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">Pengeluaran</p><p class="text-base lg:text-lg font-extrabold text-red-600 mt-0.5">${formatShort(totalOut)}</p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">Program Diakses</p><p class="text-base lg:text-lg font-extrabold text-slate-900 mt-0.5">${accessiblePrograms.length} <span class="text-[10px] font-normal text-slate-400">/ ${state.programs.length}</span></p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-500 uppercase">Santri Diakses</p><p class="text-base lg:text-lg font-extrabold text-slate-900 mt-0.5">${totalSantri} <span class="text-[10px] font-normal text-slate-400">org</span></p></div>
           </div>
 
-          <!-- Charts -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
               <h3 class="text-xs font-bold text-slate-900 mb-2">Arus Kas Yayasan</h3>
@@ -717,15 +757,7 @@
               <div class="space-y-2">
                 ${state.mosques.map(m => {
                   const b = getMosqueBalance(m.id);
-                  return `
-                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between">
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold text-slate-800 truncate">${m.name}</p>
-                        <p class="text-[10px] text-slate-500">${m.activities.length} kegiatan</p>
-                      </div>
-                      <p class="text-xs font-bold text-emerald-700 shrink-0">${formatShort(b.net)}</p>
-                    </div>
-                  `;
+                  return `<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between"><div class="min-w-0"><p class="text-xs font-bold text-slate-800 truncate">${m.name}</p><p class="text-[10px] text-slate-500">${m.activities.length} kegiatan</p></div><p class="text-xs font-bold text-emerald-700 shrink-0">${formatShort(b.net)}</p></div>`;
                 }).join('')}
               </div>
             </div>
@@ -765,117 +797,118 @@
     }
 
     // =========================================================
-    // 9. PROGRAM (Pendidikan, PIC, Santri & Keuangan Tautan)
+    // 9. PROGRAM (Granular: Lihat / Profil & PIC / Edit Santri / Edit Kas)
     // =========================================================
     function renderProgram() {
       if (selectedProgramId) {
+        if (!canViewProgram(selectedProgramId)) {
+          selectedProgramId = null;
+          return `<div class="bg-white rounded-xl border border-amber-200 p-6 text-center text-xs text-amber-800">Anda tidak memiliki hak akses melihat program ini.</div>`;
+        }
         const p = state.programs.find(x => x.id === selectedProgramId);
         if (p) return renderProgramDetail(p);
       }
-      const editable = canEdit('program');
-      const filtered = state.programs.filter(p =>
+
+      const accessible = getAccessiblePrograms();
+      const filtered = accessible.filter(p =>
         p.name.toLowerCase().includes(programSearch.toLowerCase()) ||
         (p.pic || '').toLowerCase().includes(programSearch.toLowerCase())
       );
 
       return `
         <div class="space-y-4">
-          <div class="flex flex-col sm:flex-row gap-2 justify-between">
+          <div class="flex flex-col sm:flex-row gap-2 justify-between items-start sm:items-center">
             <input type="text" value="${programSearch}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program atau PIC..."
               class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white w-full sm:w-64 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
-            ${editable ? `<button onclick="openProgramModal()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Program</button>` : ''}
+            ${isAdmin() ? `<button onclick="openProgramModal()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Program</button>` : ''}
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            ${filtered.map(p => {
-              const bal = getProgramBalance(p.id);
-              return `
-                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
-                  <div>
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">${p.status}</span>
-                      <span class="text-[10px] text-slate-400">${p.category}</span>
-                    </div>
-                    <h3 class="text-sm font-bold text-slate-900 mt-2">${p.name}</h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5">PIC: <strong class="text-slate-700">${p.pic || '-'}</strong></p>
-                  </div>
+          ${filtered.length === 0 ? `
+            <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">Belum ada program yang diizinkan untuk akun Anda.</div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${filtered.map(p => {
+                const bal = getProgramBalance(p.id);
+                const perm = getProgramPermission(p.id);
+                const badges = [];
+                if (perm.editProfil) badges.push('<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-semibold">Profil/PIC</span>');
+                if (perm.editSantri) badges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Santri</span>');
+                if (perm.editKas) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">Kas</span>');
+                if (!badges.length) badges.push('<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Lihat Saja</span>');
 
-                  <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 p-2 rounded-lg">
+                return `
+                  <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between gap-3">
                     <div>
-                      <p class="text-slate-400">Santri</p>
-                      <p class="font-bold text-slate-800">${(p.students || []).length} org</p>
-                    </div>
-                    <div>
-                      <p class="text-slate-400">Saldo Program</p>
-                      <p class="font-bold text-emerald-700">${formatShort(bal.net)}</p>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <button onclick="selectedProgramId='${p.id}'; renderApp()" class="text-[11px] font-semibold text-emerald-700 hover:underline">Kelola Santri &amp; Kas →</button>
-                    ${editable ? `
-                      <div class="flex gap-1.5">
-                        <button onclick="openProgramModal('${p.id}')" class="text-[11px] text-slate-600 hover:text-emerald-700">Edit</button>
-                        <button onclick="deleteProgram('${p.id}')" class="text-[11px] text-red-600 hover:underline">Hapus</button>
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700">${p.status}</span>
+                        <div class="flex gap-1 flex-wrap justify-end">${badges.join('')}</div>
                       </div>
-                    ` : ''}
+                      <h3 class="text-sm font-bold text-slate-900 mt-2">${p.name}</h3>
+                      <p class="text-[11px] text-slate-500 mt-0.5">PIC: <strong class="text-slate-700">${p.pic || '-'}</strong> • Target: <strong class="text-slate-700">${formatShort(p.targetFund)}</strong></p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-50 p-2 rounded-lg">
+                      <div><p class="text-slate-400">Santri</p><p class="font-bold text-slate-800">${(p.students || []).length} org</p></div>
+                      <div><p class="text-slate-400">Saldo Program</p><p class="font-bold text-emerald-700">${formatShort(bal.net)}</p></div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <button onclick="selectedProgramId='${p.id}'; renderApp()" class="text-[11px] font-semibold text-emerald-700 hover:underline">Buka Detail →</button>
+                      <div class="flex gap-2">
+                        ${perm.editProfil ? `<button onclick="openProgramModal('${p.id}')" class="text-[11px] text-sky-700 font-semibold hover:underline">Edit Profil</button>` : ''}
+                        ${isAdmin() ? `<button onclick="deleteProgram('${p.id}')" class="text-[11px] text-red-600 hover:underline">Hapus</button>` : ''}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
+                `;
+              }).join('')}
+            </div>
+          `}
         </div>
       `;
     }
 
     function renderProgramDetail(p) {
-      const editable = canEdit('program');
+      const canEditProfil = canEditProgramProfil(p.id);
+      const canEditSantri = canEditProgramSantri(p.id);
+      const canEditKas = canEditProgramKas(p.id);
       const bal = getProgramBalance(p.id);
       const txs = state.transactions.filter(t => t.programId === p.id).sort((a, b) => b.date.localeCompare(a.date));
+      const izinRingkas = [
+        canEditProfil ? 'Edit Profil/PIC' : null,
+        canEditSantri ? 'Edit Santri' : null,
+        canEditKas ? 'Edit Kas' : null
+      ].filter(Boolean).join(', ') || 'Lihat Saja';
 
       return `
         <div class="space-y-4">
-          <button onclick="selectedProgramId=null; renderApp()" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">
-            ← Kembali ke Daftar Program
-          </button>
+          <button onclick="selectedProgramId=null; renderApp()" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Program</button>
 
           <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-base font-bold text-slate-900">${p.name}</h3>
-              <p class="text-xs text-slate-500">PIC: <strong>${p.pic}</strong> • Kategori: ${p.category} • Status: ${p.status}</p>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold text-slate-900">${p.name}</h3>
+                ${canEditProfil ? `<button onclick="openProgramModal('${p.id}')" class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold hover:bg-sky-100">Edit Profil/PIC</button>` : ''}
+              </div>
+              <p class="text-xs text-slate-500">PIC: <strong>${p.pic}</strong> • Target: <strong>${formatRupiah(p.targetFund)}</strong> • Izin Anda: <strong>${izinRingkas}</strong></p>
             </div>
-            <div class="flex gap-3 text-xs">
-              <div class="bg-emerald-50 px-3 py-1.5 rounded-lg">
-                <p class="text-[10px] text-emerald-600">Masuk</p>
-                <p class="font-bold text-emerald-800">${formatShort(bal.inc)}</p>
-              </div>
-              <div class="bg-red-50 px-3 py-1.5 rounded-lg">
-                <p class="text-[10px] text-red-500">Keluar</p>
-                <p class="font-bold text-red-700">${formatShort(bal.out)}</p>
-              </div>
-              <div class="bg-slate-900 text-white px-3 py-1.5 rounded-lg">
-                <p class="text-[10px] text-slate-300">Saldo</p>
-                <p class="font-bold text-amber-300">${formatShort(bal.net)}</p>
-              </div>
+            <div class="flex gap-2 text-xs">
+              <div class="bg-emerald-50 px-3 py-1.5 rounded-lg"><p class="text-[10px] text-emerald-600">Masuk</p><p class="font-bold text-emerald-800">${formatShort(bal.inc)}</p></div>
+              <div class="bg-red-50 px-3 py-1.5 rounded-lg"><p class="text-[10px] text-red-500">Keluar</p><p class="font-bold text-red-700">${formatShort(bal.out)}</p></div>
+              <div class="bg-slate-900 text-white px-3 py-1.5 rounded-lg"><p class="text-[10px] text-slate-300">Saldo</p><p class="font-bold text-amber-300">${formatShort(bal.net)}</p></div>
             </div>
           </div>
 
-          <!-- Data Santri -->
+          <!-- Santri -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
               <h4 class="text-xs font-bold text-slate-900">Data Santri &amp; Capaian Belajar (${(p.students || []).length})</h4>
-              ${editable ? `<button onclick="openStudentModal('${p.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Tambah Santri</button>` : ''}
+              ${canEditSantri ? `<button onclick="openStudentModal('${p.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Tambah Santri</button>` : `<span class="text-[10px] text-slate-400">Mode Lihat Saja</span>`}
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-semibold">
-                  <tr>
-                    <th class="px-4 py-2.5">Nama Santri</th>
-                    <th class="px-4 py-2.5">Tgl Lahir</th>
-                    <th class="px-4 py-2.5">Wali / No. HP</th>
-                    <th class="px-4 py-2.5">Capaian Belajar</th>
-                    ${editable ? `<th class="px-4 py-2.5 text-right">Aksi</th>` : ''}
-                  </tr>
+                  <tr><th class="px-4 py-2.5">Nama Santri</th><th class="px-4 py-2.5">Tgl Lahir</th><th class="px-4 py-2.5">Wali / No. HP</th><th class="px-4 py-2.5">Capaian Belajar</th>${canEditSantri ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}</tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   ${(p.students || []).length === 0 ? `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">Belum ada data santri.</td></tr>` : ''}
@@ -885,12 +918,7 @@
                       <td class="px-4 py-2.5 text-slate-500">${st.birthDate || '-'}</td>
                       <td class="px-4 py-2.5 text-slate-600">${st.parent || '-'}<br><span class="text-[10px] text-slate-400">${st.phone || ''}</span></td>
                       <td class="px-4 py-2.5 text-emerald-800 font-medium">${st.progress || '-'}</td>
-                      ${editable ? `
-                        <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                          <button onclick="openStudentModal('${p.id}', '${st.id}')" class="text-emerald-700 font-semibold hover:underline mr-2">Edit</button>
-                          <button onclick="deleteStudent('${p.id}', '${st.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
-                        </td>
-                      ` : ''}
+                      ${canEditSantri ? `<td class="px-4 py-2.5 text-right whitespace-nowrap"><button onclick="openStudentModal('${p.id}', '${st.id}')" class="text-emerald-700 font-semibold hover:underline mr-2">Edit</button><button onclick="deleteStudent('${p.id}', '${st.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button></td>` : ''}
                     </tr>
                   `).join('')}
                 </tbody>
@@ -898,23 +926,16 @@
             </div>
           </div>
 
-          <!-- Keuangan Program (Tertaut ke Keuangan Yayasan) -->
+          <!-- Keuangan Program -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-              <div>
-                <h4 class="text-xs font-bold text-slate-900">Keuangan Program (Tertaut ke Keuangan Yayasan)</h4>
-              </div>
-              ${(editable || canEdit('keuangan')) ? `<button onclick="openTxModal(null, '${p.id}', '')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Catat Kas Program</button>` : ''}
+              <h4 class="text-xs font-bold text-slate-900">Keuangan Program (Tertaut ke Keuangan Yayasan)</h4>
+              ${canEditKas ? `<button onclick="openTxModal(null, '${p.id}', '')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Catat Kas Program</button>` : `<span class="text-[10px] text-slate-400">Mode Lihat Saja</span>`}
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-semibold">
-                  <tr>
-                    <th class="px-4 py-2">Tanggal</th>
-                    <th class="px-4 py-2">Jenis / Kategori</th>
-                    <th class="px-4 py-2">Keterangan</th>
-                    <th class="px-4 py-2 text-right">Nominal</th>
-                  </tr>
+                  <tr><th class="px-4 py-2">Tanggal</th><th class="px-4 py-2">Kategori</th><th class="px-4 py-2">Keterangan</th><th class="px-4 py-2 text-right">Nominal</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   ${txs.length === 0 ? `<tr><td colspan="4" class="px-4 py-4 text-center text-slate-400">Belum ada transaksi program ini.</td></tr>` : ''}
@@ -935,17 +956,19 @@
     }
 
     function openProgramModal(id = null) {
+      if (id && !canEditProgramProfil(id)) {
+        return showToast('Anda tidak memiliki izin mengedit profil/PIC program ini.', 'warning');
+      }
+      if (!id && !isAdmin()) {
+        return showToast('Hanya Admin / Mudir yang dapat menambah program baru.', 'warning');
+      }
       const p = id ? state.programs.find(x => x.id === id) : { name: '', category: 'Tahfidz', pic: '', targetFund: 0, status: 'Berjalan' };
-      openModal(id ? 'Edit Program' : 'Tambah Program Baru', `
+      openModal(id ? 'Edit Profil & Target Program' : 'Tambah Program Baru', `
         <form onsubmit="saveProgram(event, '${id || ''}')" class="space-y-3 text-xs">
           <div><label class="font-semibold block mb-1">Nama Program</label><input id="p-name" required value="${p.name}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="font-semibold block mb-1">Kategori</label><input id="p-cat" required value="${p.category}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-            <div><label class="font-semibold block mb-1">Status</label>
-              <select id="p-status" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                ${['Perencanaan', 'Berjalan', 'Selesai'].map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-              </select>
-            </div>
+            <div><label class="font-semibold block mb-1">Status</label><select id="p-status" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${['Perencanaan', 'Berjalan', 'Selesai'].map(s => `<option ${p.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="font-semibold block mb-1">PIC Program</label><input id="p-pic" required value="${p.pic}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
@@ -961,33 +984,37 @@
 
     function saveProgram(e, id) {
       e.preventDefault();
+      if (id && !canEditProgramProfil(id)) return showToast('Akses edit profil program ditolak.', 'warning');
+      if (!id && !isAdmin()) return showToast('Akses tambah program ditolak.', 'warning');
+
       const data = {
-        name: document.getElementById('p-name').value.trim(),
-        category: document.getElementById('p-cat').value.trim(),
-        status: document.getElementById('p-status').value,
-        pic: document.getElementById('p-pic').value.trim(),
+        name: document.getElementById('p-name').value.trim(), category: document.getElementById('p-cat').value.trim(),
+        status: document.getElementById('p-status').value, pic: document.getElementById('p-pic').value.trim(),
         targetFund: Number(document.getElementById('p-target').value)
       };
       if (id) {
         const idx = state.programs.findIndex(x => x.id === id);
         if (idx > -1) state.programs[idx] = { ...state.programs[idx], ...data };
-        pushActivity(`Mengedit program: ${data.name}`);
+        pushActivity(`Memperbarui profil/PIC program ${data.name}`);
       } else {
-        state.programs.push({ id: 'p-' + Date.now(), students: [], ...data });
-        pushActivity(`Menambahkan program baru: ${data.name}`);
+        const newId = 'p-' + Date.now();
+        state.programs.push({ id: newId, students: [], ...data });
       }
       saveState(); closeModal(); renderApp(); showToast('Program disimpan!', 'success');
     }
 
     function deleteProgram(id) {
+      if (!isAdmin()) return showToast('Hanya Admin / Mudir yang dapat menghapus program.', 'warning');
       if (!confirm('Hapus program ini?')) return;
-      const p = state.programs.find(x => x.id === id);
       state.programs = state.programs.filter(x => x.id !== id);
-      pushActivity(`Menghapus program: ${p?.name || id}`);
+      state.users.forEach(u => {
+        if (u.programAccess && typeof u.programAccess === 'object') delete u.programAccess[id];
+      });
       saveState(); renderApp(); showToast('Program dihapus.', 'info');
     }
 
     function openStudentModal(programId, studentId = null) {
+      if (!canEditProgramSantri(programId)) return showToast('Anda tidak memiliki izin mengedit santri program ini.', 'warning');
       const p = state.programs.find(x => x.id === programId);
       const st = studentId ? (p.students || []).find(x => x.id === studentId) : { name: '', birthDate: '', parent: '', phone: '', progress: '' };
       openModal(studentId ? 'Edit Data Santri' : 'Tambah Santri Baru', `
@@ -998,7 +1025,7 @@
             <div><label class="font-semibold block mb-1">No. HP Wali</label><input id="st-phone" value="${st.phone || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
           </div>
           <div><label class="font-semibold block mb-1">Nama Orang Tua / Wali</label><input id="st-parent" value="${st.parent || ''}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div><label class="font-semibold block mb-1">Capaian Belajar (Tahsin / Tahfidz / Iqro)</label><textarea id="st-progress" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${st.progress || ''}</textarea></div>
+          <div><label class="font-semibold block mb-1">Capaian Belajar</label><textarea id="st-progress" rows="3" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${st.progress || ''}</textarea></div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-3 py-1.5 text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
             <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button>
@@ -1009,42 +1036,44 @@
 
     function saveStudent(e, programId, studentId) {
       e.preventDefault();
+      if (!canEditProgramSantri(programId)) return showToast('Akses edit santri ditolak.', 'warning');
       const p = state.programs.find(x => x.id === programId);
       if (!p) return;
       p.students = p.students || [];
       const data = {
-        id: studentId || 'st-' + Date.now(),
-        name: document.getElementById('st-name').value.trim(),
-        birthDate: document.getElementById('st-dob').value,
-        parent: document.getElementById('st-parent').value.trim(),
-        phone: document.getElementById('st-phone').value.trim(),
-        progress: document.getElementById('st-progress').value.trim()
+        id: studentId || 'st-' + Date.now(), name: document.getElementById('st-name').value.trim(),
+        birthDate: document.getElementById('st-dob').value, parent: document.getElementById('st-parent').value.trim(),
+        phone: document.getElementById('st-phone').value.trim(), progress: document.getElementById('st-progress').value.trim()
       };
-      if (studentId) {
-        const idx = p.students.findIndex(x => x.id === studentId);
-        if (idx > -1) p.students[idx] = data;
-        pushActivity(`Memperbarui data santri ${data.name} di ${p.name}`);
-      } else {
-        p.students.push(data);
-        pushActivity(`Menambahkan santri ${data.name} ke ${p.name}`);
-      }
+      if (studentId) { const idx = p.students.findIndex(x => x.id === studentId); if (idx > -1) p.students[idx] = data; pushActivity(`Memperbarui santri ${data.name} di ${p.name}`); }
+      else { p.students.push(data); pushActivity(`Menambahkan santri ${data.name} ke ${p.name}`); }
       saveState(); closeModal(); renderApp(); showToast('Data santri disimpan!', 'success');
     }
 
     function deleteStudent(programId, studentId) {
+      if (!canEditProgramSantri(programId)) return showToast('Akses hapus santri ditolak.', 'warning');
       if (!confirm('Hapus data santri ini?')) return;
       const p = state.programs.find(x => x.id === programId);
       if (!p) return;
       p.students = (p.students || []).filter(x => x.id !== studentId);
-      pushActivity(`Menghapus data santri dari ${p.name}`);
+      pushActivity(`Menghapus santri dari ${p.name}`);
       saveState(); renderApp(); showToast('Data santri dihapus.', 'info');
     }
 
     // =========================================================
-    // 10. KEUANGAN (Ringkas, Filter Tanggal, Kategori Kustom, Nota Thermal)
+    // 10. KEUANGAN (Cek editKas per Program)
     // =========================================================
+    function canEditTransaction(tx) {
+      if (!canEdit('keuangan')) return false;
+      if (tx.programId) return canEditProgramKas(tx.programId);
+      return true;
+    }
+
     function renderKeuangan() {
-      const editable = canEdit('keuangan');
+      const moduleEditable = canEdit('keuangan');
+      const accessiblePrograms = getAccessiblePrograms();
+      const kasEditablePrograms = state.programs.filter(p => canEditProgramKas(p.id));
+
       const filtered = [...state.transactions].sort((a, b) => b.date.localeCompare(a.date)).filter(t => {
         const mSearch = t.description.toLowerCase().includes(financeSearch.toLowerCase()) || t.category.toLowerCase().includes(financeSearch.toLowerCase());
         const mType = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
@@ -1059,39 +1088,22 @@
 
       return `
         <div class="space-y-3">
-          <!-- Compact Summary -->
           <div class="grid grid-cols-3 gap-2.5">
-            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-slate-400 uppercase">Masuk</p>
-              <p class="text-sm lg:text-base font-extrabold text-emerald-700">${formatShort(totalIn)}</p>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-slate-400 uppercase">Keluar</p>
-              <p class="text-sm lg:text-base font-extrabold text-red-600">${formatShort(totalOut)}</p>
-            </div>
-            <div class="bg-emerald-900 text-white rounded-xl p-3 shadow-sm">
-              <p class="text-[10px] font-semibold text-emerald-200 uppercase">Saldo</p>
-              <p class="text-sm lg:text-base font-extrabold text-amber-300">${formatShort(totalIn - totalOut)}</p>
-            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Masuk</p><p class="text-sm lg:text-base font-extrabold text-emerald-700">${formatShort(totalIn)}</p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm"><p class="text-[10px] font-semibold text-slate-400 uppercase">Keluar</p><p class="text-sm lg:text-base font-extrabold text-red-600">${formatShort(totalOut)}</p></div>
+            <div class="bg-emerald-900 text-white rounded-xl p-3 shadow-sm"><p class="text-[10px] font-semibold text-emerald-200 uppercase">Saldo</p><p class="text-sm lg:text-base font-extrabold text-amber-300">${formatShort(totalIn - totalOut)}</p></div>
           </div>
 
-          <!-- Kalkulasi per Program -->
           <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm">
-            <p class="text-[10px] font-bold text-slate-500 uppercase mb-2">Kalkulasi Saldo per Program</p>
+            <p class="text-[10px] font-bold text-slate-500 uppercase mb-2">Kalkulasi Saldo per Program (Sesuai Akses Akun)</p>
             <div class="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
-              ${state.programs.map(p => {
+              ${accessiblePrograms.map(p => {
                 const b = getProgramBalance(p.id);
-                return `
-                  <div class="min-w-[140px] bg-slate-50 border border-slate-200 rounded-lg p-2 shrink-0">
-                    <p class="text-[10px] font-semibold text-slate-700 truncate">${p.name}</p>
-                    <p class="text-xs font-extrabold ${b.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatShort(b.net)}</p>
-                  </div>
-                `;
+                return `<div class="min-w-[140px] bg-slate-50 border border-slate-200 rounded-lg p-2 shrink-0"><p class="text-[10px] font-semibold text-slate-700 truncate">${p.name}</p><p class="text-xs font-extrabold ${b.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatShort(b.net)}</p></div>`;
               }).join('')}
             </div>
           </div>
 
-          <!-- Filter Bar -->
           <div class="flex flex-wrap gap-2 items-center justify-between bg-white p-2.5 rounded-xl border border-slate-200">
             <div class="flex flex-wrap gap-1.5 items-center">
               <input type="text" value="${financeSearch}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari..." class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg w-32 sm:w-40" />
@@ -1101,38 +1113,32 @@
                 <option value="Pengeluaran" ${financeTypeFilter === 'Pengeluaran' ? 'selected' : ''}>Pengeluaran</option>
               </select>
               <select onchange="financeProgramFilter=this.value; renderApp()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg">
-                <option value="Semua">Semua Program</option>
-                ${state.programs.map(p => `<option value="${p.id}" ${financeProgramFilter === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+                <option value="Semua">Semua Program Diakses</option>
+                ${accessiblePrograms.map(p => `<option value="${p.id}" ${financeProgramFilter === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
               </select>
-              <input type="date" value="${financeDateFrom}" onchange="financeDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border border-slate-300 rounded-lg" title="Dari tanggal" />
-              <input type="date" value="${financeDateTo}" onchange="financeDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border border-slate-300 rounded-lg" title="Sampai tanggal" />
+              <input type="date" value="${financeDateFrom}" onchange="financeDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border border-slate-300 rounded-lg" />
+              <input type="date" value="${financeDateTo}" onchange="financeDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border border-slate-300 rounded-lg" />
             </div>
-            ${editable ? `
+            ${moduleEditable ? `
               <div class="flex gap-1.5">
                 <button onclick="openCategoryModal()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold">+ Kategori</button>
-                <button onclick="openTxModal()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-semibold">+ Transaksi</button>
+                ${(isAdmin() || kasEditablePrograms.length > 0) ? `<button onclick="openTxModal()" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-semibold">+ Transaksi</button>` : ''}
               </div>
             ` : ''}
           </div>
 
-          <!-- Table -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500 font-semibold">
-                  <tr>
-                    <th class="px-3 py-2">Tanggal</th>
-                    <th class="px-3 py-2">Kategori</th>
-                    <th class="px-3 py-2">Keterangan &amp; Program</th>
-                    <th class="px-3 py-2 text-right">Nominal</th>
-                    <th class="px-3 py-2 text-right">Aksi</th>
-                  </tr>
+                  <tr><th class="px-3 py-2">Tanggal</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2">Keterangan &amp; Program</th><th class="px-3 py-2 text-right">Nominal</th><th class="px-3 py-2 text-right">Aksi</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                   ${filtered.map(t => {
                     const isIn = t.type === 'Pemasukan';
                     const pName = state.programs.find(p => p.id === t.programId)?.name;
                     const mName = state.mosques.find(m => m.id === t.mosqueId)?.name;
+                    const canModifyTx = canEditTransaction(t);
                     return `
                       <tr class="hover:bg-slate-50">
                         <td class="px-3 py-2 whitespace-nowrap text-slate-500">${t.date}</td>
@@ -1144,9 +1150,8 @@
                         </td>
                         <td class="px-3 py-2 whitespace-nowrap text-right font-bold ${isIn ? 'text-emerald-700' : 'text-red-600'}">${isIn ? '+' : '-'}${formatRupiah(t.amount)}</td>
                         <td class="px-3 py-2 whitespace-nowrap text-right space-x-1.5">
-                          <button onclick="printThermalReceipt('${t.id}')" class="text-amber-600 font-semibold hover:underline" title="Cetak Thermal">Nota</button>
-                          ${editable ? `<button onclick="openTxModal('${t.id}')" class="text-emerald-700 font-semibold hover:underline">Edit</button>` : ''}
-                          ${editable ? `<button onclick="deleteTx('${t.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>` : ''}
+                          <button onclick="printThermalReceipt('${t.id}')" class="text-amber-600 font-semibold hover:underline">Nota</button>
+                          ${canModifyTx ? `<button onclick="openTxModal('${t.id}')" class="text-emerald-700 font-semibold hover:underline">Edit</button><button onclick="deleteTx('${t.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>` : ''}
                         </td>
                       </tr>
                     `;
@@ -1160,9 +1165,13 @@
     }
 
     function openTxModal(id = null, presetProgramId = '', presetMosqueId = '') {
+      const kasEditablePrograms = state.programs.filter(p => canEditProgramKas(p.id));
+      if (presetProgramId && !canEditProgramKas(presetProgramId)) {
+        return showToast('Anda tidak memiliki izin mengedit kas program ini.', 'warning');
+      }
       const t = id ? state.transactions.find(x => x.id === id) : {
         date: new Date().toISOString().slice(0, 10), type: 'Pemasukan', category: state.categories.Pemasukan[0],
-        description: '', amount: 0, programId: presetProgramId, mosqueId: presetMosqueId
+        description: '', amount: 0, programId: presetProgramId || (isAdmin() ? '' : (kasEditablePrograms[0]?.id || '')), mosqueId: presetMosqueId
       };
       const renderCatOptions = (type, selected) => (state.categories[type] || []).map(c => `<option ${selected === c ? 'selected' : ''}>${c}</option>`).join('');
       openModal(id ? 'Edit Transaksi' : 'Catat Transaksi Baru', `
@@ -1176,19 +1185,17 @@
               </select>
             </div>
           </div>
-          <div><label class="font-semibold block mb-1">Kategori</label>
-            <select id="t-category" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${renderCatOptions(t.type, t.category)}</select>
-          </div>
+          <div><label class="font-semibold block mb-1">Kategori</label><select id="t-category" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${renderCatOptions(t.type, t.category)}</select></div>
           <div><label class="font-semibold block mb-1">Keterangan</label><input id="t-desc" required value="${t.description}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
           <div><label class="font-semibold block mb-1">Nominal (Rp)</label><input id="t-amount" type="number" min="1" required value="${t.amount}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="font-semibold block mb-1">Tautkan Program (Opsional)</label>
+            <div><label class="font-semibold block mb-1">Tautkan Program</label>
               <select id="t-program" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
-                <option value="">Umum / Yayasan</option>
-                ${state.programs.map(p => `<option value="${p.id}" ${t.programId === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+                ${isAdmin() ? '<option value="">Umum / Yayasan</option>' : ''}
+                ${kasEditablePrograms.map(p => `<option value="${p.id}" ${t.programId === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
               </select>
             </div>
-            <div><label class="font-semibold block mb-1">Tautkan Masjid (Opsional)</label>
+            <div><label class="font-semibold block mb-1">Tautkan Masjid</label>
               <select id="t-mosque" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
                 <option value="">Tidak ada</option>
                 ${state.mosques.map(m => `<option value="${m.id}" ${t.mosqueId === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}
@@ -1205,31 +1212,27 @@
 
     function saveTx(e, id) {
       e.preventDefault();
-      const data = {
-        id: id || 't-' + Date.now(),
-        date: document.getElementById('t-date').value,
-        type: document.getElementById('t-type').value,
-        category: document.getElementById('t-category').value,
-        description: document.getElementById('t-desc').value.trim(),
-        amount: Number(document.getElementById('t-amount').value),
-        programId: document.getElementById('t-program').value,
-        mosqueId: document.getElementById('t-mosque').value
-      };
-      if (id) {
-        const idx = state.transactions.findIndex(x => x.id === id);
-        if (idx > -1) state.transactions[idx] = data;
-        pushActivity(`Mengedit transaksi ${data.type}: ${data.description} (${formatRupiah(data.amount)})`);
-      } else {
-        state.transactions.unshift(data);
-        pushActivity(`Mencatat ${data.type}: ${data.description} (${formatRupiah(data.amount)})`);
+      const programId = document.getElementById('t-program').value;
+      if (programId && !canEditProgramKas(programId)) {
+        return showToast('Anda tidak memiliki izin mengedit kas program ini.', 'warning');
       }
+      const data = {
+        id: id || 't-' + Date.now(), date: document.getElementById('t-date').value,
+        type: document.getElementById('t-type').value, category: document.getElementById('t-category').value,
+        description: document.getElementById('t-desc').value.trim(), amount: Number(document.getElementById('t-amount').value),
+        programId, mosqueId: document.getElementById('t-mosque').value
+      };
+      if (id) { const idx = state.transactions.findIndex(x => x.id === id); if (idx > -1) state.transactions[idx] = data; pushActivity(`Mengedit transaksi ${data.description}`); }
+      else { state.transactions.unshift(data); pushActivity(`Mencatat ${data.type}: ${data.description} (${formatRupiah(data.amount)})`); }
       saveState(); closeModal(); renderApp(); showToast('Transaksi disimpan!', 'success');
     }
 
     function deleteTx(id) {
+      const tx = state.transactions.find(x => x.id === id);
+      if (!tx || !canEditTransaction(tx)) return showToast('Anda tidak memiliki izin menghapus transaksi ini.', 'warning');
       if (!confirm('Hapus transaksi ini?')) return;
       state.transactions = state.transactions.filter(x => x.id !== id);
-      pushActivity('Menghapus sebuah transaksi keuangan');
+      pushActivity('Menghapus transaksi keuangan');
       saveState(); renderApp(); showToast('Transaksi dihapus.', 'info');
     }
 
@@ -1237,19 +1240,10 @@
       openModal('Kelola Kategori Keuangan', `
         <form onsubmit="addCategory(event)" class="space-y-3 text-xs">
           <div class="grid grid-cols-2 gap-2">
-            <select id="cat-type" class="px-3 py-2 border border-slate-300 rounded-xl">
-              <option value="Pemasukan">Pemasukan</option>
-              <option value="Pengeluaran">Pengeluaran</option>
-            </select>
+            <select id="cat-type" class="px-3 py-2 border border-slate-300 rounded-xl"><option value="Pemasukan">Pemasukan</option><option value="Pengeluaran">Pengeluaran</option></select>
             <input id="cat-name" required placeholder="Nama kategori baru" class="px-3 py-2 border border-slate-300 rounded-xl" />
           </div>
           <button type="submit" class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">+ Tambah Kategori</button>
-          <div class="pt-2 space-y-2 border-t border-slate-100">
-            <p class="font-bold text-slate-700">Pemasukan:</p>
-            <div class="flex flex-wrap gap-1">${state.categories.Pemasukan.map(c => `<span class="px-2 py-0.5 bg-emerald-50 text-emerald-800 rounded-full">${c}</span>`).join('')}</div>
-            <p class="font-bold text-slate-700 mt-2">Pengeluaran:</p>
-            <div class="flex flex-wrap gap-1">${state.categories.Pengeluaran.map(c => `<span class="px-2 py-0.5 bg-red-50 text-red-700 rounded-full">${c}</span>`).join('')}</div>
-          </div>
         </form>
       `);
     }
@@ -1258,13 +1252,8 @@
       e.preventDefault();
       const type = document.getElementById('cat-type').value;
       const name = document.getElementById('cat-name').value.trim();
-      if (!state.categories[type].includes(name)) {
-        state.categories[type].push(name);
-        pushActivity(`Menambahkan kategori ${type}: ${name}`);
-        saveState();
-      }
-      openCategoryModal();
-      showToast('Kategori ditambahkan!', 'success');
+      if (!state.categories[type].includes(name)) { state.categories[type].push(name); pushActivity(`Menambah kategori ${type}: ${name}`); saveState(); }
+      closeModal(); renderApp(); showToast('Kategori ditambahkan!', 'success');
     }
 
     function printThermalReceipt(txId) {
@@ -1273,34 +1262,13 @@
       const pName = state.programs.find(p => p.id === t.programId)?.name || 'Umum / Yayasan';
       const pa = document.getElementById('print-area');
       pa.classList.remove('hidden');
-      pa.innerHTML = `
-        <div class="thermal-receipt">
-          <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:6px; margin-bottom:6px;">
-            <strong style="font-size:13px;">${state.profile.shortName}</strong><br/>
-            <span>${state.profile.name}</span><br/>
-            <span style="font-size:9px;">${state.profile.address}</span>
-          </div>
-          <div style="font-size:10px; line-height:1.5;">
-            <div>No: ${t.id.toUpperCase()}</div>
-            <div>Tgl: ${t.date}</div>
-            <div>Jenis: ${t.type}</div>
-            <div>Kategori: ${t.category}</div>
-            <div>Program: ${pName}</div>
-            <div style="border-top:1px dashed #000; margin:6px 0; padding-top:4px;">${t.description}</div>
-            <div style="font-size:12px; font-weight:bold; text-align:right;">Total: ${formatRupiah(t.amount)}</div>
-          </div>
-          <div style="text-align:center; border-top:1px dashed #000; margin-top:8px; padding-top:6px; font-size:9px;">
-            Terima kasih atas kepercayaan Anda.<br/>
-            Dicetak oleh: ${currentUser.name}
-          </div>
-        </div>
-      `;
+      pa.innerHTML = `<div class="thermal-receipt"><div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px;"><strong>${state.profile.shortName}</strong><br/><span>${state.profile.name}</span></div><div style="font-size:10px;line-height:1.5;"><div>No: ${t.id.toUpperCase()}</div><div>Tgl: ${t.date}</div><div>Jenis: ${t.type} (${t.category})</div><div>Program: ${pName}</div><div style="border-top:1px dashed #000;margin:6px 0;padding-top:4px;">${t.description}</div><div style="font-size:12px;font-weight:bold;text-align:right;">Total: ${formatRupiah(t.amount)}</div></div></div>`;
       window.print();
       pa.classList.add('hidden');
     }
 
     // =========================================================
-    // 11. MASJID BINAAN (El Tasnim & Imamimubin)
+    // 11. MASJID BINAAN, SDM, LAPORAN & PROFIL
     // =========================================================
     function renderMasjid() {
       const editable = canEdit('masjid');
@@ -1311,244 +1279,82 @@
         return `
           <div class="space-y-4">
             <button onclick="selectedMasjidId=null; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Masjid</button>
-            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="text-base font-bold text-slate-900">${m.name}</h3>
-                <p class="text-xs text-slate-500">Imam/Pengurus: ${m.imam} • ${m.address}</p>
-              </div>
-              <div class="text-right">
-                <p class="text-[10px] text-slate-400">Saldo Kas Masjid</p>
-                <p class="text-base font-extrabold text-emerald-700">${formatRupiah(b.net)}</p>
-              </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex justify-between items-center">
+              <div><h3 class="text-base font-bold">${m.name}</h3><p class="text-xs text-slate-500">Imam: ${m.imam} • ${m.address}</p></div>
+              <div class="text-right"><p class="text-[10px] text-slate-400">Saldo Kas</p><p class="text-base font-extrabold text-emerald-700">${formatRupiah(b.net)}</p></div>
             </div>
-
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <!-- Program Masjid -->
               <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2">
-                <div class="flex items-center justify-between">
-                  <h4 class="text-xs font-bold text-slate-900">Program Masjid</h4>
-                  ${editable ? `<button onclick="addMosqueProgram('${m.id}')" class="text-[11px] font-semibold text-emerald-700">+ Tambah Program</button>` : ''}
-                </div>
-                <ul class="space-y-1.5 text-xs">
-                  ${m.programs.map((pr, i) => `<li class="px-3 py-2 bg-slate-50 rounded-lg flex justify-between"><span>${pr}</span></li>`).join('')}
-                </ul>
+                <div class="flex justify-between"><h4 class="text-xs font-bold">Program Masjid</h4>${editable ? `<button onclick="addMosqueProgram('${m.id}')" class="text-[11px] font-semibold text-emerald-700">+ Program</button>` : ''}</div>
+                <ul class="space-y-1.5 text-xs">${m.programs.map(pr => `<li class="px-3 py-2 bg-slate-50 rounded-lg">${pr}</li>`).join('')}</ul>
               </div>
-
-              <!-- Daftar Kegiatan -->
               <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2">
-                <div class="flex items-center justify-between">
-                  <h4 class="text-xs font-bold text-slate-900">Daftar Kegiatan</h4>
-                  ${editable ? `<button onclick="openMosqueActivityModal('${m.id}')" class="text-[11px] font-semibold text-emerald-700">+ Kegiatan</button>` : ''}
-                </div>
-                <div class="space-y-2 text-xs">
-                  ${m.activities.map(a => `
-                    <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-                      <p class="font-bold text-slate-800">${a.title}</p>
-                      <p class="text-[10px] text-slate-500">${a.date} • PIC: ${a.pic} — ${a.notes}</p>
-                    </div>
-                  `).join('')}
-                </div>
+                <div class="flex justify-between"><h4 class="text-xs font-bold">Kegiatan</h4>${editable ? `<button onclick="openMosqueActivityModal('${m.id}')" class="text-[11px] font-semibold text-emerald-700">+ Kegiatan</button>` : ''}</div>
+                <div class="space-y-2 text-xs">${m.activities.map(a => `<div class="p-2.5 bg-slate-50 rounded-lg"><p class="font-bold">${a.title}</p><p class="text-[10px] text-slate-500">${a.date} • ${a.pic} — ${a.notes}</p></div>`).join('')}</div>
               </div>
             </div>
-
-            <!-- Keuangan Masjid -->
             <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-                <h4 class="text-xs font-bold text-slate-900">Keuangan ${m.name}</h4>
-                ${(editable || canEdit('keuangan')) ? `<button onclick="openTxModal(null, '', '${m.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Catat Kas Masjid</button>` : ''}
-              </div>
-              <table class="w-full text-xs text-left">
-                <tbody class="divide-y divide-slate-100">
-                  ${txs.length === 0 ? `<tr><td class="px-4 py-4 text-center text-slate-400">Belum ada transaksi.</td></tr>` : ''}
-                  ${txs.map(t => `
-                    <tr>
-                      <td class="px-4 py-2 text-slate-500">${t.date}</td>
-                      <td class="px-4 py-2 font-medium">${t.description}</td>
-                      <td class="px-4 py-2 text-right font-bold ${t.type === 'Pemasukan' ? 'text-emerald-700' : 'text-red-600'}">${t.type === 'Pemasukan' ? '+' : '-'}${formatRupiah(t.amount)}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
+              <div class="px-4 py-3 border-b flex justify-between"><h4 class="text-xs font-bold">Keuangan ${m.name}</h4>${canEdit('keuangan') ? `<button onclick="openTxModal(null,'','${m.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Catat Kas</button>` : ''}</div>
+              <table class="w-full text-xs"><tbody class="divide-y divide-slate-100">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${t.date}</td><td class="px-4 py-2">${t.description}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table>
             </div>
           </div>
         `;
       }
-
-      return `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          ${state.mosques.map(mq => {
-            const b = getMosqueBalance(mq.id);
-            return `
-              <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
-                <div class="flex items-start justify-between">
-                  <div>
-                    <h3 class="text-sm font-bold text-slate-900">${mq.name}</h3>
-                    <p class="text-[11px] text-slate-500">${mq.address} • Imam: ${mq.imam}</p>
-                  </div>
-                  <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><i data-lucide="landmark" class="w-4 h-4"></i></div>
-                </div>
-                <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 p-2 rounded-lg text-[11px]">
-                  <div><p class="text-slate-400">Program</p><p class="font-bold">${mq.programs.length}</p></div>
-                  <div><p class="text-slate-400">Kegiatan</p><p class="font-bold">${mq.activities.length}</p></div>
-                  <div><p class="text-slate-400">Kas</p><p class="font-bold text-emerald-700">${formatShort(b.net)}</p></div>
-                </div>
-                <button onclick="selectedMasjidId='${mq.id}'; renderApp()" class="w-full py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold">Kelola Masjid →</button>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
+      return `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">${state.mosques.map(mq => `<div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3"><h3 class="text-sm font-bold">${mq.name}</h3><p class="text-[11px] text-slate-500">${mq.address} • Imam: ${mq.imam}</p><button onclick="selectedMasjidId='${mq.id}'; renderApp()" class="w-full py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold">Kelola Masjid →</button></div>`).join('')}</div>`;
     }
 
     function addMosqueProgram(mosqueId) {
-      const name = prompt('Nama program masjid baru:');
-      if (!name) return;
+      const name = prompt('Nama program masjid baru:'); if (!name) return;
       const m = state.mosques.find(x => x.id === mosqueId);
-      if (m) { m.programs.push(name.trim()); pushActivity(`Menambahkan program "${name}" di ${m.name}`); saveState(); renderApp(); }
+      if (m) { m.programs.push(name.trim()); pushActivity(`Menambah program "${name}" di ${m.name}`); saveState(); renderApp(); }
     }
 
     function openMosqueActivityModal(mosqueId) {
-      openModal('Tambah Kegiatan Masjid', `
-        <form onsubmit="saveMosqueActivity(event, '${mosqueId}')" class="space-y-3 text-xs">
-          <div><label class="font-semibold block mb-1">Tanggal</label><input id="ma-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div><label class="font-semibold block mb-1">Nama Kegiatan</label><input id="ma-title" required class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div><label class="font-semibold block mb-1">PIC</label><input id="ma-pic" required class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div><label class="font-semibold block mb-1">Catatan</label><input id="ma-notes" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3 py-1.5 text-slate-600 rounded-lg">Batal</button>
-            <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button>
-          </div>
-        </form>
-      `);
+      openModal('Tambah Kegiatan Masjid', `<form onsubmit="saveMosqueActivity(event,'${mosqueId}')" class="space-y-3 text-xs"><input id="ma-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="w-full px-3 py-2 border rounded-xl"/><input id="ma-title" required placeholder="Nama kegiatan" class="w-full px-3 py-2 border rounded-xl"/><input id="ma-pic" required placeholder="PIC" class="w-full px-3 py-2 border rounded-xl"/><input id="ma-notes" placeholder="Catatan" class="w-full px-3 py-2 border rounded-xl"/><button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button></form>`);
     }
 
     function saveMosqueActivity(e, mosqueId) {
       e.preventDefault();
-      const m = state.mosques.find(x => x.id === mosqueId);
-      if (!m) return;
-      const title = document.getElementById('ma-title').value.trim();
-      m.activities.unshift({
-        id: 'ma-' + Date.now(), date: document.getElementById('ma-date').value,
-        title, pic: document.getElementById('ma-pic').value.trim(), notes: document.getElementById('ma-notes').value.trim()
-      });
-      pushActivity(`Menambahkan kegiatan "${title}" di ${m.name}`);
-      saveState(); closeModal(); renderApp(); showToast('Kegiatan disimpan!', 'success');
+      const m = state.mosques.find(x => x.id === mosqueId); if (!m) return;
+      m.activities.unshift({ id: 'ma-'+Date.now(), date: document.getElementById('ma-date').value, title: document.getElementById('ma-title').value.trim(), pic: document.getElementById('ma-pic').value.trim(), notes: document.getElementById('ma-notes').value.trim() });
+      saveState(); closeModal(); renderApp();
     }
 
-    // =========================================================
-    // 12. SDM & RELAWAN
-    // =========================================================
     function renderSdm() {
       const editable = canEdit('sdm');
       const filtered = state.staff.filter(s => s.name.toLowerCase().includes(staffSearch.toLowerCase()));
-      return `
-        <div class="space-y-3">
-          <div class="flex justify-between gap-2">
-            <input type="text" value="${staffSearch}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white w-56" />
-            ${editable ? `<button onclick="openStaffModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">+ Tambah SDM</button>` : ''}
-          </div>
-          <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-500">
-                <tr><th class="px-4 py-2.5">Nama</th><th class="px-4 py-2.5">Jabatan / Divisi</th><th class="px-4 py-2.5">Kontak</th><th class="px-4 py-2.5">Status</th>${editable ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}</tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${filtered.map(s => `
-                  <tr>
-                    <td class="px-4 py-2.5 font-semibold">${s.name}</td>
-                    <td class="px-4 py-2.5">${s.role} <span class="text-slate-400">(${s.division})</span></td>
-                    <td class="px-4 py-2.5 text-slate-500">${s.email} • ${s.phone}</td>
-                    <td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800">${s.status}</span></td>
-                    ${editable ? `<td class="px-4 py-2.5 text-right"><button onclick="openStaffModal('${s.id}')" class="text-emerald-700 font-semibold mr-2">Edit</button><button onclick="deleteStaff('${s.id}')" class="text-red-600 font-semibold">Hapus</button></td>` : ''}
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+      return `<div class="space-y-3"><div class="flex justify-between"><input type="text" value="${staffSearch}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-56"/>${editable ? `<button onclick="openStaffModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">+ Tambah SDM</button>` : ''}</div><div class="bg-white rounded-xl border overflow-x-auto"><table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-4 py-2">Nama</th><th class="px-4 py-2">Jabatan</th><th class="px-4 py-2">Kontak</th></tr></thead><tbody class="divide-y divide-slate-100">${filtered.map(s => `<tr><td class="px-4 py-2 font-semibold">${s.name}</td><td class="px-4 py-2">${s.role} (${s.division})</td><td class="px-4 py-2 text-slate-500">${s.email} • ${s.phone}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
-    function openStaffModal(id = null) {
-      const s = id ? state.staff.find(x => x.id === id) : { name: '', role: '', division: 'Pengurus', email: '', phone: '', status: 'Aktif' };
-      openModal(id ? 'Edit SDM' : 'Tambah SDM', `
-        <form onsubmit="saveStaff(event, '${id || ''}')" class="space-y-3 text-xs">
-          <div><label class="font-semibold block mb-1">Nama</label><input id="s-name" required value="${s.name}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="font-semibold block mb-1">Jabatan</label><input id="s-role" required value="${s.role}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-            <div><label class="font-semibold block mb-1">Divisi</label><input id="s-div" required value="${s.division}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="font-semibold block mb-1">Email</label><input id="s-email" type="email" required value="${s.email}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-            <div><label class="font-semibold block mb-1">No. HP</label><input id="s-phone" required value="${s.phone}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeModal()" class="px-3 py-1.5 text-slate-600 rounded-lg">Batal</button>
-            <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button>
-          </div>
-        </form>
-      `);
+    function openStaffModal() {
+      openModal('Tambah SDM', `<form onsubmit="saveStaff(event)" class="space-y-3 text-xs"><input id="s-name" required placeholder="Nama" class="w-full px-3 py-2 border rounded-xl"/><input id="s-role" required placeholder="Jabatan" class="w-full px-3 py-2 border rounded-xl"/><input id="s-div" required placeholder="Divisi" class="w-full px-3 py-2 border rounded-xl"/><input id="s-email" type="email" required placeholder="Email" class="w-full px-3 py-2 border rounded-xl"/><input id="s-phone" required placeholder="No. HP" class="w-full px-3 py-2 border rounded-xl"/><button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button></form>`);
     }
 
-    function saveStaff(e, id) {
+    function saveStaff(e) {
       e.preventDefault();
-      const data = {
-        id: id || 's-' + Date.now(), name: document.getElementById('s-name').value.trim(),
-        role: document.getElementById('s-role').value.trim(), division: document.getElementById('s-div').value.trim(),
-        email: document.getElementById('s-email').value.trim(), phone: document.getElementById('s-phone').value.trim(), status: 'Aktif'
-      };
-      if (id) { const idx = state.staff.findIndex(x => x.id === id); if (idx > -1) state.staff[idx] = data; }
-      else state.staff.push(data);
-      saveState(); closeModal(); renderApp(); showToast('Data SDM disimpan!', 'success');
+      state.staff.push({ id:'s-'+Date.now(), name:document.getElementById('s-name').value.trim(), role:document.getElementById('s-role').value.trim(), division:document.getElementById('s-div').value.trim(), email:document.getElementById('s-email').value.trim(), phone:document.getElementById('s-phone').value.trim(), status:'Aktif' });
+      saveState(); closeModal(); renderApp();
     }
 
-    function deleteStaff(id) {
-      if (!confirm('Hapus SDM?')) return;
-      state.staff = state.staff.filter(x => x.id !== id);
-      saveState(); renderApp();
-    }
-
-    // =========================================================
-    // 13. LAPORAN (Filter Tanggal, Cetak, Download CSV)
-    // =========================================================
     function renderLaporan() {
+      const accessiblePrograms = getAccessiblePrograms();
       const txs = state.transactions.filter(t => (!reportDateFrom || t.date >= reportDateFrom) && (!reportDateTo || t.date <= reportDateTo));
       return `
         <div class="space-y-4">
-          <div class="bg-white p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex gap-1.5">
-              ${['keuangan', 'program', 'masjid'].map(tab => `
-                <button onclick="reportTab='${tab}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${reportTab === tab ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}">${tab === 'masjid' ? 'Masjid Binaan' : tab}</button>
-              `).join('')}
-            </div>
-            <div class="flex flex-wrap gap-1.5 items-center">
-              <input type="date" value="${reportDateFrom}" onchange="reportDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border border-slate-300 rounded-lg" />
-              <span class="text-xs text-slate-400">s/d</span>
-              <input type="date" value="${reportDateTo}" onchange="reportDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border border-slate-300 rounded-lg" />
-              <button onclick="downloadReportCSV()" class="px-3 py-1.5 bg-amber-500 text-emerald-950 rounded-lg text-xs font-bold">Download CSV</button>
+          <div class="bg-white p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-1.5">${['keuangan','program','masjid'].map(tab => `<button onclick="reportTab='${tab}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${reportTab===tab?'bg-emerald-700 text-white':'bg-slate-100 text-slate-600'}">${tab==='masjid'?'Masjid Binaan':tab}</button>`).join('')}</div>
+            <div class="flex gap-1.5 items-center">
+              <input type="date" value="${reportDateFrom}" onchange="reportDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/>
+              <input type="date" value="${reportDateTo}" onchange="reportDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/>
+              <button onclick="downloadReportCSV()" class="px-3 py-1.5 bg-amber-500 text-emerald-950 rounded-lg text-xs font-bold">CSV</button>
               <button onclick="printFullReport()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold">Cetak</button>
             </div>
           </div>
-
-          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto">
-            ${reportTab === 'keuangan' ? `
-              <h3 class="text-sm font-bold mb-3">Laporan Keuangan Yayasan (${txs.length} Transaksi)</h3>
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-3 py-2">Tanggal</th><th class="px-3 py-2">Jenis</th><th class="px-3 py-2">Kategori</th><th class="px-3 py-2">Keterangan</th><th class="px-3 py-2 text-right">Nominal</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${txs.map(t => `<tr><td class="px-3 py-2">${t.date}</td><td class="px-3 py-2">${t.type}</td><td class="px-3 py-2">${t.category}</td><td class="px-3 py-2">${t.description}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody>
-              </table>
-            ` : reportTab === 'program' ? `
-              <h3 class="text-sm font-bold mb-3">Laporan Masing-Masing Program</h3>
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-3 py-2">Program</th><th class="px-3 py-2">PIC</th><th class="px-3 py-2">Jml Santri</th><th class="px-3 py-2 text-right">Pemasukan</th><th class="px-3 py-2 text-right">Pengeluaran</th><th class="px-3 py-2 text-right">Saldo</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${state.programs.map(p => { const b = getProgramBalance(p.id); return `<tr><td class="px-3 py-2 font-semibold">${p.name}</td><td class="px-3 py-2">${p.pic}</td><td class="px-3 py-2">${(p.students||[]).length}</td><td class="px-3 py-2 text-right text-emerald-700">${formatRupiah(b.inc)}</td><td class="px-3 py-2 text-right text-red-600">${formatRupiah(b.out)}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(b.net)}</td></tr>`; }).join('')}</tbody>
-              </table>
+          <div class="bg-white rounded-xl border p-4 overflow-x-auto">
+            ${reportTab === 'program' ? `
+              <table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-3 py-2">Program</th><th class="px-3 py-2">PIC</th><th class="px-3 py-2">Santri</th><th class="px-3 py-2 text-right">Saldo</th></tr></thead><tbody class="divide-y">${accessiblePrograms.map(p => `<tr><td class="px-3 py-2 font-semibold">${p.name}</td><td class="px-3 py-2">${p.pic}</td><td class="px-3 py-2">${(p.students||[]).length}</td><td class="px-3 py-2 text-right font-bold text-emerald-700">${formatRupiah(getProgramBalance(p.id).net)}</td></tr>`).join('')}</tbody></table>
             ` : `
-              <h3 class="text-sm font-bold mb-3">Laporan Masjid Binaan</h3>
-              <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-3 py-2">Masjid</th><th class="px-3 py-2">Imam</th><th class="px-3 py-2">Program</th><th class="px-3 py-2">Kegiatan</th><th class="px-3 py-2 text-right">Saldo Kas</th></tr></thead>
-                <tbody class="divide-y divide-slate-100">${state.mosques.map(m => { const b = getMosqueBalance(m.id); return `<tr><td class="px-3 py-2 font-semibold">${m.name}</td><td class="px-3 py-2">${m.imam}</td><td class="px-3 py-2">${m.programs.length}</td><td class="px-3 py-2">${m.activities.length}</td><td class="px-3 py-2 text-right font-bold text-emerald-700">${formatRupiah(b.net)}</td></tr>`; }).join('')}</tbody>
-              </table>
+              <table class="w-full text-xs text-left"><thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-3 py-2">Tanggal</th><th class="px-3 py-2">Jenis</th><th class="px-3 py-2">Keterangan</th><th class="px-3 py-2 text-right">Nominal</th></tr></thead><tbody class="divide-y">${txs.map(t => `<tr><td class="px-3 py-2">${t.date}</td><td class="px-3 py-2">${t.type}</td><td class="px-3 py-2">${t.description}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table>
             `}
           </div>
         </div>
@@ -1556,21 +1362,10 @@
     }
 
     function downloadReportCSV() {
-      let csv = '';
-      if (reportTab === 'keuangan') {
-        csv = 'Tanggal,Jenis,Kategori,Keterangan,Nominal\n';
-        state.transactions.filter(t => (!reportDateFrom || t.date >= reportDateFrom) && (!reportDateTo || t.date <= reportDateTo))
-          .forEach(t => { csv += `${t.date},${t.type},${t.category},"${t.description}",${t.amount}\n`; });
-      } else if (reportTab === 'program') {
-        csv = 'Program,PIC,Jumlah Santri,Pemasukan,Pengeluaran,Saldo\n';
-        state.programs.forEach(p => { const b = getProgramBalance(p.id); csv += `"${p.name}","${p.pic}",${(p.students||[]).length},${b.inc},${b.out},${b.net}\n`; });
-      } else {
-        csv = 'Masjid,Imam,Program,Kegiatan,Saldo\n';
-        state.mosques.forEach(m => { const b = getMosqueBalance(m.id); csv += `"${m.name}","${m.imam}",${m.programs.length},${m.activities.length},${b.net}\n`; });
-      }
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      let csv = 'Tanggal,Jenis,Kategori,Keterangan,Nominal\n';
+      state.transactions.forEach(t => { csv += `${t.date},${t.type},${t.category},"${t.description}",${t.amount}\n`; });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
       a.download = `laporan_${reportTab}_ylqi.csv`;
       a.click();
     }
@@ -1578,110 +1373,68 @@
     function printFullReport() {
       const pa = document.getElementById('print-area');
       pa.classList.remove('hidden');
-      pa.innerHTML = `<div style="padding:20px; font-family:sans-serif;"><h2>${state.profile.name}</h2><p style="font-size:12px;">Laporan: ${reportTab.toUpperCase()} (${reportDateFrom || 'Awal'} s/d ${reportDateTo || 'Sekarang'})</p><hr style="margin:10px 0;"/>${document.querySelector('#main-content .shadow-sm:last-child').innerHTML}</div>`;
-      window.print();
-      pa.classList.add('hidden');
+      pa.innerHTML = `<div style="padding:20px;font-family:sans-serif;"><h2>${state.profile.name}</h2>${document.querySelector('#main-content .overflow-x-auto').innerHTML}</div>`;
+      window.print(); pa.classList.add('hidden');
     }
 
-    // =========================================================
-    // 14. PROFIL YAYASAN
-    // =========================================================
     function renderProfil() {
-      const editable = canEdit('profil');
       const p = state.profile;
-      return `
-        <form onsubmit="saveProfil(event)" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm max-w-2xl space-y-3 text-xs">
-          <div><label class="font-semibold block mb-1">Nama Yayasan</label><input id="pr-name" ${editable ? '' : 'disabled'} value="${p.name}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="font-semibold block mb-1">Singkatan</label><input id="pr-short" ${editable ? '' : 'disabled'} value="${p.shortName}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-            <div><label class="font-semibold block mb-1">Ketua / Mudir</label><input id="pr-chair" ${editable ? '' : 'disabled'} value="${p.chairperson}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          </div>
-          <div><label class="font-semibold block mb-1">Alamat Lengkap</label><input id="pr-addr" ${editable ? '' : 'disabled'} value="${p.address}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="font-semibold block mb-1">No. Telepon</label><input id="pr-phone" ${editable ? '' : 'disabled'} value="${p.phone}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-            <div><label class="font-semibold block mb-1">No. SK / Legalitas</label><input id="pr-legal" ${editable ? '' : 'disabled'} value="${p.legalNumber}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          </div>
-          <div><label class="font-semibold block mb-1">Catatan Kebijakan Dana</label><textarea id="pr-note" ${editable ? '' : 'disabled'} rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${p.note}</textarea></div>
-          ${editable ? `<div class="pt-2"><button type="submit" class="px-4 py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Profil Yayasan</button></div>` : ''}
-        </form>
-      `;
-    }
-
-    function saveProfil(e) {
-      e.preventDefault();
-      state.profile = {
-        ...state.profile,
-        name: document.getElementById('pr-name').value.trim(),
-        shortName: document.getElementById('pr-short').value.trim(),
-        chairperson: document.getElementById('pr-chair').value.trim(),
-        address: document.getElementById('pr-addr').value.trim(),
-        phone: document.getElementById('pr-phone').value.trim(),
-        legalNumber: document.getElementById('pr-legal').value.trim(),
-        note: document.getElementById('pr-note').value.trim()
-      };
-      saveState(); renderApp(); showToast('Profil yayasan diperbarui!', 'success');
+      return `<div class="bg-white rounded-xl border p-5 max-w-2xl space-y-2 text-xs"><h3 class="text-sm font-bold">${p.name}</h3><p class="text-slate-600">${p.address}</p><p class="text-slate-500">Ketua/Mudir: ${p.chairperson} • SK: ${p.legalNumber}</p><p class="p-3 bg-emerald-50 rounded-lg text-emerald-900">${p.note}</p></div>`;
     }
 
     // =========================================================
-    // 15. PENGATURAN HAK AKUN (CRUD Pengguna & Edit Matriks)
+    // 12. PENGATURAN HAK AKUN (Granular Per Program: Profil/PIC, Santri, Kas)
     // =========================================================
     function renderPengaturan() {
       return `
         <div class="space-y-4">
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-              <div><h3 class="text-xs font-bold text-slate-900">Daftar Akun Pengguna</h3><p class="text-[10px] text-slate-500">Hanya Admin / Mudir yang dapat menambah, mengedit &amp; menghapus akun.</p></div>
+            <div class="px-4 py-3 border-b flex items-center justify-between">
+              <div><h3 class="text-xs font-bold text-slate-900">Daftar Akun &amp; Hak Akses Program</h3><p class="text-[10px] text-slate-500">Atur izin Lihat, Profil/PIC, Edit Santri, dan Edit Kas per program untuk tiap akun.</p></div>
               <button onclick="openUserModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Tambah Pengguna</button>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
                 <thead class="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
-                  <tr><th class="px-4 py-2">Nama</th><th class="px-4 py-2">Email</th><th class="px-4 py-2">Peran</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Aksi</th></tr>
+                  <tr><th class="px-4 py-2">Nama</th><th class="px-4 py-2">Peran</th><th class="px-4 py-2">Akses Program</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Aksi</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${state.users.map(u => `
-                    <tr>
-                      <td class="px-4 py-2 font-semibold">${u.name}</td>
-                      <td class="px-4 py-2 text-slate-500">${u.email}</td>
-                      <td class="px-4 py-2">${u.role}</td>
-                      <td class="px-4 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${u.status === 'Aktif' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">${u.status}</span></td>
-                      <td class="px-4 py-2 text-right whitespace-nowrap">
-                        <button onclick="openUserModal('${u.id}')" class="text-emerald-700 font-semibold hover:underline mr-2">Edit</button>
-                        <button onclick="deleteUser('${u.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
-                      </td>
-                    </tr>
-                  `).join('')}
+                  ${state.users.map(u => {
+                    const summary = getProgramAccessSummary(u);
+                    return `
+                      <tr>
+                        <td class="px-4 py-2 font-semibold">${u.name}<br><span class="text-[10px] font-normal text-slate-400">${u.email}</span></td>
+                        <td class="px-4 py-2">${u.role}</td>
+                        <td class="px-4 py-2">
+                          <div class="flex flex-wrap gap-1">
+                            ${summary.map(s => `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-medium">${s}</span>`).join('')}
+                          </div>
+                        </td>
+                        <td class="px-4 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${u.status==='Aktif'?'bg-emerald-100 text-emerald-800':'bg-red-100 text-red-700'}">${u.status}</span></td>
+                        <td class="px-4 py-2 text-right whitespace-nowrap">
+                          <button onclick="openUserModal('${u.id}')" class="text-emerald-700 font-semibold hover:underline mr-2">Edit</button>
+                          <button onclick="deleteUser('${u.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
                 </tbody>
               </table>
             </div>
           </div>
 
-          <!-- Editable Permissions Matrix -->
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-200">
-              <h3 class="text-xs font-bold text-slate-900">Matriks Hak Akses (Klik untuk Ubah)</h3>
-              <p class="text-[10px] text-slate-500">Siklus izin: Tidak Ada → Lihat → Kelola</p>
-            </div>
+            <div class="px-4 py-3 border-b"><h3 class="text-xs font-bold">Matriks Hak Akses Modul (Klik untuk Ubah)</h3></div>
             <div class="overflow-x-auto">
               <table class="w-full text-[11px] text-left">
-                <thead class="bg-slate-50 border-b text-[10px] uppercase text-slate-500">
-                  <tr>
-                    <th class="px-3 py-2">Peran</th>
-                    ${MODULES.map(m => `<th class="px-2 py-2 text-center">${MODULE_LABELS[m]}</th>`).join('')}
-                  </tr>
-                </thead>
+                <thead class="bg-slate-50 border-b text-[10px] uppercase"><tr><th class="px-3 py-2">Peran</th>${MODULES.map(m => `<th class="px-2 py-2 text-center">${MODULE_LABELS[m]}</th>`).join('')}</tr></thead>
                 <tbody class="divide-y divide-slate-100">
-                  ${ROLES.map(r => `
-                    <tr>
-                      <td class="px-3 py-2 font-semibold whitespace-nowrap">${r}</td>
-                      ${MODULES.map(m => {
-                        const p = state.rolePermissions[r][m];
-                        const label = !p.view ? '—' : p.edit ? 'Kelola' : 'Lihat';
-                        const cls = !p.view ? 'bg-slate-100 text-slate-400' : p.edit ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
-                        return `<td class="px-1.5 py-2 text-center"><button onclick="cyclePermission('${r}','${m}')" class="px-2 py-0.5 rounded font-semibold ${cls} hover:opacity-80">${label}</button></td>`;
-                      }).join('')}
-                    </tr>
-                  `).join('')}
+                  ${ROLES.map(r => `<tr><td class="px-3 py-2 font-semibold whitespace-nowrap">${r}</td>${MODULES.map(m => {
+                    const p = state.rolePermissions[r][m];
+                    const label = !p.view ? '—' : p.edit ? 'Kelola' : 'Lihat';
+                    const cls = !p.view ? 'bg-slate-100 text-slate-400' : p.edit ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800';
+                    return `<td class="px-1.5 py-2 text-center"><button onclick="cyclePermission('${r}','${m}')" class="px-2 py-0.5 rounded font-semibold ${cls}">${label}</button></td>`;
+                  }).join('')}</tr>`).join('')}
                 </tbody>
               </table>
             </div>
@@ -1691,39 +1444,119 @@
     }
 
     function openUserModal(id = null) {
-      const u = id ? state.users.find(x => x.id === id) : { name: '', email: '', password: '', role: 'Staf / Relawan', status: 'Aktif' };
-      openModal(id ? 'Edit Pengguna' : 'Tambah Pengguna Baru', `
-        <form onsubmit="saveUser(event, '${id || ''}')" class="space-y-3 text-xs">
-          <div><label class="font-semibold block mb-1">Nama Lengkap</label><input id="u-name" required value="${u.name}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div><label class="font-semibold block mb-1">Email</label><input id="u-email" type="email" required value="${u.email}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
-          <div><label class="font-semibold block mb-1">Kata Sandi</label><input id="u-pass" required value="${u.password}" class="w-full px-3 py-2 border border-slate-300 rounded-xl" /></div>
+      const u = id ? state.users.find(x => x.id === id) : { name:'', email:'', password:'', role:'Koordinator Program', status:'Aktif', programAccess:{} };
+      const isAll = u.role === 'Admin / Mudir' || u.programAccess === 'all';
+      const map = normalizeProgramAccess(u);
+
+      openModal(id ? 'Edit Pengguna & Akses Program' : 'Tambah Pengguna Baru', `
+        <form onsubmit="saveUser(event,'${id||''}')" class="space-y-3 text-xs">
+          <div><label class="font-semibold block mb-1">Nama Lengkap</label><input id="u-name" required value="${u.name}" class="w-full px-3 py-2 border rounded-xl"/></div>
+          <div><label class="font-semibold block mb-1">Email</label><input id="u-email" type="email" required value="${u.email}" class="w-full px-3 py-2 border rounded-xl"/></div>
+          <div><label class="font-semibold block mb-1">Kata Sandi</label><input id="u-pass" required value="${u.password}" class="w-full px-3 py-2 border rounded-xl"/></div>
           <div class="grid grid-cols-2 gap-2">
-            <div><label class="font-semibold block mb-1">Peran</label>
-              <select id="u-role" class="w-full px-3 py-2 border border-slate-300 rounded-xl">${ROLES.map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+            <div><label class="font-semibold block mb-1">Peran</label><select id="u-role" onchange="toggleProgramAccessBox(this.value)" class="w-full px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
+            <div><label class="font-semibold block mb-1">Status</label><select id="u-status" class="w-full px-3 py-2 border rounded-xl"><option ${u.status==='Aktif'?'selected':''}>Aktif</option><option ${u.status==='Nonaktif'?'selected':''}>Nonaktif</option></select></div>
+          </div>
+
+          <div id="u-prog-box" class="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 ${isAll?'opacity-60':''}">
+            <div class="flex items-center justify-between">
+              <label class="font-semibold text-slate-800">Hak Akses per Program</label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 cursor-pointer">
+                <input id="u-prog-all" type="checkbox" ${isAll?'checked':''} onchange="toggleProgramCheckboxes(this.checked)" /> Semua Program (Penuh)
+              </label>
             </div>
-            <div><label class="font-semibold block mb-1">Status</label>
-              <select id="u-status" class="w-full px-3 py-2 border border-slate-300 rounded-xl"><option ${u.status === 'Aktif' ? 'selected' : ''}>Aktif</option><option ${u.status === 'Nonaktif' ? 'selected' : ''}>Nonaktif</option></select>
+            <div class="space-y-1.5 max-h-60 overflow-y-auto scrollbar-thin">
+              ${state.programs.map(p => {
+                const perm = isAll ? { view: true, editProfil: true, editSantri: true, editKas: true } : (map[p.id] || { view: false, editProfil: false, editSantri: false, editKas: false });
+                return `
+                  <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 bg-white border rounded-lg" data-prog-row="${p.id}">
+                    <span class="font-semibold text-slate-800 truncate">${p.name}</span>
+                    <div class="flex flex-wrap items-center gap-2.5 text-[11px]">
+                      <label class="inline-flex items-center gap-1 cursor-pointer">
+                        <input type="checkbox" class="prog-view" ${perm.view?'checked':''} ${isAll?'disabled':''} onchange="syncProgRow('${p.id}')" /> Lihat
+                      </label>
+                      <label class="inline-flex items-center gap-1 cursor-pointer">
+                        <input type="checkbox" class="prog-profil" ${perm.editProfil?'checked':''} ${isAll?'disabled':''} onchange="syncProgRow('${p.id}')" /> Profil/PIC
+                      </label>
+                      <label class="inline-flex items-center gap-1 cursor-pointer">
+                        <input type="checkbox" class="prog-santri" ${perm.editSantri?'checked':''} ${isAll?'disabled':''} onchange="syncProgRow('${p.id}')" /> Edit Santri
+                      </label>
+                      <label class="inline-flex items-center gap-1 cursor-pointer">
+                        <input type="checkbox" class="prog-kas" ${perm.editKas?'checked':''} ${isAll?'disabled':''} onchange="syncProgRow('${p.id}')" /> Edit Kas
+                      </label>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
+
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" onclick="closeModal()" class="px-3 py-1.5 text-slate-600 rounded-lg">Batal</button>
             <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button>
           </div>
         </form>
-      `);
+      `, 'max-w-2xl');
+    }
+
+    function syncProgRow(progId) {
+      const row = document.querySelector(`[data-prog-row="${progId}"]`);
+      if (!row) return;
+      const viewEl = row.querySelector('.prog-view');
+      const profilEl = row.querySelector('.prog-profil');
+      const santriEl = row.querySelector('.prog-santri');
+      const kasEl = row.querySelector('.prog-kas');
+      if (profilEl.checked || santriEl.checked || kasEl.checked) viewEl.checked = true;
+      if (!viewEl.checked) { profilEl.checked = false; santriEl.checked = false; kasEl.checked = false; }
+    }
+
+    function toggleProgramAccessBox(role) {
+      const box = document.getElementById('u-prog-box');
+      const allChk = document.getElementById('u-prog-all');
+      if (role === 'Admin / Mudir') {
+        allChk.checked = true;
+        toggleProgramCheckboxes(true);
+        box.classList.add('opacity-60');
+      } else {
+        box.classList.remove('opacity-60');
+      }
+    }
+
+    function toggleProgramCheckboxes(isAll) {
+      document.querySelectorAll('[data-prog-row]').forEach(row => {
+        row.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+          cb.disabled = isAll;
+          if (isAll) cb.checked = true;
+        });
+      });
     }
 
     function saveUser(e, id) {
       e.preventDefault();
+      const role = document.getElementById('u-role').value;
+      const isAll = role === 'Admin / Mudir' || document.getElementById('u-prog-all').checked;
+      let programAccess = 'all';
+      if (!isAll) {
+        programAccess = {};
+        document.querySelectorAll('[data-prog-row]').forEach(row => {
+          const pid = row.getAttribute('data-prog-row');
+          const editProfil = row.querySelector('.prog-profil').checked;
+          const editSantri = row.querySelector('.prog-santri').checked;
+          const editKas = row.querySelector('.prog-kas').checked;
+          const view = row.querySelector('.prog-view').checked || editProfil || editSantri || editKas;
+          if (view) programAccess[pid] = { view: true, editProfil, editSantri, editKas };
+        });
+      }
+
       const data = {
         id: id || 'u-' + Date.now(), name: document.getElementById('u-name').value.trim(),
         email: document.getElementById('u-email').value.trim().toLowerCase(),
-        password: document.getElementById('u-pass').value, role: document.getElementById('u-role').value,
-        status: document.getElementById('u-status').value
+        password: document.getElementById('u-pass').value, role,
+        status: document.getElementById('u-status').value, programAccess
       };
       if (id) { const idx = state.users.findIndex(x => x.id === id); if (idx > -1) state.users[idx] = data; }
       else state.users.push(data);
-      saveState(); closeModal(); renderApp(); showToast('Pengguna berhasil disimpan!', 'success');
+      saveState(); closeModal(); renderApp(); showToast('Pengguna & akses program disimpan!', 'success');
     }
 
     function deleteUser(id) {
@@ -1742,7 +1575,7 @@
     }
 
     // =========================================================
-    // 16. INIT
+    // 13. INIT
     // =========================================================
     (function init() {
       loadState();

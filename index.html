@@ -210,7 +210,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
@@ -536,6 +536,10 @@
         return showToast('Akun belum terdaftar di database. Hubungi Mudir.', 'warning');
       }
       const data = snap.data();
+      if (data.status && data.status !== 'aktif') {
+  await signOut(fbAuth);
+  return showToast('Akun menunggu verifikasi Mudir.', 'warning');
+}
       const roleMap = { mudir: 'Admin / Mudir', bendahara: 'Bendahara', koordinator: 'Koordinator Program', hrd: 'HRD / SDM', staf: 'Staf / Relawan' };
       const user = {
         id: cred.user.uid,
@@ -571,23 +575,30 @@
   showToast(`Assalamu'alaikum, ${user.name}`, 'success');
 };
     window.handleRegister = async function (e) {
-      e.preventDefault();
-      const entry = {
-        id: 'req-' + Date.now(),
-        name: document.getElementById('reg-name').value.trim(),
-        email: document.getElementById('reg-email').value.trim().toLowerCase(),
-        password: document.getElementById('reg-pass').value,
-        role: document.getElementById('reg-role').value,
-        requestedAt: new Date().toLocaleString('id-ID')
-      };
-      state.pendingUsers = state.pendingUsers || [];
-      state.pendingUsers.unshift(entry);
-      await persistState(`Pengajuan akun baru: ${entry.email}`);
-      e.target.reset();
-      switchAuthTab('login');
-      showToast('Pendaftaran terkirim. Menunggu verifikasi Mudir.', 'success');
-    };
-
+  e.preventDefault();
+  if (!isCloudConnected || !fbAuth) return showToast('Cloud belum terhubung. Hubungi Mudir.', 'warning');
+  const nama = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const password = document.getElementById('reg-pass').value;
+  const roleLabel = document.getElementById('reg-role').value;
+  const roleMap = { 'Bendahara': 'bendahara', 'Koordinator Program': 'koordinator', 'HRD / SDM': 'hrd', 'Staf / Relawan': 'staf' };
+  try {
+    const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
+    await setDoc(doc(fbDb, 'users', cred.user.uid), {
+      nama, email,
+      role: roleMap[roleLabel] || 'staf',
+      status: 'pending',
+      programAccess: {}
+    });
+    await signOut(fbAuth);
+    e.target.reset();
+    switchAuthTab('login');
+    showToast('Pendaftaran terkirim. Menunggu verifikasi Mudir.', 'success');
+  } catch (err) {
+    if (err.code === 'auth/email-already-in-use') return showToast('Email sudah terdaftar. Silakan masuk.', 'warning');
+    showToast('Gagal daftar: ' + err.message, 'error');
+  }
+};
     window.loginDemo = function () {
       currentUser = state.users[0];
       localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));

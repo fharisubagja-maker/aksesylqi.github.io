@@ -27,126 +27,134 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; background: #f1f5f9; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .num { font-variant-numeric: tabular-nums; }
     .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    .fade-in { animation: fadeIn 0.18s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
-    .finance-hero {
-      background: radial-gradient(circle at 85% 15%, rgba(45, 212, 191, 0.28), transparent 45%),
-                  linear-gradient(135deg, #0b4f54 0%, #0f6b6e 48%, #073b40 100%);
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .fade-in { animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 18px -12px rgba(15, 23, 42, 0.08);
     }
     @media print {
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
       #print-area { position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 0; margin: 0; }
-      .thermal-receipt { width: 58mm !important; font-family: monospace !important; font-size: 11px !important; padding: 4px !important; margin: 0 !important; }
+      .thermal-receipt { width: 58mm !important; font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; font-size: 11px !important; line-height: 1.45 !important; padding: 6px !important; margin: 0 !important; }
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased text-sm">
+<body class="antialiased text-sm selection:bg-emerald-100 selection:text-emerald-900">
 
-  <div id="toast-container" class="fixed top-3 right-3 z-50 flex flex-col gap-1.5 max-w-xs"></div>
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
   <div id="print-area" class="hidden"></div>
 
   <!-- AUTH SCREEN -->
   <div id="auth-screen" class="min-h-screen flex flex-col lg:flex-row bg-emerald-950">
-    <div class="relative overflow-hidden lg:w-[55%] p-6 lg:p-12 flex flex-col justify-between text-white bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900">
-      <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 border border-amber-400/20 rotate-45 rounded-[3rem]"></div>
-      <div class="pointer-events-none absolute -top-10 -right-10 w-72 h-72 border border-amber-400/10 rotate-45 rounded-[3rem]"></div>
-      <div class="pointer-events-none absolute -bottom-32 -left-20 w-80 h-80 border border-emerald-400/10 rotate-45 rounded-[3rem]"></div>
+    <div class="relative overflow-hidden lg:w-[56%] p-7 sm:p-10 lg:p-14 flex flex-col justify-between text-white bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950">
+      <div class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 border border-amber-400/20 rotate-45 rounded-[3rem]"></div>
+      <div class="pointer-events-none absolute -top-8 -right-8 w-80 h-80 border border-amber-400/10 rotate-45 rounded-[3rem]"></div>
+      <div class="pointer-events-none absolute -bottom-36 -left-24 w-96 h-96 border border-emerald-400/10 rotate-45 rounded-[3rem]"></div>
 
-      <div class="relative flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 overflow-hidden">
-          <img src="logo.png" alt="Logo YLQI" class="w-full h-full object-contain p-1" onerror="this.style.display='none'" />
+      <div class="relative flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-white/10 border border-amber-400/40 flex items-center justify-center overflow-hidden shadow-inner">
+          <img src="logo.png" alt="Logo YLQI" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'" />
         </div>
         <div>
           <h1 class="font-extrabold text-lg tracking-tight leading-none">Akses YLQI</h1>
-          <p class="text-[11px] text-emerald-200/80 mt-1">Yayasan Literasi Quran Indonesia</p>
+          <p class="text-xs text-emerald-200/80 mt-1">Yayasan Literasi Quran Indonesia</p>
         </div>
       </div>
 
-      <div class="relative my-10 lg:my-0 space-y-5 max-w-lg">
-        <span id="auth-mode-pill" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-800/70 border border-emerald-600/50 text-[11px] font-medium text-emerald-100">
+      <div class="relative my-10 lg:my-0 space-y-5 max-w-xl">
+        <span id="auth-mode-pill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-amber-400/30 text-[11px] font-semibold text-emerald-100 backdrop-blur-sm">
           <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           Mode Lokal / Demo (Siap Hubung Cloud)
         </span>
-        <h2 class="text-3xl lg:text-[2.6rem] lg:leading-[1.15] font-extrabold tracking-tight">
-          Sinkron Lintas Perangkat &amp; Lintas Akun dengan <span class="text-amber-300">Izin per Program.</span>
+        <h2 class="text-3xl sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12] font-extrabold tracking-tight">
+          Tata Kelola Program &amp; Kas dengan <span class="text-amber-300">Izin Terukur.</span>
         </h2>
-        <p class="text-emerald-100/80 text-sm leading-relaxed">
-          Pemisahan hak akses profil/PIC, santri, dan kas per program, antrean verifikasi Mudir, nota thermal, serta audit log.
+        <p class="text-emerald-100/80 text-sm leading-relaxed max-w-lg">
+          Sinkronisasi lintas perangkat dan akun, pemisahan akses profil/PIC, santri, dan kas per program, verifikasi Mudir, nota thermal 58mm, serta audit log.
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-          <div class="rounded-2xl bg-white/5 border border-white/10 backdrop-blur px-3.5 py-3">
-            <i data-lucide="book-open-check" class="w-4 h-4 text-amber-300"></i>
-            <p class="text-xs font-bold mt-2">Program &amp; Santri</p>
-            <p class="text-[11px] text-emerald-100/70 mt-0.5">Profil, PIC, dan capaian belajar</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+          <div class="rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-sm p-4">
+            <div class="w-8 h-8 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center"><i data-lucide="book-open-check" class="w-4 h-4"></i></div>
+            <p class="text-xs font-bold mt-3">Program &amp; Santri</p>
+            <p class="text-[11px] text-emerald-100/70 mt-1 leading-relaxed">PIC, target dana, dan capaian belajar santri</p>
           </div>
-          <div class="rounded-2xl bg-white/5 border border-white/10 backdrop-blur px-3.5 py-3">
-            <i data-lucide="wallet" class="w-4 h-4 text-amber-300"></i>
-            <p class="text-xs font-bold mt-2">Kas per Program</p>
-            <p class="text-[11px] text-emerald-100/70 mt-0.5">Dana terpisah, tidak tercampur</p>
+          <div class="rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-sm p-4">
+            <div class="w-8 h-8 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></div>
+            <p class="text-xs font-bold mt-3">Kas Tertaut Yayasan</p>
+            <p class="text-[11px] text-emerald-100/70 mt-1 leading-relaxed">Rekap per program &amp; kas umum terpisah</p>
           </div>
-          <div class="rounded-2xl bg-white/5 border border-white/10 backdrop-blur px-3.5 py-3">
-            <i data-lucide="shield-check" class="w-4 h-4 text-amber-300"></i>
-            <p class="text-xs font-bold mt-2">Verifikasi Mudir</p>
-            <p class="text-[11px] text-emerald-100/70 mt-0.5">Akun baru menunggu persetujuan</p>
+          <div class="rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-sm p-4">
+            <div class="w-8 h-8 rounded-xl bg-amber-400/15 text-amber-300 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+            <p class="text-xs font-bold mt-3">Verifikasi Mudir</p>
+            <p class="text-[11px] text-emerald-100/70 mt-1 leading-relaxed">Persetujuan akun &amp; kontrol menu granular</p>
           </div>
         </div>
       </div>
 
-      <p class="relative text-[11px] text-emerald-300/60">© 2026 Yayasan Literasi Quran Indonesia • Dana yayasan terpisah dari dana pribadi.</p>
+      <p class="relative text-[11px] text-emerald-200/60">© 2026 Yayasan Literasi Quran Indonesia • Dana yayasan terpisah dari dana pribadi.</p>
     </div>
 
-    <div class="lg:w-[45%] flex items-center justify-center p-5 lg:p-10 bg-slate-50 lg:rounded-l-[2rem] shadow-2xl">
-      <div class="w-full max-w-sm space-y-5">
-        <div>
+    <div class="lg:w-[44%] flex items-center justify-center p-6 sm:p-10 bg-slate-50 lg:rounded-l-[2.25rem] shadow-2xl">
+      <div class="w-full max-w-sm space-y-6">
+        <div class="space-y-1">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Portal Pengurus</p>
           <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight">Assalamu'alaikum</h3>
-          <p class="text-xs text-slate-500 mt-1">Masuk untuk mengelola program, santri, dan kas YLQI.</p>
+          <p class="text-xs text-slate-500">Masuk untuk mengelola program, santri, dan kas YLQI.</p>
         </div>
 
         <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
-          <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm">Masuk</button>
-          <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-600">Daftar (Verifikasi)</button>
+          <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Masuk</button>
+          <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">Daftar (Verifikasi)</button>
         </div>
 
-        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-3.5">
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
             <div class="relative">
-              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="login-email" type="email" required placeholder="nama@ylqi.or.id" class="w-full pl-9 pr-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none" />
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="login-email" type="email" required placeholder="nama@ylqi.or.id" class="w-full pl-10 pr-3.5 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none transition" />
             </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
             <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-9 pr-10 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none" />
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input id="login-password" type="password" required placeholder="••••••••" class="w-full pl-10 pr-10 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none transition" />
               <button type="button" onclick="togglePassword('login-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button>
             </div>
           </div>
-          <button type="submit" class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs shadow-sm shadow-emerald-700/20 transition">Masuk ke Dashboard</button>
+          <button type="submit" class="w-full py-3 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-semibold rounded-xl text-xs shadow-sm shadow-emerald-900/15 transition">Masuk ke Dashboard</button>
         </form>
 
         <form id="form-register" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
-            <input id="reg-name" required placeholder="Nama Pengurus / Pengajar" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+            <input id="reg-name" required placeholder="Nama Pengurus / Pengajar" class="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email</label>
-            <input id="reg-email" type="email" required placeholder="pengurus@ylqi.or.id" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+            <input id="reg-email" type="email" required placeholder="pengurus@ylqi.or.id" class="w-full px-3.5 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
-              <input id="reg-pass" type="password" minlength="6" required placeholder="Min. 6 karakter" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              <input id="reg-pass" type="password" minlength="6" required placeholder="Min. 6 karakter" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1.5">Peran Diusulkan</label>
-              <select id="reg-role" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+              <select id="reg-role" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none">
                 <option>Koordinator Program</option>
                 <option>Bendahara</option>
                 <option>HRD / SDM</option>
@@ -154,84 +162,89 @@
               </select>
             </div>
           </div>
-          <button type="submit" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-emerald-950 font-bold rounded-xl text-xs transition">Ajukan Akun (Menunggu Mudir)</button>
+          <button type="submit" class="w-full py-3 bg-amber-500 hover:bg-amber-600 text-emerald-950 font-bold rounded-xl text-xs shadow-sm transition">Ajukan Akun (Menunggu Mudir)</button>
         </form>
 
-        <p class="text-center">
-          <button onclick="openFirebaseConfigModal()" class="text-[11px] text-slate-400 hover:text-slate-600 underline underline-offset-2">Config Cloud</button>
-        </p>
+        <div class="pt-2 border-t border-slate-200/80 text-center">
+          <button onclick="openFirebaseConfigModal()" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-emerald-700 transition">
+            <i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i> Pengaturan Konfigurasi Cloud
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- MAIN APP SHELL -->
-  <div id="app-shell" class="hidden min-h-screen flex bg-slate-100">
-    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+  <div id="app-shell" class="hidden min-h-screen flex bg-slate-50">
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px] z-30 hidden lg:hidden"></div>
 
-    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-56 bg-emerald-950 text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-      <div class="p-4 flex items-center justify-between border-b border-emerald-800/70">
+    <aside id="sidebar" class="fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-40 w-64 bg-emerald-950 text-white flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="px-4 py-4 flex items-center justify-between border-b border-emerald-800/60">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/35 flex items-center justify-center text-amber-300 shrink-0">
             <i data-lucide="book-open" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <h1 id="sidebar-brand-title" class="font-bold text-xs tracking-tight leading-none truncate">YLQI Cloud</h1>
-            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/80 mt-0.5 truncate">Literasi Quran</p>
+            <h1 id="sidebar-brand-title" class="font-extrabold text-xs tracking-tight leading-none truncate">YLQI Cloud</h1>
+            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/75 mt-1 truncate">Literasi Quran</p>
           </div>
         </div>
-        <button onclick="toggleSidebar(false)" class="lg:hidden text-emerald-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-1 text-emerald-300 hover:text-white rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
 
-      <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto scrollbar-thin" id="sidebar-nav"></nav>
+      <div class="px-3 pt-3 pb-1">
+        <p class="px-2 text-[10px] font-bold uppercase tracking-wider text-emerald-400/70">Menu Utama</p>
+      </div>
+      <nav class="flex-1 px-3 space-y-1 overflow-y-auto scrollbar-thin" id="sidebar-nav"></nav>
 
-      <div class="p-3 border-t border-emerald-800/70 space-y-2">
-        <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg bg-emerald-900/60">
-          <div id="sidebar-avatar" class="w-7 h-7 rounded-full bg-amber-500 text-emerald-950 font-bold text-[10px] flex items-center justify-center shrink-0"></div>
+      <div class="p-3 border-t border-emerald-800/60 space-y-2.5 bg-emerald-950/80">
+        <div class="flex items-center gap-2.5 px-2.5 py-2 rounded-xl bg-white/[0.06] border border-white/10">
+          <div id="sidebar-avatar" class="w-8 h-8 rounded-lg bg-amber-400 text-emerald-950 font-extrabold text-[11px] flex items-center justify-center shrink-0"></div>
           <div class="min-w-0 flex-1">
-            <p id="sidebar-user-name" class="text-[11px] font-semibold truncate"></p>
-            <p id="sidebar-user-role" class="text-[10px] text-amber-300 truncate"></p>
+            <p id="sidebar-user-name" class="text-xs font-bold truncate"></p>
+            <p id="sidebar-user-role" class="text-[10px] text-amber-300 font-medium truncate"></p>
           </div>
         </div>
-        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-100 hover:text-white bg-emerald-900/60 hover:bg-red-600/80 rounded-lg transition">
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-emerald-100 hover:text-white bg-white/[0.05] hover:bg-red-600/90 border border-white/10 rounded-xl transition">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar Akun
         </button>
       </div>
     </aside>
 
-    <div class="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0">
-      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-3 lg:px-6 py-2.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button onclick="toggleSidebar(true)" class="lg:hidden p-1.5 -ml-1 text-slate-600 hover:bg-slate-100 rounded-lg"><i data-lucide="menu" class="w-5 h-5"></i></button>
+    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-6">
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-7 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 -ml-1.5 text-slate-600 hover:bg-slate-100 rounded-xl transition"><i data-lucide="menu" class="w-5 h-5"></i></button>
           <div class="min-w-0">
-            <h2 id="page-title" class="text-sm lg:text-base font-bold text-slate-900 leading-tight truncate">Dashboard</h2>
-            <p id="page-subtitle" class="text-[10px] text-slate-500 hidden sm:block truncate"></p>
+            <h2 id="page-title" class="text-sm lg:text-base font-extrabold text-slate-900 leading-tight truncate tracking-tight">Dashboard</h2>
+            <p id="page-subtitle" class="text-[11px] text-slate-500 hidden sm:block truncate"></p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="openNotificationsModal()" id="notif-btn" class="relative p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hidden" title="Notifikasi &amp; Antrean">
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openNotificationsModal()" id="notif-btn" class="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 border border-transparent hover:border-slate-200 hidden transition" title="Notifikasi &amp; Antrean">
             <i data-lucide="bell" class="w-4 h-4"></i>
-            <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+            <span id="notif-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center num">0</span>
           </button>
-          <button onclick="openFirebaseConfigModal()" id="cloud-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+          <button onclick="openFirebaseConfigModal()" id="cloud-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100/70 transition">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lokal
           </button>
         </div>
       </header>
 
-      <main id="main-content" class="flex-1 p-3 lg:p-5 max-w-7xl w-full mx-auto fade-in"></main>
+      <main id="main-content" class="flex-1 p-4 lg:p-7 max-w-7xl w-full mx-auto fade-in"></main>
     </div>
 
-    <nav id="mobile-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex lg:hidden items-center justify-around py-1.5 shadow-lg"></nav>
+    <nav id="mobile-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 flex lg:hidden items-center justify-around py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]"></nav>
   </div>
 
   <!-- MODAL -->
-  <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-3">
-    <div id="modal-card" class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden fade-in">
-      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
-        <h3 id="modal-title" class="text-sm font-bold text-slate-900">Modal</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+  <div id="modal-overlay" onclick="if(event.target===this) closeModal()" class="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="modal-card" class="card-surface rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-5 py-3.5 border-b border-slate-200/80 flex items-center justify-between bg-slate-50/60">
+        <h3 id="modal-title" class="text-sm font-extrabold text-slate-900 tracking-tight">Modal</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-200/60 transition"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
-      <div id="modal-body" class="p-4 overflow-y-auto scrollbar-thin"></div>
+      <div id="modal-body" class="p-5 overflow-y-auto scrollbar-thin"></div>
     </div>
   </div>
 
@@ -260,7 +273,7 @@
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional & sinkronisasi YLQI' },
       { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Profil/PIC, data santri & arus kas tertaut yayasan' },
-      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Ringkasan keuangan, arus kas unit & nota thermal' },
+      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Kas umum yayasan, kalkulasi program & nota thermal' },
       { id: 'masjid', label: 'Masjid Binaan', icon: 'landmark', subtitle: 'Masjid El Tasnim & Masjid Imamimubin' },
       { id: 'sdm', label: 'SDM & Relawan', icon: 'users', subtitle: 'Data pengurus, pengajar, staf & relawan' },
       { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Filter tanggal, cetak & ekspor CSV' },
@@ -293,9 +306,8 @@
     let financeTypeFilter = 'Semua';
     let financeCategoryFilter = 'Semua';
     let financeProgramFilter = 'Semua';
-    let financeDateFrom = '2026-07-01';
-    let financeDateTo = '2026-12-30';
-    let financeShowAllUnits = false;
+    let financeDateFrom = '';
+    let financeDateTo = '';
     let staffSearch = '';
     let reportTab = 'keuangan';
     let reportDateFrom = '';
@@ -308,22 +320,6 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-    }
-
-    function formatIndoDate(isoStr) {
-      if (!isoStr) return '-';
-      const d = new Date(`${isoStr}T00:00:00`);
-      if (Number.isNaN(d.getTime())) return isoStr;
-      return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    }
-
-    function formatShortRange(fromStr, toStr) {
-      const f = fromStr ? new Date(`${fromStr}T00:00:00`) : null;
-      const t = toStr ? new Date(`${toStr}T00:00:00`) : null;
-      const opts = { day: 'numeric', month: 'short', year: 'numeric' };
-      const a = f && !Number.isNaN(f.getTime()) ? f.toLocaleDateString('id-ID', opts) : 'Awal';
-      const b = t && !Number.isNaN(t.getTime()) ? t.toLocaleDateString('id-ID', opts) : 'Sekarang';
-      return `${a} – ${b}`;
     }
 
     function normalizeStatus(status) {
@@ -362,7 +358,7 @@
           'Staf / Relawan': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, masjid:{view:true,edit:false}, sdm:{view:false,edit:false}, laporan:{view:false,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} }
         },
         categories: {
-          Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'SPP / Syahriah', 'Lain-lain'],
+          Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'Lain-lain'],
           Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan']
         },
         users: [
@@ -382,9 +378,6 @@
           { id: 't-1', date: '2026-12-28', type: 'Pemasukan', category: 'Wakaf', description: 'Wakaf Tunai Takhosus', amount: 25000000, programId: 'p-5', mosqueId: '' },
           { id: 't-2', date: '2026-12-25', type: 'Pemasukan', category: 'Donasi', description: 'Donasi KB Liquid', amount: 6500000, programId: 'p-1', mosqueId: '' },
           { id: 't-3', date: '2026-12-22', type: 'Pengeluaran', category: 'Operasional', description: 'Listrik & ATK Sekretariat', amount: 1800000, programId: '', mosqueId: '' }
-        ],
-        invoices: [
-          { id: 'inv-1', date: '2026-12-20', programId: 'p-1', studentName: 'Aisyah Putri', title: 'SPP KB Liquid Des 2026', amount: 350000, status: 'Belum Lunas' }
         ],
         mosques: [
           { id: 'm-1', name: 'Masjid El Tasnim', address: 'Ciampea, Bogor', imam: 'Ustadz Farhan', programs: ['Kajian Subuh Ahad'], activities: [{ id: 'act-1', date: '2026-12-27', title: 'Kajian Tafsir Rutin', notes: 'Dihadiri jamaah sekitar' }] },
@@ -416,7 +409,7 @@
 
     function renderProgramAccessBadges(user) {
       if (user.role === 'Admin / Mudir' || user.programAccess === 'all') {
-        return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Semua Program</span>';
+        return '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[10px] font-semibold">Semua Program</span>';
       }
       const map = normalizeProgramAccess(user);
       const entries = Object.entries(map).filter(([, perm]) => perm.view);
@@ -430,7 +423,7 @@
           perm.editSantri ? 'Santri' : '',
           perm.editKas ? 'Kas' : ''
         ].filter(Boolean).join('/');
-        return `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px]">${escapeHtml(pName)}${tags ? ` (${tags})` : ''}</span>`;
+        return `<span class="px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200/80 text-[10px] font-medium">${escapeHtml(pName)}${tags ? ` (${tags})` : ''}</span>`;
       }).join('')}</div>`;
     }
 
@@ -439,7 +432,6 @@
       state.categories = state.categories || {};
       state.categories.Pemasukan = Array.from(new Set([...def.Pemasukan, ...(state.categories.Pemasukan || [])]));
       state.categories.Pengeluaran = Array.from(new Set([...def.Pengeluaran, ...(state.categories.Pengeluaran || [])]));
-      state.invoices = state.invoices || [];
     }
 
     function loadLocalState() {
@@ -564,11 +556,11 @@
       const pill = document.getElementById('auth-mode-pill');
       if (!badge) return;
       if (isCloudConnected) {
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100/70 transition';
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Sync';
         if (pill) pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Firebase Cloud Aktif';
       } else {
-        badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80 hover:bg-amber-100/70 transition';
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lokal';
         if (pill) pill.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Mode Lokal / Demo (Siap Hubung Cloud)';
       }
@@ -577,17 +569,31 @@
     window.openFirebaseConfigModal = function () {
       const cfg = getFirebaseConfig() || {};
       openModal('Konfigurasi Firebase Cloud Sync', `
-        <form onsubmit="saveFirebaseConfig(event)" class="space-y-2.5 text-xs">
-          <p class="text-[11px] text-slate-500">Isi kredensial proyek Firebase Anda untuk sinkronisasi lintas perangkat &amp; lintas akun.</p>
-          <input id="fb-apiKey" required placeholder="apiKey" value="${escapeHtml(cfg.apiKey || '')}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="fb-authDomain" placeholder="authDomain (opsional)" value="${escapeHtml(cfg.authDomain || '')}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="fb-projectId" required placeholder="projectId" value="${escapeHtml(cfg.projectId || '')}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="fb-appId" required placeholder="appId" value="${escapeHtml(cfg.appId || '')}" class="w-full px-3 py-2 border rounded-xl" />
-          <div class="flex justify-between pt-2">
-            <button type="button" onclick="clearFirebaseConfig()" class="px-3 py-1.5 text-red-600 font-semibold">Reset Lokal</button>
+        <form onsubmit="saveFirebaseConfig(event)" class="space-y-3 text-xs">
+          <p class="text-[11px] text-slate-500 leading-relaxed">Isi kredensial proyek Firebase untuk sinkronisasi lintas perangkat &amp; lintas akun secara real-time.</p>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">API Key</label>
+            <input id="fb-apiKey" required placeholder="apiKey" value="${escapeHtml(cfg.apiKey || '')}" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Auth Domain</label>
+            <input id="fb-authDomain" placeholder="authDomain (opsional)" value="${escapeHtml(cfg.authDomain || '')}" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Project ID</label>
+              <input id="fb-projectId" required placeholder="projectId" value="${escapeHtml(cfg.projectId || '')}" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">App ID</label>
+              <input id="fb-appId" required placeholder="appId" value="${escapeHtml(cfg.appId || '')}" class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600/30 focus:border-emerald-600 focus:outline-none" />
+            </div>
+          </div>
+          <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+            <button type="button" onclick="clearFirebaseConfig()" class="px-3 py-1.5 text-red-600 hover:bg-red-50 rounded-lg font-semibold transition">Reset Lokal</button>
             <div class="flex gap-2">
-              <button type="button" onclick="closeModal()" class="px-3 py-1.5 text-slate-600">Batal</button>
-              <button type="submit" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg font-semibold">Simpan &amp; Hubungkan</button>
+              <button type="button" onclick="closeModal()" class="px-3 py-1.5 text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+              <button type="submit" class="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-semibold transition">Simpan &amp; Hubungkan</button>
             </div>
           </div>
         </form>
@@ -712,9 +718,14 @@
 
     function showToast(msg, type = 'info') {
       const c = document.getElementById('toast-container');
-      const cls = { success: 'bg-emerald-800 text-white', error: 'bg-red-700 text-white', warning: 'bg-amber-600 text-white', info: 'bg-slate-800 text-white' };
+      const cls = {
+        success: 'bg-emerald-900 text-white border border-emerald-700',
+        error: 'bg-red-700 text-white border border-red-600',
+        warning: 'bg-amber-600 text-white border border-amber-500',
+        info: 'bg-slate-900 text-white border border-slate-700'
+      };
       const el = document.createElement('div');
-      el.className = `px-3 py-2 rounded-xl shadow-lg text-xs font-medium fade-in ${cls[type] || cls.info}`;
+      el.className = `px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-semibold fade-in ${cls[type] || cls.info}`;
       el.textContent = msg;
       c.appendChild(el);
       setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
@@ -723,7 +734,7 @@
     function openModal(title, html, size = 'max-w-lg') {
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = html;
-      document.getElementById('modal-card').className = `bg-white rounded-2xl shadow-xl w-full ${size} max-h-[92vh] flex flex-col overflow-hidden fade-in`;
+      document.getElementById('modal-card').className = `card-surface rounded-2xl w-full ${size} max-h-[90vh] flex flex-col overflow-hidden fade-in`;
       const o = document.getElementById('modal-overlay');
       o.classList.remove('hidden'); o.classList.add('flex');
       lucide.createIcons();
@@ -748,8 +759,8 @@
       const isLogin = tab === 'login';
       document.getElementById('form-login').classList.toggle('hidden', !isLogin);
       document.getElementById('form-register').classList.toggle('hidden', isLogin);
-      document.getElementById('tab-login').className = isLogin ? 'py-1.5 rounded-lg bg-white text-slate-900 shadow-sm' : 'py-1.5 rounded-lg text-slate-600';
-      document.getElementById('tab-register').className = !isLogin ? 'py-1.5 rounded-lg bg-white text-slate-900 shadow-sm' : 'py-1.5 rounded-lg text-slate-600';
+      document.getElementById('tab-login').className = isLogin ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('tab-register').className = !isLogin ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
     };
 
     window.handleLogin = async function (e) {
@@ -920,8 +931,8 @@
       } else notifBtn.classList.add('hidden');
 
       document.getElementById('sidebar-nav').innerHTML = NAV_ITEMS.filter(i => canView(i.id)).map(i => `
-        <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700 text-white' : 'text-emerald-100/80 hover:bg-emerald-900/70'}">
-          <i data-lucide="${i.icon}" class="w-4 h-4 ${activePage === i.id ? 'text-amber-300' : ''}"></i><span class="truncate">${escapeHtml(i.label)}</span>
+        <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
+          <i data-lucide="${i.icon}" class="w-4 h-4 shrink-0 ${activePage === i.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
@@ -936,7 +947,7 @@
           ];
 
       document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.filter(i => canView(i.id)).map(i => `
-        <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold ${activePage === i.id ? 'text-emerald-700' : 'text-slate-400'}">
+        <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition ${activePage === i.id ? 'text-emerald-700 bg-emerald-50' : 'text-slate-400'}">
           <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${escapeHtml(i.label)}</span>
         </button>
       `).join('');
@@ -965,7 +976,6 @@
 
       lucide.createIcons();
       if (activePage === 'dashboard') initChart();
-      if (activePage === 'keuangan') initFinanceTrendChart();
     }
 
     function renderDashboard() {
@@ -977,100 +987,109 @@
       const pendingCount = isAdmin() ? getPendingQueue().length : 0;
       const recent = [...scopedTxs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
       const stats = [
-        { label: 'Pemasukan', value: formatShort(inc), icon: 'trending-up', cls: 'text-emerald-700 bg-emerald-50' },
-        { label: 'Pengeluaran', value: formatShort(out), icon: 'trending-down', cls: 'text-red-600 bg-red-50' },
-        { label: 'Santri Diakses', value: santri, icon: 'users', cls: 'text-sky-700 bg-sky-50' },
-        { label: 'Antrean Mudir', value: pendingCount, icon: 'shield-check', cls: 'text-amber-600 bg-amber-50' }
+        { label: 'Pemasukan', value: formatShort(inc), icon: 'trending-up', cls: 'text-emerald-700 bg-emerald-50 border-emerald-100', bar: 'bg-emerald-600' },
+        { label: 'Pengeluaran', value: formatShort(out), icon: 'trending-down', cls: 'text-red-600 bg-red-50 border-red-100', bar: 'bg-red-500' },
+        { label: 'Santri Diakses', value: santri, icon: 'users', cls: 'text-sky-700 bg-sky-50 border-sky-100', bar: 'bg-sky-600' },
+        { label: 'Antrean Mudir', value: pendingCount, icon: 'shield-check', cls: 'text-amber-700 bg-amber-50 border-amber-100', bar: 'bg-amber-500' }
       ];
 
       return `
-        <div class="space-y-4">
-          <div class="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-800 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-            <div class="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full bg-amber-400/10 blur-2xl"></div>
-            <div class="relative space-y-1">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-emerald-100">
+        <div class="space-y-5">
+          <div class="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-2xl p-6 flex flex-wrap items-center justify-between gap-5 shadow-sm">
+            <div class="pointer-events-none absolute -right-12 -top-12 w-52 h-52 rounded-full bg-amber-400/10 blur-2xl"></div>
+            <div class="relative space-y-1.5">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-[10px] font-semibold text-emerald-100">
                 <i data-lucide="sparkles" class="w-3 h-3 text-amber-300"></i> ${escapeHtml(state.profile.shortName)} Executive Overview
               </span>
-              <p class="text-xs text-emerald-200">Assalamu'alaikum, <strong>${escapeHtml(currentUser.name)}</strong></p>
-              <p class="text-2xl lg:text-3xl font-extrabold text-amber-300 tracking-tight">${formatRupiah(inc - out)}</p>
-              <p class="text-[11px] text-emerald-100/80">Saldo Kas Bersih Ter-scope • ${progs.length} Program Aktif Diakses</p>
+              <p class="text-xs text-emerald-200/90">Assalamu'alaikum, <strong class="text-white">${escapeHtml(currentUser.name)}</strong></p>
+              <p class="text-2xl lg:text-3xl font-extrabold text-amber-300 tracking-tight num">${formatRupiah(inc - out)}</p>
+              <p class="text-[11px] text-emerald-100/75">Saldo Kas Bersih Ter-scope • ${progs.length} Program Aktif Diakses</p>
             </div>
-            <div class="relative flex flex-wrap items-center gap-2">
-              <button onclick="openTxModal('','','Pemasukan')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-400 text-emerald-950 rounded-xl text-xs font-bold shadow-sm transition">+ Transaksi</button>
-              <button onclick="navigate('program')" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-semibold transition">Kelola Program</button>
+            <div class="relative flex flex-wrap items-center gap-2.5">
+              <button onclick="openTxModal('','','Pemasukan')" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-xl text-xs font-bold shadow-sm transition">+ Catat Transaksi</button>
+              <button onclick="navigate('program')" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-xs font-semibold transition">Kelola Program</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
             ${stats.map(s => `
-              <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 flex items-center gap-3 shadow-sm">
-                <div class="w-10 h-10 rounded-xl ${s.cls} flex items-center justify-center shrink-0"><i data-lucide="${s.icon}" class="w-4 h-4"></i></div>
-                <div class="min-w-0">
-                  <p class="text-[10px] text-slate-400 font-semibold uppercase truncate">${s.label}</p>
-                  <p class="text-base font-extrabold text-slate-900">${s.value}</p>
+              <div class="card-surface rounded-2xl p-4 relative overflow-hidden">
+                <div class="absolute inset-x-0 top-0 h-0.5 ${s.bar}"></div>
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl border ${s.cls} flex items-center justify-center shrink-0"><i data-lucide="${s.icon}" class="w-4 h-4"></i></div>
+                  <div class="min-w-0">
+                    <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider truncate">${s.label}</p>
+                    <p class="text-base lg:text-lg font-extrabold text-slate-900 num mt-0.5">${s.value}</p>
+                  </div>
                 </div>
               </div>
             `).join('')}
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
-            <div class="lg:col-span-3 bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
-              <div class="flex justify-between items-center mb-3">
-                <h3 class="text-xs font-bold text-slate-900">Saldo &amp; Target per Program</h3>
-                <button onclick="navigate('program')" class="text-[11px] font-semibold text-emerald-700 hover:underline">Semua Program</button>
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+            <div class="lg:col-span-3 card-surface rounded-2xl p-5">
+              <div class="flex justify-between items-center mb-3.5">
+                <div>
+                  <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Saldo &amp; Target per Program</h3>
+                  <p class="text-[11px] text-slate-400">Klik program untuk melihat detail kas &amp; santri</p>
+                </div>
+                <button onclick="navigate('program')" class="text-xs font-semibold text-emerald-700 hover:underline">Semua →</button>
               </div>
-              <div class="space-y-3">
+              <div class="space-y-2.5">
                 ${progs.map(p => {
                   const bal = getProgramBalance(p.id);
                   const pct = p.targetFund > 0 ? Math.min(100, Math.round((bal.inc / p.targetFund) * 100)) : 0;
                   return `
-                    <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; navigate('program')" class="w-full text-left group p-2 rounded-lg hover:bg-slate-50 transition">
+                    <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; navigate('program')" class="w-full text-left group p-3 rounded-xl border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/30 transition">
                       <div class="flex justify-between items-baseline gap-2">
-                        <span class="text-xs font-bold text-slate-800 group-hover:text-emerald-700 truncate">${escapeHtml(p.name)}</span>
-                        <span class="text-xs font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</span>
+                        <span class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">${escapeHtml(p.name)}</span>
+                        <span class="text-xs font-extrabold num ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</span>
                       </div>
-                      <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                      <div class="flex justify-between text-[10px] text-slate-400 mt-1 num">
                         <span>PIC: ${escapeHtml(p.pic)} • ${(p.students||[]).length} Santri</span>
                         <span>${pct}% target ${formatShort(p.targetFund)}</span>
                       </div>
-                      <div class="h-1.5 bg-slate-100 rounded-full mt-1.5 overflow-hidden">
-                        <div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div>
+                      <div class="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                        <div class="h-full bg-emerald-600 rounded-full transition-all" style="width:${pct}%"></div>
                       </div>
                     </button>
                   `;
-                }).join('') || '<p class="text-xs text-slate-400">Belum ada program yang bisa diakses.</p>'}
+                }).join('') || '<p class="text-xs text-slate-400 py-4 text-center">Belum ada program yang bisa diakses.</p>'}
               </div>
             </div>
 
-            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
-              <div class="flex justify-between items-center mb-3">
-                <h3 class="text-xs font-bold text-slate-900">Transaksi Terakhir</h3>
-                <button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-emerald-700 hover:underline">Semua</button>
+            <div class="lg:col-span-2 card-surface rounded-2xl p-5">
+              <div class="flex justify-between items-center mb-3.5">
+                <div>
+                  <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Transaksi Terakhir</h3>
+                  <p class="text-[11px] text-slate-400">Aktivitas arus kas terbaru</p>
+                </div>
+                ${canView('keuangan') ? '<button onclick="navigate(\'keuangan\')" class="text-xs font-semibold text-emerald-700 hover:underline">Semua</button>' : ''}
               </div>
-              <div class="space-y-2.5">
+              <div class="space-y-3">
                 ${recent.map(t => {
                   const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Kas Umum Yayasan');
                   const masuk = t.type === 'Pemasukan';
                   return `
-                    <div class="flex items-center gap-2.5">
-                      <div class="w-8 h-8 rounded-lg ${masuk ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'} flex items-center justify-center shrink-0">
+                    <div class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition">
+                      <div class="w-9 h-9 rounded-xl ${masuk ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-red-50 text-red-600 border border-red-100'} flex items-center justify-center shrink-0">
                         <i data-lucide="${masuk ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
                       </div>
                       <div class="min-w-0 flex-1">
-                        <p class="text-xs font-semibold truncate">${escapeHtml(t.description)}</p>
-                        <p class="text-[10px] text-slate-400">${escapeHtml(t.date)} • ${escapeHtml(pName)}</p>
+                        <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(t.description)}</p>
+                        <p class="text-[10px] text-slate-400 truncate">${escapeHtml(t.date)} • ${escapeHtml(pName)}</p>
                       </div>
-                      <span class="text-xs font-bold ${masuk ? 'text-emerald-700' : 'text-red-600'}">${masuk ? '+' : '-'}${formatShort(t.amount)}</span>
+                      <span class="text-xs font-extrabold num whitespace-nowrap ${masuk ? 'text-emerald-700' : 'text-red-600'}">${masuk ? '+' : '-'}${formatShort(t.amount)}</span>
                     </div>
                   `;
-                }).join('') || '<p class="text-xs text-slate-400">Belum ada transaksi.</p>'}
+                }).join('') || '<p class="text-xs text-slate-400 py-4 text-center">Belum ada transaksi.</p>'}
               </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border border-slate-200/80 p-4 shadow-sm">
-            <h3 class="text-xs font-bold text-slate-900 mb-2">Arus Kas per Bulan</h3>
-            <div class="h-44 relative"><canvas id="cash-chart"></canvas></div>
+          <div class="card-surface rounded-2xl p-5">
+            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider mb-3">Arus Kas per Bulan</h3>
+            <div class="h-48 relative"><canvas id="cash-chart"></canvas></div>
           </div>
         </div>
       `;
@@ -1093,14 +1112,14 @@
         data: {
           labels,
           datasets: [
-            { label: 'Masuk', data: labels.map(l => map[l].in), backgroundColor: '#059669', borderRadius: 4, maxBarThickness: 36 },
-            { label: 'Keluar', data: labels.map(l => map[l].out), backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 36 }
+            { label: 'Masuk', data: labels.map(l => map[l].in), backgroundColor: '#059669', borderRadius: 6, maxBarThickness: 38 },
+            { label: 'Keluar', data: labels.map(l => map[l].out), backgroundColor: '#f59e0b', borderRadius: 6, maxBarThickness: 38 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
           scales: {
             y: { ticks: { callback: (v) => formatShort(v), font: { size: 10 } }, grid: { color: '#f1f5f9' } },
             x: { ticks: { font: { size: 10 } }, grid: { display: false } }
@@ -1109,369 +1128,16 @@
       });
     }
 
-    function getFilteredFinanceTransactions() {
-      return getScopedTransactions().filter(t => {
-        const mS = !financeSearch || (t.description || '').toLowerCase().includes(financeSearch.toLowerCase()) || (t.category || '').toLowerCase().includes(financeSearch.toLowerCase());
-        const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
-        const mC = financeCategoryFilter === 'Semua' || (t.category || 'Umum') === financeCategoryFilter;
-        const mP = financeProgramFilter === 'Semua' || t.programId === financeProgramFilter;
-        const mFrom = !financeDateFrom || (t.date || '') >= financeDateFrom;
-        const mTo = !financeDateTo || (t.date || '') <= financeDateTo;
-        return mS && mT && mC && mP && mFrom && mTo;
-      });
-    }
-
-    function initFinanceTrendChart() {
-      const ctx = document.getElementById('finance-trend-chart');
-      if (!ctx) return;
-      const txs = getFilteredFinanceTransactions();
-      const months = ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
-      const labels = ['Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
-      const values = months.map(m => txs.filter(t => t.type === 'Pemasukan' && (t.date || '').startsWith(m)).reduce((s, t) => s + Number(t.amount), 0));
-
-      const g = ctx.getContext('2d').createLinearGradient(0, 0, 0, 120);
-      g.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
-      g.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
-
-      charts.financeTrend = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [{
-            data: values,
-            borderColor: 'rgba(255, 255, 255, 0.9)',
-            borderWidth: 2,
-            fill: true,
-            backgroundColor: g,
-            tension: 0.35,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            pointHoverBackgroundColor: '#fbbf24'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false }, tooltip: { callbacks: { label: (item) => formatRupiah(item.raw) } } },
-          scales: {
-            x: { display: false },
-            y: { display: false, beginAtZero: true }
-          }
-        }
-      });
-    }
-
-    function renderKeuangan() {
-      const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
-      const allCats = Array.from(new Set([...(state.categories?.Pemasukan || []), ...(state.categories?.Pengeluaran || [])]));
-      const rows = getFilteredFinanceTransactions().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-      const totalInc = rows.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
-      const totalOut = rows.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
-      const surplus = totalInc - totalOut;
-      const ratioPct = totalInc > 0 ? Math.max(4, Math.min(100, Math.round((surplus / totalInc) * 100))) : 0;
-
-      const accessibleProgs = getAccessiblePrograms();
-      const visibleProgs = financeShowAllUnits ? accessibleProgs : accessibleProgs.slice(0, 3);
-      const presetPid = financeProgramFilter !== 'Semua' ? financeProgramFilter : (kasProgs[0]?.id || '');
-
-      return `
-        <div class="space-y-4">
-          <!-- Header & Filter Section -->
-          <div class="bg-gradient-to-b from-teal-50/70 to-white rounded-2xl border border-teal-100/90 p-4 lg:p-5 space-y-4 shadow-sm">
-            <div class="space-y-1">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200/80 text-[11px] font-semibold">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-teal-600"></i> Keuangan Yayasan
-              </span>
-              <h3 class="text-xl lg:text-2xl font-extrabold text-slate-900 tracking-tight">Ringkasan Keuangan</h3>
-              <p class="text-xs text-slate-500">Semua uang masuk, uang keluar, dan tagihan seluruh unit dalam satu layar.</p>
-            </div>
-
-            <div class="flex flex-wrap items-stretch gap-2.5">
-              <div class="flex items-center bg-white border border-slate-200 rounded-xl px-3 py-1.5 divide-x divide-slate-200 shadow-2xs">
-                <div class="pr-3">
-                  <label class="block text-[10px] font-semibold text-slate-400">Dari</label>
-                  <div class="flex items-center gap-1.5 mt-0.5">
-                    <input id="fin-from" type="date" value="${escapeHtml(financeDateFrom)}" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none" />
-                  </div>
-                  <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatIndoDate(financeDateFrom))}</p>
-                </div>
-                <div class="pl-3">
-                  <label class="block text-[10px] font-semibold text-slate-400">Sampai</label>
-                  <div class="flex items-center gap-1.5 mt-0.5">
-                    <input id="fin-to" type="date" value="${escapeHtml(financeDateTo)}" class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none" />
-                  </div>
-                  <p class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(formatIndoDate(financeDateTo))}</p>
-                </div>
-              </div>
-
-              <div class="bg-white border border-slate-200 rounded-xl px-3.5 py-2 flex flex-col justify-center min-w-[165px]">
-                <label class="text-[10px] font-semibold text-slate-400 flex items-center gap-1">
-                  <i data-lucide="building" class="w-3 h-3 text-slate-400"></i> Unit / Program
-                </label>
-                <select id="fin-prog-select" onchange="financeProgramFilter=this.value; renderApp()" class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none mt-0.5">
-                  <option value="Semua" ${financeProgramFilter==='Semua'?'selected':''}>Semua unit</option>
-                  ${accessibleProgs.map(p => `<option value="${escapeHtml(p.id)}" ${financeProgramFilter===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
-                </select>
-              </div>
-
-              <button onclick="applyFinanceDateFilter()" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white hover:bg-teal-50 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition self-center">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-teal-700"></i> Perbarui
-              </button>
-            </div>
-          </div>
-
-          <!-- Hero Card + Mau melakukan apa? -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-7 finance-hero text-white rounded-3xl p-5 lg:p-6 flex flex-col justify-between shadow-lg relative overflow-hidden">
-              <div class="space-y-3">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-teal-100">
-                    <i data-lucide="wallet" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-xs font-semibold text-teal-100">Uang tersedia di Kas &amp; Bank</span>
-                </div>
-
-                <div>
-                  <p class="text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums">${formatRupiah(surplus)}</p>
-                  <p class="text-xs text-teal-100/80 mt-1">Periode ${escapeHtml(formatShortRange(financeDateFrom, financeDateTo))}</p>
-                </div>
-
-                <div class="pt-1">
-                  <p class="text-[11px] text-teal-100/85 mb-1.5">Uang masuk tiap bulan</p>
-                  <div class="h-24 w-full relative">
-                    <canvas id="finance-trend-chart"></canvas>
-                  </div>
-                  <div class="flex justify-between text-[10px] text-teal-100/75 mt-1">
-                    <span>Jul</span>
-                    <span>Des</span>
-                  </div>
-                  <div class="h-1.5 w-full bg-white/15 rounded-full mt-2 overflow-hidden flex items-center">
-                    <div class="h-full bg-emerald-300 rounded-full" style="width:${ratioPct}%"></div>
-                    <span class="w-2 h-2 rounded-full bg-amber-300 -ml-1"></span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-5">
-                <div class="rounded-2xl bg-black/15 border border-white/15 px-3.5 py-3">
-                  <p class="text-[11px] text-teal-100/80 flex items-center gap-1">
-                    <i data-lucide="arrow-down-left" class="w-3.5 h-3.5 text-emerald-300"></i> Uang masuk
-                  </p>
-                  <p class="text-sm font-extrabold mt-1 tabular-nums">${formatRupiah(totalInc)}</p>
-                </div>
-                <div class="rounded-2xl bg-black/15 border border-white/15 px-3.5 py-3">
-                  <p class="text-[11px] text-teal-100/80 flex items-center gap-1">
-                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-amber-300"></i> Uang keluar
-                  </p>
-                  <p class="text-sm font-extrabold mt-1 tabular-nums">${formatRupiah(totalOut)}</p>
-                </div>
-                <div class="rounded-2xl bg-black/15 border border-white/15 px-3.5 py-3">
-                  <p class="text-[11px] text-teal-100/80">Surplus</p>
-                  <p class="text-sm font-extrabold mt-1 tabular-nums ${surplus >= 0 ? 'text-emerald-300' : 'text-amber-300'}">${formatRupiah(surplus)}</p>
-                </div>
-              </div>
-            </div>
-
-            <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 flex flex-col justify-between shadow-sm">
-              <div class="space-y-3">
-                <h4 class="text-sm font-extrabold text-slate-900">Mau melakukan apa?</h4>
-
-                <button onclick="openTxModal('${escapeHtml(presetPid)}','','Pemasukan')" class="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 hover:bg-teal-50/40 transition group">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center shrink-0">
-                      <i data-lucide="arrow-down-left" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <p class="text-xs font-extrabold text-slate-900 group-hover:text-teal-800">Terima Pembayaran</p>
-                      <p class="text-[11px] text-slate-500 truncate">Catat uang yang dibayar santri / donatur</p>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0"></i>
-                </button>
-
-                <button onclick="openTxModal('${escapeHtml(presetPid)}','','Pengeluaran')" class="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 hover:bg-teal-50/40 transition group">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
-                      <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <p class="text-xs font-extrabold text-slate-900 group-hover:text-teal-800">Catat Pengeluaran</p>
-                      <p class="text-[11px] text-slate-500 truncate">Catat uang yang keluar</p>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0"></i>
-                </button>
-
-                <button onclick="openInvoiceModal('${escapeHtml(presetPid)}')" class="w-full text-left flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200/90 hover:border-teal-400 hover:bg-teal-50/40 transition group">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                      <i data-lucide="plus" class="w-5 h-5"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <p class="text-xs font-extrabold text-slate-900 group-hover:text-teal-800">Buat Tagihan</p>
-                      <p class="text-[11px] text-slate-500 truncate">Tagihan SPP / syahriah atau lainnya</p>
-                    </div>
-                  </div>
-                  <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 group-hover:text-teal-700 shrink-0"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Keuangan per Unit / Program -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 lg:p-5 space-y-3 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h4 class="text-sm font-extrabold text-slate-900">Keuangan per Unit / Program</h4>
-                <p class="text-[11px] text-slate-500">Bandingkan semua unit. Klik salah satu untuk membuka laporannya.</p>
-              </div>
-              ${accessibleProgs.length > 3 ? `
-                <button onclick="financeShowAllUnits=!financeShowAllUnits; renderApp()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold">
-                  ${financeShowAllUnits ? 'Ringkas' : 'Lihat Semua'} <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-                </button>
-              ` : ''}
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${visibleProgs.map(p => {
-                const bal = getProgramBalance(p.id);
-                return `
-                  <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; navigate('program')" class="text-left border border-slate-200/90 hover:border-teal-500 rounded-2xl p-3.5 bg-slate-50/60 hover:bg-teal-50/30 transition">
-                    <div class="flex justify-between items-start gap-2">
-                      <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</span>
-                      <span class="text-xs font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatShort(bal.net)}</span>
-                    </div>
-                    <p class="text-[10px] text-slate-500 mt-1">Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)}</p>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Filter Lanjutan & Tabel Transaksi -->
-          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm text-xs">
-            <div class="px-4 py-3 border-b flex flex-wrap gap-2 justify-between items-center bg-slate-50/70">
-              <div class="flex flex-wrap gap-1.5">
-                <input value="${escapeHtml(financeSearch)}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari keterangan / kategori..." class="px-2.5 py-1.5 text-[11px] border rounded-lg bg-white w-44" />
-                <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border rounded-lg bg-white">
-                  <option ${financeTypeFilter==='Semua'?'selected':''}>Semua</option>
-                  <option ${financeTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option>
-                  <option ${financeTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option>
-                </select>
-                <select onchange="financeCategoryFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border rounded-lg bg-white">
-                  <option value="Semua">Semua Kategori</option>
-                  ${allCats.map(c => `<option ${financeCategoryFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}
-                </select>
-              </div>
-              <button onclick="openCategoryModal()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold">+ Kategori</button>
-            </div>
-
-            <div class="overflow-x-auto">
-              <table class="w-full text-[11px] text-left">
-                <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
-                  <tr>
-                    <th class="px-3 py-2">Tanggal</th>
-                    <th class="px-3 py-2">Keterangan</th>
-                    <th class="px-3 py-2">Kategori</th>
-                    <th class="px-3 py-2 text-right">Nominal</th>
-                    <th class="px-3 py-2 text-right">Thermal</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y">
-                  ${rows.map(t => {
-                    const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
-                    return `
-                      <tr>
-                        <td class="px-3 py-2 text-slate-500 whitespace-nowrap">${escapeHtml(t.date)}</td>
-                        <td class="px-3 py-2 font-medium">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700">(${escapeHtml(pName)})</span></td>
-                        <td class="px-3 py-2 text-slate-600">${escapeHtml(t.category || 'Umum')}</td>
-                        <td class="px-3 py-2 text-right font-bold whitespace-nowrap ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
-                        <td class="px-3 py-2 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Cetak</button></td>
-                      </tr>
-                    `;
-                  }).join('') || '<tr><td colspan="5" class="px-4 py-4 text-slate-400 text-center">Tidak ada transaksi sesuai filter.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          ${(state.invoices || []).length ? `
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2 shadow-sm text-xs">
-              <h4 class="font-extrabold text-slate-900">Daftar Tagihan (${state.invoices.length})</h4>
-              <div class="divide-y">
-                ${state.invoices.map(inv => {
-                  const pName = state.programs.find(p => p.id === inv.programId)?.name || 'Umum';
-                  return `
-                    <div class="py-2 flex flex-wrap justify-between items-center gap-2">
-                      <div>
-                        <strong class="text-slate-900">${escapeHtml(inv.title)}</strong>
-                        <span class="text-[10px] text-slate-500">• ${escapeHtml(inv.studentName)} (${escapeHtml(pName)})</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <span class="font-bold text-slate-800">${formatRupiah(inv.amount)}</span>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${inv.status === 'Lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${escapeHtml(inv.status)}</span>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    window.applyFinanceDateFilter = function () {
-      financeDateFrom = document.getElementById('fin-from')?.value || '';
-      financeDateTo = document.getElementById('fin-to')?.value || '';
-      financeProgramFilter = document.getElementById('fin-prog-select')?.value || 'Semua';
-      renderApp();
-      showToast('Ringkasan keuangan diperbarui.', 'info');
-    };
-
-    window.openInvoiceModal = function (presetPid = '') {
-      const progs = getAccessiblePrograms();
-      openModal('Buat Tagihan SPP / Program', `
-        <form onsubmit="saveInvoice(event)" class="space-y-2.5 text-xs">
-          <select id="inv-prog" required class="w-full px-3 py-2 border rounded-xl">
-            ${progs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
-          </select>
-          <input id="inv-student" required placeholder="Nama Santri / Donatur" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="inv-title" required placeholder="Judul Tagihan (mis. SPP Jan 2027)" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="inv-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3 py-2 border rounded-xl" />
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Tagihan</button>
-        </form>
-      `);
-    };
-
-    window.saveInvoice = async function (e) {
-      e.preventDefault();
-      const inv = {
-        id: 'inv-' + Date.now(),
-        date: new Date().toISOString().slice(0, 10),
-        programId: document.getElementById('inv-prog').value,
-        studentName: document.getElementById('inv-student').value.trim(),
-        title: document.getElementById('inv-title').value.trim(),
-        amount: Number(document.getElementById('inv-amount').value),
-        status: 'Belum Lunas'
-      };
-      state.invoices = state.invoices || [];
-      state.invoices.unshift(inv);
-      await persistState(`Buat tagihan ${inv.title} (${inv.studentName})`);
-      closeModal(); renderApp(); showToast('Tagihan tersimpan!', 'success');
-    };
-
     function renderProgram() {
       const portalOnly = isPortalOnlyUser();
       const accessible = getAccessiblePrograms();
 
       if (portalOnly && accessible.length === 0) {
         return `
-          <div class="bg-white rounded-2xl border p-8 text-center max-w-md mx-auto space-y-2">
-            <i data-lucide="lock" class="w-8 h-8 text-amber-500 mx-auto"></i>
-            <h3 class="text-sm font-bold text-slate-900">Belum Ada Program Terpasang</h3>
-            <p class="text-xs text-slate-500">Akun Anda sudah aktif, namun belum ditetapkan ke program manapun oleh Mudir.</p>
+          <div class="card-surface rounded-2xl p-10 text-center max-w-md mx-auto space-y-2.5">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto"><i data-lucide="lock" class="w-6 h-6"></i></div>
+            <h3 class="text-sm font-extrabold text-slate-900">Belum Ada Program Terpasang</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Akun Anda sudah aktif, namun belum ditetapkan ke program manapun oleh Mudir.</p>
           </div>
         `;
       }
@@ -1495,87 +1161,88 @@
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 ${showBack
-                  ? `<button onclick="selectedProgramId=null; programCashFilter='Semua'; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Program</button>`
-                  : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Portal Program Terisolasi</span>`}
-                ${canView('keuangan') ? `<button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 underline">Kas Umum Yayasan: ${formatRupiah(foundationBal.net)} →</button>` : ''}
+                  ? `<button onclick="selectedProgramId=null; programCashFilter='Semua'; renderApp()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-900"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Daftar Program</button>`
+                  : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Portal Program Terisolasi</span>`}
+                ${canView('keuangan') ? `<button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 underline num">Kas Umum Yayasan: ${formatRupiah(foundationBal.net)} →</button>` : ''}
               </div>
-              <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-3">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h3 class="text-base font-bold">${escapeHtml(p.name)}</h3>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-700 font-semibold">${escapeHtml(p.category)}</span>
-                    ${canP ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold">Edit Profil/PIC</button>` : ''}
+
+              <div class="card-surface rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(p.name)}</h3>
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-slate-100 text-slate-700 font-semibold">${escapeHtml(p.category)}</span>
+                    ${canP ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="px-2.5 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold hover:bg-sky-100 transition">Edit Profil/PIC</button>` : ''}
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5">PIC: <strong>${escapeHtml(p.pic)}</strong> • Target: <strong>${formatRupiah(p.targetFund)}</strong></p>
+                  <p class="text-xs text-slate-500">PIC: <strong class="text-slate-700">${escapeHtml(p.pic)}</strong> • Target Dana: <strong class="text-slate-700 num">${formatRupiah(p.targetFund)}</strong></p>
                 </div>
                 <div class="text-right">
-                  <p class="text-[10px] text-slate-400">Saldo Kas Program (Tertaut Kas Umum Yayasan)</p>
-                  <p class="text-base font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</p>
+                  <p class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Saldo Kas Program</p>
+                  <p class="text-lg font-extrabold num ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</p>
                 </div>
               </div>
 
-              <div class="bg-white rounded-xl border overflow-hidden shadow-sm">
-                <div class="px-4 py-3 border-b bg-slate-50/70 flex flex-wrap justify-between items-center gap-2">
+              <div class="card-surface rounded-2xl overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap justify-between items-center gap-2.5">
                   <div>
-                    <h4 class="text-xs font-bold text-slate-900">Arus Kas Program — ${escapeHtml(p.name)}</h4>
+                    <h4 class="text-xs font-extrabold text-slate-900">Arus Kas Program — ${escapeHtml(p.name)}</h4>
                     <p class="text-[10px] text-slate-500">Setiap pemasukan &amp; pengeluaran program otomatis tercatat di Kas Umum Yayasan.</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <div class="flex rounded-lg bg-white border p-0.5 text-[10px] font-semibold">
+                    <div class="flex rounded-xl bg-white border border-slate-200 p-0.5 text-[10px] font-semibold">
                       ${['Semua', 'Pemasukan', 'Pengeluaran'].map(f => `
-                        <button onclick="programCashFilter='${f}'; renderApp()" class="px-2 py-1 rounded-md ${programCashFilter === f ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}">${f}</button>
+                        <button onclick="programCashFilter='${f}'; renderApp()" class="px-2.5 py-1 rounded-lg transition ${programCashFilter === f ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}">${f}</button>
                       `).join('')}
                     </div>
                     ${canK
-                      ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-semibold">+ Pemasukan</button>
-                         <button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-emerald-950 rounded-lg text-[11px] font-bold">+ Pengeluaran</button>`
-                      : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}
+                      ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-semibold transition">+ Pemasukan</button>
+                         <button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-xl text-[11px] font-bold transition">+ Pengeluaran</button>`
+                      : '<span class="text-[10px] text-slate-400 font-medium">Lihat Saja</span>'}
                   </div>
                 </div>
-                <div class="grid grid-cols-3 divide-x border-b bg-white text-xs">
-                  <div class="px-4 py-2.5"><span class="text-[10px] text-slate-400 uppercase font-semibold">Pemasukan</span><p class="font-extrabold text-emerald-700 mt-0.5">${formatRupiah(bal.inc)}</p></div>
-                  <div class="px-4 py-2.5"><span class="text-[10px] text-slate-400 uppercase font-semibold">Pengeluaran</span><p class="font-extrabold text-red-600 mt-0.5">${formatRupiah(bal.out)}</p></div>
-                  <div class="px-4 py-2.5"><span class="text-[10px] text-slate-400 uppercase font-semibold">Saldo Program</span><p class="font-extrabold ${bal.net >= 0 ? 'text-slate-900' : 'text-red-600'} mt-0.5">${formatRupiah(bal.net)}</p></div>
+                <div class="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-white text-xs num">
+                  <div class="px-5 py-3"><span class="text-[10px] text-slate-400 uppercase font-bold">Pemasukan</span><p class="font-extrabold text-emerald-700 mt-0.5">${formatRupiah(bal.inc)}</p></div>
+                  <div class="px-5 py-3"><span class="text-[10px] text-slate-400 uppercase font-bold">Pengeluaran</span><p class="font-extrabold text-red-600 mt-0.5">${formatRupiah(bal.out)}</p></div>
+                  <div class="px-5 py-3"><span class="text-[10px] text-slate-400 uppercase font-bold">Saldo Program</span><p class="font-extrabold ${bal.net >= 0 ? 'text-slate-900' : 'text-red-600'} mt-0.5">${formatRupiah(bal.net)}</p></div>
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-xs text-left">
-                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
-                      <tr><th class="px-4 py-2">Tanggal</th><th class="px-4 py-2">Jenis</th><th class="px-4 py-2">Keterangan &amp; Kategori</th><th class="px-4 py-2 text-right">Nominal</th><th class="px-4 py-2 text-right">Nota</th></tr>
+                    <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                      <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Jenis</th><th class="px-4 py-2.5">Keterangan &amp; Kategori</th><th class="px-4 py-2.5 text-right">Nominal</th><th class="px-4 py-2.5 text-right">Nota</th></tr>
                     </thead>
-                    <tbody class="divide-y">
+                    <tbody class="divide-y divide-slate-100">
                       ${txs.map(t => `
-                        <tr>
-                          <td class="px-4 py-2 text-slate-500 whitespace-nowrap">${escapeHtml(t.date)}</td>
-                          <td class="px-4 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.type==='Pemasukan'?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${escapeHtml(t.type)}</span></td>
-                          <td class="px-4 py-2">${escapeHtml(t.description)} <span class="text-[10px] text-slate-400">[${escapeHtml(t.category || 'Umum')}]</span></td>
-                          <td class="px-4 py-2 text-right font-bold whitespace-nowrap ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
-                          <td class="px-4 py-2 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Nota</button></td>
+                        <tr class="hover:bg-slate-50/60">
+                          <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap num">${escapeHtml(t.date)}</td>
+                          <td class="px-4 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.type==='Pemasukan'?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${escapeHtml(t.type)}</span></td>
+                          <td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(t.description)} <span class="text-[10px] text-slate-400">[${escapeHtml(t.category || 'Umum')}]</span></td>
+                          <td class="px-4 py-2.5 text-right font-extrabold whitespace-nowrap num ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
+                          <td class="px-4 py-2.5 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 hover:text-amber-700 font-semibold hover:underline">Nota</button></td>
                         </tr>
-                      `).join('') || '<tr><td colspan="5" class="px-4 py-3 text-slate-400 text-center">Belum ada arus kas pada filter ini.</td></tr>'}
+                      `).join('') || '<tr><td colspan="5" class="px-4 py-5 text-slate-400 text-center">Belum ada arus kas pada filter ini.</td></tr>'}
                     </tbody>
                   </table>
                 </div>
               </div>
 
-              <div class="bg-white rounded-xl border overflow-hidden">
-                <div class="px-4 py-3 border-b flex justify-between items-center">
-                  <h4 class="text-xs font-bold">Data Santri &amp; Capaian Belajar (${(p.students||[]).length})</h4>
-                  ${canS ? `<button onclick="openStudentModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Santri</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}
+              <div class="card-surface rounded-2xl overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center">
+                  <h4 class="text-xs font-extrabold text-slate-900">Data Santri &amp; Capaian Belajar (${(p.students||[]).length})</h4>
+                  ${canS ? `<button onclick="openStudentModal('${escapeHtml(p.id)}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-semibold transition">+ Santri</button>` : '<span class="text-[10px] text-slate-400 font-medium">Lihat Saja</span>'}
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-xs text-left">
-                    <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
-                      <tr><th class="px-4 py-2">Nama Santri</th><th class="px-4 py-2">Wali &amp; Kontak</th><th class="px-4 py-2">Capaian Belajar</th>${canS ? '<th class="px-4 py-2 text-right">Aksi</th>' : ''}</tr>
+                    <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                      <tr><th class="px-4 py-2.5">Nama Santri</th><th class="px-4 py-2.5">Wali &amp; Kontak</th><th class="px-4 py-2.5">Capaian Belajar</th>${canS ? '<th class="px-4 py-2.5 text-right">Aksi</th>' : ''}</tr>
                     </thead>
-                    <tbody class="divide-y">
+                    <tbody class="divide-y divide-slate-100">
                       ${(p.students||[]).map(s => `
-                        <tr>
-                          <td class="px-4 py-2 font-semibold">${escapeHtml(s.name)}<br><span class="text-[10px] text-slate-400">Lahir: ${escapeHtml(s.birthDate || '-')}</span></td>
-                          <td class="px-4 py-2 text-slate-600">${escapeHtml(s.parent || '-')}<br><span class="text-[10px] text-slate-400">${escapeHtml(s.phone || '-')}</span></td>
-                          <td class="px-4 py-2 text-emerald-800 font-medium">${escapeHtml(s.progress || '-')}</td>
-                          ${canS ? `<td class="px-4 py-2 text-right space-x-2 whitespace-nowrap"><button onclick="openStudentModal('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button><button onclick="deleteStudent('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button></td>` : ''}
+                        <tr class="hover:bg-slate-50/60">
+                          <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(s.name)}<br><span class="text-[10px] text-slate-400 font-normal">Lahir: ${escapeHtml(s.birthDate || '-')}</span></td>
+                          <td class="px-4 py-2.5 text-slate-600">${escapeHtml(s.parent || '-')}<br><span class="text-[10px] text-slate-400">${escapeHtml(s.phone || '-')}</span></td>
+                          <td class="px-4 py-2.5 text-emerald-800 font-semibold">${escapeHtml(s.progress || '-')}</td>
+                          ${canS ? `<td class="px-4 py-2.5 text-right space-x-2 whitespace-nowrap"><button onclick="openStudentModal('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button><button onclick="deleteStudent('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button></td>` : ''}
                         </tr>
-                      `).join('') || '<tr><td class="px-4 py-3 text-slate-400">Belum ada data santri.</td></tr>'}
+                      `).join('') || '<tr><td colspan="4" class="px-4 py-5 text-slate-400 text-center">Belum ada data santri.</td></tr>'}
                     </tbody>
                   </table>
                 </div>
@@ -1588,46 +1255,54 @@
       const list = accessible.filter(p => p.name.toLowerCase().includes(programSearch.toLowerCase()));
       const foundationBal = getFoundationBalance();
       return `
-        <div class="space-y-3">
-          <div class="bg-emerald-950 text-white rounded-xl px-4 py-3 flex flex-wrap justify-between items-center gap-2 text-xs">
+        <div class="space-y-4">
+          <div class="bg-emerald-950 text-white rounded-2xl px-5 py-4 flex flex-wrap justify-between items-center gap-3 text-xs shadow-sm">
             <div>
               <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Tertaut ke Kas Umum Yayasan</span>
-              <p class="font-bold mt-0.5">Saldo Yayasan: ${formatRupiah(foundationBal.net)} <span class="text-emerald-300 font-normal">(Masuk ${formatShort(foundationBal.inc)} • Keluar ${formatShort(foundationBal.out)})</span></p>
+              <p class="font-extrabold text-sm mt-0.5 num">Saldo Yayasan: ${formatRupiah(foundationBal.net)} <span class="text-emerald-300/85 font-normal text-xs">(Masuk ${formatShort(foundationBal.inc)} • Keluar ${formatShort(foundationBal.out)})</span></p>
             </div>
-            ${canView('keuangan') ? `<button onclick="navigate('keuangan')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-[11px] font-semibold">Buka Kas Umum</button>` : ''}
+            ${canView('keuangan') ? `<button onclick="navigate('keuangan')" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 border border-white/15 rounded-xl text-[11px] font-semibold transition">Buka Kas Umum</button>` : ''}
           </div>
-          <div class="flex justify-between gap-2">
-            <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" />
-            ${isAdmin() ? `<button onclick="openProgramModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-semibold">+ Program</button>` : ''}
+          <div class="flex flex-wrap justify-between gap-2.5">
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 focus:outline-none" />
+            </div>
+            ${isAdmin() ? `<button onclick="openProgramModal()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold transition">+ Program</button>` : ''}
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             ${list.map(p => {
               const perm = getProgramPermission(p.id);
               const bal = getProgramBalance(p.id);
               return `
-                <div class="bg-white rounded-xl border p-4 space-y-2.5 shadow-sm">
-                  <div class="flex justify-between items-start gap-2">
-                    <div><h3 class="text-sm font-bold">${escapeHtml(p.name)}</h3><p class="text-[11px] text-slate-500">PIC: ${escapeHtml(p.pic)} • ${(p.students||[]).length} santri</p></div>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 font-semibold">${escapeHtml(p.status)}</span>
-                  </div>
-                  <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-lg p-2 text-[10px]">
-                    <div><span class="text-slate-400 block">Masuk</span><strong class="text-emerald-700">${formatShort(bal.inc)}</strong></div>
-                    <div><span class="text-slate-400 block">Keluar</span><strong class="text-red-600">${formatShort(bal.out)}</strong></div>
-                    <div><span class="text-slate-400 block">Saldo</span><strong class="${bal.net>=0?'text-slate-900':'text-red-600'}">${formatShort(bal.net)}</strong></div>
-                  </div>
-                  <div class="flex flex-wrap gap-1 text-[10px]">
-                    ${perm.editProfil ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">Profil/PIC</span>' : ''}
-                    ${perm.editSantri ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Santri</span>' : ''}
-                    ${perm.editKas ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Kas</span>' : ''}
-                    ${!perm.editProfil && !perm.editSantri && !perm.editKas ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Lihat Saja</span>' : ''}
-                  </div>
-                  <div class="flex justify-between items-center pt-2 border-t text-xs">
-                    <div class="flex gap-1.5">
-                      ${perm.editKas ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">+ Masuk</button><button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold">+ Keluar</button>` : ''}
+                <div class="card-surface rounded-2xl p-5 space-y-3 flex flex-col justify-between">
+                  <div class="space-y-3">
+                    <div class="flex justify-between items-start gap-2">
+                      <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(p.name)}</h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">PIC: ${escapeHtml(p.pic)} • ${(p.students||[]).length} santri</p>
+                      </div>
+                      <span class="px-2.5 py-0.5 rounded-full text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-semibold shrink-0">${escapeHtml(p.status)}</span>
                     </div>
-                    <div class="space-x-2">
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50/90 border border-slate-100 rounded-xl p-2.5 text-[10px] num">
+                      <div><span class="text-slate-400 block">Masuk</span><strong class="text-emerald-700 text-[11px]">${formatShort(bal.inc)}</strong></div>
+                      <div><span class="text-slate-400 block">Keluar</span><strong class="text-red-600 text-[11px]">${formatShort(bal.out)}</strong></div>
+                      <div><span class="text-slate-400 block">Saldo</span><strong class="${bal.net>=0?'text-slate-900':'text-red-600'} text-[11px]">${formatShort(bal.net)}</strong></div>
+                    </div>
+                    <div class="flex flex-wrap gap-1 text-[10px] font-medium">
+                      ${perm.editProfil ? '<span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-800 border border-sky-200/70">Profil/PIC</span>' : ''}
+                      ${perm.editSantri ? '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200/70">Santri</span>' : ''}
+                      ${perm.editKas ? '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/70">Kas</span>' : ''}
+                      ${!perm.editProfil && !perm.editSantri && !perm.editKas ? '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">Lihat Saja</span>' : ''}
+                    </div>
+                  </div>
+                  <div class="flex justify-between items-center pt-3 border-t border-slate-100 text-xs">
+                    <div class="flex gap-1.5">
+                      ${perm.editKas ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-semibold transition">+ Masuk</button><button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold transition">+ Keluar</button>` : ''}
+                    </div>
+                    <div class="space-x-2.5">
                       ${perm.editProfil ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>` : ''}
-                      <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; renderApp()" class="text-emerald-700 font-semibold hover:underline">Detail →</button>
+                      <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; renderApp()" class="text-emerald-700 font-bold hover:underline">Detail →</button>
                     </div>
                   </div>
                 </div>
@@ -1643,17 +1318,17 @@
       if (!id && !isAdmin()) return showToast('Hanya Admin/Mudir yang bisa menambah program.', 'warning');
       const p = id ? state.programs.find(x => x.id === id) : { name: '', category: 'Tahfidz', pic: '', targetFund: 0, status: 'Berjalan' };
       openModal(id ? 'Edit Profil Program' : 'Tambah Program', `
-        <form onsubmit="saveProgram(event,'${escapeHtml(id||'')}')" class="space-y-2.5 text-xs">
-          <input id="p-name" required value="${escapeHtml(p.name)}" placeholder="Nama program" class="w-full px-3 py-2 border rounded-xl" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="p-cat" required value="${escapeHtml(p.category)}" placeholder="Kategori" class="w-full px-3 py-2 border rounded-xl" />
-            <select id="p-status" class="w-full px-3 py-2 border rounded-xl">${['Perencanaan','Berjalan','Selesai'].map(s => `<option ${p.status===s?'selected':''}>${escapeHtml(s)}</option>`).join('')}</select>
+        <form onsubmit="saveProgram(event,'${escapeHtml(id||'')}')" class="space-y-3 text-xs">
+          <input id="p-name" required value="${escapeHtml(p.name)}" placeholder="Nama program" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="p-cat" required value="${escapeHtml(p.category)}" placeholder="Kategori" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <select id="p-status" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">${['Perencanaan','Berjalan','Selesai'].map(s => `<option ${p.status===s?'selected':''}>${escapeHtml(s)}</option>`).join('')}</select>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="p-pic" required value="${escapeHtml(p.pic)}" placeholder="PIC" class="w-full px-3 py-2 border rounded-xl" />
-            <input id="p-target" type="number" min="0" value="${Number(p.targetFund) || 0}" placeholder="Target Dana" class="w-full px-3 py-2 border rounded-xl" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="p-pic" required value="${escapeHtml(p.pic)}" placeholder="PIC" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <input id="p-target" type="number" min="0" value="${Number(p.targetFund) || 0}" placeholder="Target Dana" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           </div>
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
+          <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan</button>
         </form>
       `);
     };
@@ -1677,15 +1352,15 @@
       const p = state.programs.find(x => x.id === pid);
       const s = sid ? (p?.students || []).find(x => x.id === sid) : { name: '', birthDate: '', parent: '', phone: '', progress: '' };
       openModal(sid ? 'Edit Biodata & Capaian Santri' : 'Tambah Santri', `
-        <form onsubmit="saveStudent(event,'${escapeHtml(pid)}','${escapeHtml(sid||'')}')" class="space-y-2.5 text-xs">
-          <input id="st-name" required value="${escapeHtml(s?.name || '')}" placeholder="Nama Santri" class="w-full px-3 py-2 border rounded-xl" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="st-birth" type="date" value="${escapeHtml(s?.birthDate || '')}" class="w-full px-3 py-2 border rounded-xl" />
-            <input id="st-phone" value="${escapeHtml(s?.phone || '')}" placeholder="No. HP Wali" class="w-full px-3 py-2 border rounded-xl" />
+        <form onsubmit="saveStudent(event,'${escapeHtml(pid)}','${escapeHtml(sid||'')}')" class="space-y-3 text-xs">
+          <input id="st-name" required value="${escapeHtml(s?.name || '')}" placeholder="Nama Santri" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="st-birth" type="date" value="${escapeHtml(s?.birthDate || '')}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <input id="st-phone" value="${escapeHtml(s?.phone || '')}" placeholder="No. HP Wali" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           </div>
-          <input id="st-parent" value="${escapeHtml(s?.parent || '')}" placeholder="Nama Wali" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="st-progress" value="${escapeHtml(s?.progress || '')}" placeholder="Capaian Belajar (mis. Iqro 3 / Juz 30)" class="w-full px-3 py-2 border rounded-xl" />
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
+          <input id="st-parent" value="${escapeHtml(s?.parent || '')}" placeholder="Nama Wali" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="st-progress" value="${escapeHtml(s?.progress || '')}" placeholder="Capaian Belajar (mis. Iqro 3 / Juz 30)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan</button>
         </form>
       `);
     };
@@ -1722,22 +1397,101 @@
       renderApp();
     };
 
+    function renderKeuangan() {
+      const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
+      const allCats = Array.from(new Set([...(state.categories?.Pemasukan || []), ...(state.categories?.Pengeluaran || [])]));
+      const rows = getScopedTransactions().filter(t => {
+        const mS = (t.description || '').toLowerCase().includes(financeSearch.toLowerCase());
+        const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
+        const mC = financeCategoryFilter === 'Semua' || (t.category || 'Umum') === financeCategoryFilter;
+        const mP = financeProgramFilter === 'Semua' || t.programId === financeProgramFilter;
+        const mFrom = !financeDateFrom || (t.date || '') >= financeDateFrom;
+        const mTo = !financeDateTo || (t.date || '') <= financeDateTo;
+        return mS && mT && mC && mP && mFrom && mTo;
+      });
+
+      const totalInc = rows.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const totalOut = rows.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
+
+      return `
+        <div class="space-y-4 text-xs">
+          <div class="card-surface rounded-2xl p-3.5 flex flex-wrap gap-2 justify-between items-center">
+            <div class="flex flex-wrap gap-2">
+              <input value="${escapeHtml(financeSearch)}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari transaksi..." class="px-3 py-1.5 text-[11px] border border-slate-200 rounded-xl w-36 bg-slate-50/60 focus:bg-white focus:outline-none" />
+              <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white"><option ${financeTypeFilter==='Semua'?'selected':''}>Semua</option><option ${financeTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option><option ${financeTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option></select>
+              <select onchange="financeCategoryFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white"><option value="Semua">Semua Kategori</option>${allCats.map(c => `<option ${financeCategoryFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}</select>
+              <select onchange="financeProgramFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white"><option value="Semua">Semua Program</option>${getAccessiblePrograms().map(p => `<option value="${escapeHtml(p.id)}" ${financeProgramFilter===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}</select>
+              <input type="date" value="${escapeHtml(financeDateFrom)}" onchange="financeDateFrom=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white" />
+              <input type="date" value="${escapeHtml(financeDateTo)}" onchange="financeDateTo=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white" />
+            </div>
+            <div class="flex gap-2">
+              <button onclick="openCategoryModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-semibold transition">+ Kategori</button>
+              ${(isAdmin() || kasProgs.length > 0) ? `<button onclick="openTxModal('${escapeHtml(kasProgs[0]?.id||'')}','','Pemasukan')" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-semibold transition">+ Transaksi</button>` : ''}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 num">
+            <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Masuk</span><p class="font-extrabold text-sm text-emerald-700 mt-0.5">${formatRupiah(totalInc)}</p></div>
+            <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Keluar</span><p class="font-extrabold text-sm text-red-600 mt-0.5">${formatRupiah(totalOut)}</p></div>
+            <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Selisih</span><p class="font-extrabold text-sm text-slate-900 mt-0.5">${formatRupiah(totalInc - totalOut)}</p></div>
+          </div>
+
+          <div class="card-surface rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Keterangan</th><th class="px-4 py-2.5">Kategori</th><th class="px-4 py-2.5 text-right">Nominal</th><th class="px-4 py-2.5 text-right">Thermal</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(t => {
+                  const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
+                  return `
+                    <tr class="hover:bg-slate-50/60">
+                      <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap num">${escapeHtml(t.date)}</td>
+                      <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700 font-medium">(${escapeHtml(pName)})</span></td>
+                      <td class="px-4 py-2.5 text-slate-600">${escapeHtml(t.category || 'Umum')}</td>
+                      <td class="px-4 py-2.5 text-right font-extrabold whitespace-nowrap num ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
+                      <td class="px-4 py-2.5 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 hover:text-amber-700 font-semibold hover:underline">Cetak</button></td>
+                    </tr>
+                  `;
+                }).join('') || '<tr><td colspan="5" class="px-4 py-6 text-slate-400 text-center">Tidak ada transaksi sesuai filter.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card-surface rounded-2xl p-5 space-y-3">
+            <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Kalkulasi &amp; Rekap Kas per Program (Tertaut Yayasan)</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 num">
+              ${getAccessiblePrograms().map(p => {
+                const bal = getProgramBalance(p.id);
+                return `
+                  <div class="border border-slate-100 rounded-xl p-3.5 bg-slate-50/70">
+                    <div class="flex justify-between font-bold text-slate-900"><span>${escapeHtml(p.name)}</span><span class="text-emerald-700">${formatShort(bal.net)}</span></div>
+                    <p class="text-[10px] text-slate-500 mt-1">Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)}</p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     window.openCategoryModal = function () {
       ensureCategories();
       openModal('Kelola Kategori Kas', `
-        <div class="space-y-3 text-xs">
+        <div class="space-y-4 text-xs">
           <div>
-            <p class="font-bold text-emerald-800 mb-1">Kategori Pemasukan</p>
-            <div class="flex flex-wrap gap-1">${state.categories.Pemasukan.map(c => `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(c)}</span>`).join('')}</div>
+            <p class="font-bold text-emerald-800 mb-1.5">Kategori Pemasukan</p>
+            <div class="flex flex-wrap gap-1.5">${state.categories.Pemasukan.map(c => `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">${escapeHtml(c)}</span>`).join('')}</div>
           </div>
           <div>
-            <p class="font-bold text-red-700 mb-1">Kategori Pengeluaran</p>
-            <div class="flex flex-wrap gap-1">${state.categories.Pengeluaran.map(c => `<span class="px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">${escapeHtml(c)}</span>`).join('')}</div>
+            <p class="font-bold text-red-700 mb-1.5">Kategori Pengeluaran</p>
+            <div class="flex flex-wrap gap-1.5">${state.categories.Pengeluaran.map(c => `<span class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 border border-red-200 font-medium">${escapeHtml(c)}</span>`).join('')}</div>
           </div>
-          <form onsubmit="addCategory(event)" class="flex gap-2 pt-2 border-t">
-            <select id="cat-type" class="px-2.5 py-2 border rounded-xl"><option>Pemasukan</option><option>Pengeluaran</option></select>
-            <input id="cat-name" required placeholder="Nama kategori baru" class="flex-1 px-3 py-2 border rounded-xl" />
-            <button class="px-3 py-2 bg-emerald-700 text-white rounded-xl font-semibold">Tambah</button>
+          <form onsubmit="addCategory(event)" class="flex gap-2 pt-3 border-t border-slate-100">
+            <select id="cat-type" class="px-3 py-2 border border-slate-300 rounded-xl bg-white"><option>Pemasukan</option><option>Pengeluaran</option></select>
+            <input id="cat-name" required placeholder="Nama kategori baru" class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl" />
+            <button class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Tambah</button>
           </form>
         </div>
       `);
@@ -1764,25 +1518,25 @@
       const initialType = presetType === 'Pengeluaran' ? 'Pengeluaran' : 'Pemasukan';
       const initialCats = initialType === 'Pemasukan' ? incCats : outCats;
       const progObj = presetPid ? state.programs.find(p => p.id === presetPid) : null;
-      openModal(progObj ? `Catat Kas Program — ${progObj.name}` : (initialType === 'Pemasukan' ? 'Terima Pembayaran / Pemasukan' : 'Catat Pengeluaran'), `
-        <form onsubmit="saveTx(event,'${escapeHtml(presetMid||'')}')" class="space-y-2.5 text-xs">
-          <div class="grid grid-cols-2 gap-2">
-            <input id="t-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="px-3 py-2 border rounded-xl" />
-            <select id="t-type" onchange="syncTxCategoryOptions()" class="px-3 py-2 border rounded-xl">
+      openModal(progObj ? `Catat Kas Program — ${progObj.name}` : 'Catat Transaksi', `
+        <form onsubmit="saveTx(event,'${escapeHtml(presetMid||'')}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="t-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <select id="t-type" onchange="syncTxCategoryOptions()" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
               <option ${initialType==='Pemasukan'?'selected':''}>Pemasukan</option>
               <option ${initialType==='Pengeluaran'?'selected':''}>Pengeluaran</option>
             </select>
           </div>
-          <select id="t-cat" class="w-full px-3 py-2 border rounded-xl">${initialCats.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
-          <input id="t-desc" required placeholder="Keterangan" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="t-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3 py-2 border rounded-xl" />
+          <select id="t-cat" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">${initialCats.map(c => `<option>${escapeHtml(c)}</option>`).join('')}</select>
+          <input id="t-desc" required placeholder="Keterangan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="t-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           ${presetMid
-            ? `<p class="text-[11px] text-emerald-700 font-semibold">Tertaut ke Kas Masjid Binaan &amp; Kas Umum Yayasan</p>`
-            : `<select id="t-prog" ${portalOnly ? 'required' : ''} class="w-full px-3 py-2 border rounded-xl">
+            ? `<p class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">Tertaut ke Kas Masjid Binaan &amp; Kas Umum Yayasan</p>`
+            : `<select id="t-prog" ${portalOnly ? 'required' : ''} class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
                 ${!portalOnly ? '<option value="">Kas Umum Yayasan</option>' : ''}
                 ${kasProgs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)} (Tertaut Yayasan)</option>`).join('')}
               </select>`}
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
+          <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan</button>
         </form>
       `);
       window.syncTxCategoryOptions = function () {
@@ -1833,37 +1587,39 @@
           const txs = state.transactions.filter(t => t.mosqueId === m.id);
           return `
             <div class="space-y-4 text-xs">
-              <button onclick="selectedMosqueId=null; renderApp()" class="font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Masjid</button>
-              <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-2">
-                <div><h3 class="text-base font-bold">${escapeHtml(m.name)}</h3><p class="text-slate-500">${escapeHtml(m.address)} • Imam: ${escapeHtml(m.imam)}</p></div>
-                <div class="text-right"><p class="text-[10px] text-slate-400">Saldo Kas Masjid</p><p class="text-base font-extrabold text-emerald-700">${formatRupiah(bal.net)}</p></div>
+              <button onclick="selectedMosqueId=null; renderApp()" class="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:underline"><i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Kembali ke Daftar Masjid</button>
+              <div class="card-surface rounded-2xl p-5 flex flex-wrap justify-between items-center gap-3">
+                <div><h3 class="text-base font-extrabold text-slate-900">${escapeHtml(m.name)}</h3><p class="text-slate-500 mt-0.5">${escapeHtml(m.address)} • Imam: ${escapeHtml(m.imam)}</p></div>
+                <div class="text-right"><p class="text-[10px] uppercase font-bold text-slate-400">Saldo Kas Masjid</p><p class="text-lg font-extrabold text-emerald-700 num">${formatRupiah(bal.net)}</p></div>
               </div>
-              <div class="bg-white rounded-xl border p-4 space-y-2">
-                <div class="flex justify-between items-center"><h4 class="font-bold">Program Masjid</h4><button onclick="openMosqueProgramModal('${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Program</button></div>
-                <div class="flex flex-wrap gap-1.5">${(m.programs||[]).map(pr => `<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px]">${escapeHtml(pr)}</span>`).join('') || '<span class="text-slate-400">Belum ada program.</span>'}</div>
+              <div class="card-surface rounded-2xl p-5 space-y-2.5">
+                <div class="flex justify-between items-center"><h4 class="font-extrabold text-slate-900">Program Masjid</h4><button onclick="openMosqueProgramModal('${escapeHtml(m.id)}')" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-[11px] font-semibold">+ Program</button></div>
+                <div class="flex flex-wrap gap-1.5">${(m.programs||[]).map(pr => `<span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-medium">${escapeHtml(pr)}</span>`).join('') || '<span class="text-slate-400">Belum ada program.</span>'}</div>
               </div>
-              <div class="bg-white rounded-xl border p-4 space-y-2">
-                <div class="flex justify-between items-center"><h4 class="font-bold">Daftar Kegiatan</h4><button onclick="openMosqueActivityModal('${escapeHtml(m.id)}')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Kegiatan</button></div>
-                <div class="divide-y">${(m.activities||[]).map(a => `<div class="py-2"><strong>${escapeHtml(a.title)}</strong> <span class="text-slate-400">(${escapeHtml(a.date)})</span><p class="text-slate-500">${escapeHtml(a.notes || '-')}</p></div>`).join('') || '<p class="text-slate-400">Belum ada kegiatan.</p>'}</div>
+              <div class="card-surface rounded-2xl p-5 space-y-2.5">
+                <div class="flex justify-between items-center"><h4 class="font-extrabold text-slate-900">Daftar Kegiatan</h4><button onclick="openMosqueActivityModal('${escapeHtml(m.id)}')" class="px-3 py-1.5 bg-amber-400 text-emerald-950 rounded-xl text-[11px] font-bold">+ Kegiatan</button></div>
+                <div class="divide-y divide-slate-100">${(m.activities||[]).map(a => `<div class="py-2.5"><strong class="text-slate-900">${escapeHtml(a.title)}</strong> <span class="text-slate-400 num">(${escapeHtml(a.date)})</span><p class="text-slate-500 mt-0.5">${escapeHtml(a.notes || '-')}</p></div>`).join('') || '<p class="text-slate-400">Belum ada kegiatan.</p>'}</div>
               </div>
-              <div class="bg-white rounded-xl border overflow-hidden">
-                <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="font-bold">Keuangan Masjid</h4><button onclick="openTxModal('','${escapeHtml(m.id)}','Pemasukan')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Kas Masjid</button></div>
-                <table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${escapeHtml(t.date)}</td><td class="px-4 py-2">${escapeHtml(t.description)}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('') || '<tr><td class="px-4 py-3 text-slate-400">Belum ada transaksi masjid.</td></tr>'}</tbody></table>
+              <div class="card-surface rounded-2xl overflow-hidden">
+                <div class="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center"><h4 class="font-extrabold text-slate-900">Keuangan Masjid</h4><button onclick="openTxModal('','${escapeHtml(m.id)}','Pemasukan')" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-[11px] font-semibold">+ Kas Masjid</button></div>
+                <table class="w-full text-xs text-left"><tbody class="divide-y divide-slate-100">${txs.map(t => `<tr class="hover:bg-slate-50/60"><td class="px-4 py-2.5 text-slate-500 num">${escapeHtml(t.date)}</td><td class="px-4 py-2.5 font-medium">${escapeHtml(t.description)}</td><td class="px-4 py-2.5 text-right font-extrabold num ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="px-4 py-5 text-slate-400 text-center">Belum ada transaksi masjid.</td></tr>'}</tbody></table>
               </div>
             </div>
           `;
         }
       }
       return `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           ${state.mosques.map(m => {
             const bal = getMosqueBalance(m.id);
             return `
-              <div class="bg-white rounded-xl border p-4 space-y-2 shadow-sm">
-                <h3 class="font-bold text-sm">${escapeHtml(m.name)}</h3>
-                <p class="text-xs text-slate-500">${escapeHtml(m.address)} • Imam: ${escapeHtml(m.imam)}</p>
-                <p class="text-[11px] text-emerald-700 font-semibold">Saldo Kas: ${formatRupiah(bal.net)} • ${(m.programs||[]).length} Program • ${(m.activities||[]).length} Kegiatan</p>
-                <button onclick="selectedMosqueId='${escapeHtml(m.id)}'; renderApp()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-xs font-semibold">Kelola Masjid →</button>
+              <div class="card-surface rounded-2xl p-5 space-y-3">
+                <div>
+                  <h3 class="font-extrabold text-sm text-slate-900">${escapeHtml(m.name)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(m.address)} • Imam: ${escapeHtml(m.imam)}</p>
+                </div>
+                <p class="text-xs text-emerald-700 font-bold num">Saldo Kas: ${formatRupiah(bal.net)} <span class="text-slate-400 font-normal">• ${(m.programs||[]).length} Program • ${(m.activities||[]).length} Kegiatan</span></p>
+                <button onclick="selectedMosqueId='${escapeHtml(m.id)}'; renderApp()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold transition">Kelola Masjid →</button>
               </div>
             `;
           }).join('')}
@@ -1873,9 +1629,9 @@
 
     window.openMosqueProgramModal = function (mid) {
       openModal('Tambah Program Masjid', `
-        <form onsubmit="saveMosqueProgram(event,'${escapeHtml(mid)}')" class="space-y-2.5 text-xs">
-          <input id="mp-name" required placeholder="Nama program masjid (mis. TPA Sore)" class="w-full px-3 py-2 border rounded-xl" />
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
+        <form onsubmit="saveMosqueProgram(event,'${escapeHtml(mid)}')" class="space-y-3 text-xs">
+          <input id="mp-name" required placeholder="Nama program masjid (mis. TPA Sore)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <button class="w-full py-2.5 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
         </form>
       `);
     };
@@ -1893,11 +1649,11 @@
 
     window.openMosqueActivityModal = function (mid) {
       openModal('Tambah Kegiatan Masjid', `
-        <form onsubmit="saveMosqueActivity(event,'${escapeHtml(mid)}')" class="space-y-2.5 text-xs">
-          <input id="ma-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="ma-title" required placeholder="Judul kegiatan" class="w-full px-3 py-2 border rounded-xl" />
-          <textarea id="ma-notes" placeholder="Catatan kegiatan" class="w-full px-3 py-2 border rounded-xl"></textarea>
-          <button class="w-full py-2 bg-amber-500 text-emerald-950 rounded-xl font-bold">Simpan</button>
+        <form onsubmit="saveMosqueActivity(event,'${escapeHtml(mid)}')" class="space-y-3 text-xs">
+          <input id="ma-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="ma-title" required placeholder="Judul kegiatan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <textarea id="ma-notes" placeholder="Catatan kegiatan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl"></textarea>
+          <button class="w-full py-2.5 bg-amber-400 text-emerald-950 rounded-xl font-bold">Simpan</button>
         </form>
       `);
     };
@@ -1915,18 +1671,40 @@
 
     function renderSdm() {
       const list = state.staff.filter(s => s.name.toLowerCase().includes(staffSearch.toLowerCase()));
-      return `<div class="space-y-3"><input value="${escapeHtml(staffSearch)}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" /><div class="bg-white rounded-xl border overflow-x-auto"><table class="w-full text-xs text-left"><tbody class="divide-y">${list.map(s => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(s.name)}</td><td class="px-4 py-2">${escapeHtml(s.role)}</td><td class="px-4 py-2 text-slate-500">${escapeHtml(s.email)}</td></tr>`).join('')}</tbody></table></div></div>`;
+      return `
+        <div class="space-y-4">
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input value="${escapeHtml(staffSearch)}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none" />
+          </div>
+          <div class="card-surface rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr><th class="px-4 py-2.5">Nama</th><th class="px-4 py-2.5">Jabatan / Peran</th><th class="px-4 py-2.5">Kontak</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">${list.map(s => `<tr class="hover:bg-slate-50/60"><td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.name)}</td><td class="px-4 py-3 text-slate-600">${escapeHtml(s.role)}</td><td class="px-4 py-3 text-slate-500">${escapeHtml(s.email)}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
 
     function renderLaporan() {
       const txs = getScopedTransactions().filter(t => (!reportDateFrom || t.date >= reportDateFrom) && (!reportDateTo || t.date <= reportDateTo));
       return `
-        <div class="space-y-3">
-          <div class="bg-white p-3 rounded-xl border flex flex-wrap gap-2 justify-between">
-            <div class="flex gap-1.5">${['keuangan','program'].map(tab => `<button onclick="reportTab='${tab}'; renderApp()" class="px-3 py-1.5 rounded-lg text-xs font-semibold capitalize ${reportTab===tab?'bg-emerald-700 text-white':'bg-slate-100'}">${escapeHtml(tab)}</button>`).join('')}</div>
-            <div class="flex gap-1.5"><input type="date" value="${escapeHtml(reportDateFrom)}" onchange="reportDateFrom=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/><input type="date" value="${escapeHtml(reportDateTo)}" onchange="reportDateTo=this.value; renderApp()" class="px-2 py-1 text-xs border rounded-lg"/><button onclick="exportCSV()" class="px-3 py-1.5 bg-amber-500 text-emerald-950 rounded-lg text-xs font-bold">CSV</button></div>
+        <div class="space-y-4">
+          <div class="card-surface p-3.5 rounded-2xl flex flex-wrap gap-2.5 justify-between items-center">
+            <div class="flex gap-1.5">${['keuangan','program'].map(tab => `<button onclick="reportTab='${tab}'; renderApp()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold capitalize transition ${reportTab===tab?'bg-emerald-700 text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(tab)}</button>`).join('')}</div>
+            <div class="flex flex-wrap gap-2"><input type="date" value="${escapeHtml(reportDateFrom)}" onchange="reportDateFrom=this.value; renderApp()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-xl bg-white"/><input type="date" value="${escapeHtml(reportDateTo)}" onchange="reportDateTo=this.value; renderApp()" class="px-2.5 py-1.5 text-xs border border-slate-200 rounded-xl bg-white"/><button onclick="exportCSV()" class="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-xl text-xs font-bold transition">Ekspor CSV</button></div>
           </div>
-          <div class="bg-white rounded-xl border p-4 overflow-x-auto"><table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-3 py-2">${escapeHtml(t.date)}</td><td class="px-3 py-2">${escapeHtml(t.type)}</td><td class="px-3 py-2">${escapeHtml(t.description)}</td><td class="px-3 py-2 text-right font-bold">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table></div>
+          <div class="card-surface rounded-2xl overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Jenis</th><th class="px-4 py-2.5">Keterangan</th><th class="px-4 py-2.5 text-right">Nominal</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">${txs.map(t => `<tr class="hover:bg-slate-50/60"><td class="px-4 py-2.5 text-slate-500 num">${escapeHtml(t.date)}</td><td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.type==='Pemasukan'?'bg-emerald-50 text-emerald-700':'bg-red-50 text-red-600'}">${escapeHtml(t.type)}</span></td><td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(t.description)}</td><td class="px-4 py-2.5 text-right font-extrabold num ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('') || '<tr><td colspan="4" class="px-4 py-6 text-slate-400 text-center">Belum ada data laporan.</td></tr>'}</tbody>
+            </table>
+          </div>
         </div>
       `;
     }
@@ -1934,21 +1712,21 @@
     function renderProfil() {
       const p = state.profile || {};
       return `
-        <div class="bg-white rounded-xl border p-5 max-w-2xl space-y-3 text-xs">
-          <div class="flex justify-between items-start gap-2">
+        <div class="card-surface rounded-2xl p-6 max-w-2xl space-y-4 text-xs">
+          <div class="flex justify-between items-start gap-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(p.name)}</h3>
+              <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(p.name)}</h3>
               <p class="text-slate-500 mt-0.5">${escapeHtml(p.address)}</p>
             </div>
-            ${isAdmin() ? `<button onclick="openProfileModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Edit Profil</button>` : ''}
+            ${isAdmin() ? `<button onclick="openProfileModal()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-semibold transition">Edit Profil</button>` : ''}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-600 pt-2 border-t">
-            <p>Mudir: <strong>${escapeHtml(p.chairperson)}</strong></p>
-            <p>Legalitas: <strong>${escapeHtml(p.legalNumber)}</strong></p>
-            <p>Telepon: <strong>${escapeHtml(p.phone || '-')}</strong></p>
-            <p>Email: <strong>${escapeHtml(p.email || '-')}</strong></p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-600 pt-3 border-t border-slate-100">
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-[10px] uppercase font-bold text-slate-400 block">Mudir / Ketua</span><strong class="text-slate-900">${escapeHtml(p.chairperson)}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-[10px] uppercase font-bold text-slate-400 block">Legalitas</span><strong class="text-slate-900">${escapeHtml(p.legalNumber)}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-[10px] uppercase font-bold text-slate-400 block">Telepon</span><strong class="text-slate-900">${escapeHtml(p.phone || '-')}</strong></div>
+            <div class="p-3 rounded-xl bg-slate-50"><span class="text-[10px] uppercase font-bold text-slate-400 block">Email</span><strong class="text-slate-900">${escapeHtml(p.email || '-')}</strong></div>
           </div>
-          <p class="p-3 bg-emerald-50 rounded-lg text-emerald-900">${escapeHtml(p.note)}</p>
+          <p class="p-3.5 bg-emerald-50/80 border border-emerald-200/70 rounded-xl text-emerald-900 font-medium">${escapeHtml(p.note)}</p>
         </div>
       `;
     }
@@ -1957,20 +1735,20 @@
       if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat mengedit profil yayasan.', 'warning');
       const p = state.profile || {};
       openModal('Edit Profil Yayasan', `
-        <form onsubmit="saveProfile(event)" class="space-y-2.5 text-xs">
-          <input id="pr-name" required value="${escapeHtml(p.name || '')}" placeholder="Nama Yayasan" class="w-full px-3 py-2 border rounded-xl" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="pr-short" required value="${escapeHtml(p.shortName || '')}" placeholder="Singkatan" class="w-full px-3 py-2 border rounded-xl" />
-            <input id="pr-chair" required value="${escapeHtml(p.chairperson || '')}" placeholder="Nama Mudir / Ketua" class="w-full px-3 py-2 border rounded-xl" />
+        <form onsubmit="saveProfile(event)" class="space-y-3 text-xs">
+          <input id="pr-name" required value="${escapeHtml(p.name || '')}" placeholder="Nama Yayasan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="pr-short" required value="${escapeHtml(p.shortName || '')}" placeholder="Singkatan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <input id="pr-chair" required value="${escapeHtml(p.chairperson || '')}" placeholder="Nama Mudir / Ketua" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           </div>
-          <input id="pr-legal" value="${escapeHtml(p.legalNumber || '')}" placeholder="Nomor Legalitas / AHU" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="pr-addr" required value="${escapeHtml(p.address || '')}" placeholder="Alamat" class="w-full px-3 py-2 border rounded-xl" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="pr-phone" value="${escapeHtml(p.phone || '')}" placeholder="Telepon" class="w-full px-3 py-2 border rounded-xl" />
-            <input id="pr-email" value="${escapeHtml(p.email || '')}" placeholder="Email" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="pr-legal" value="${escapeHtml(p.legalNumber || '')}" placeholder="Nomor Legalitas / AHU" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="pr-addr" required value="${escapeHtml(p.address || '')}" placeholder="Alamat" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="pr-phone" value="${escapeHtml(p.phone || '')}" placeholder="Telepon" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <input id="pr-email" value="${escapeHtml(p.email || '')}" placeholder="Email" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           </div>
-          <textarea id="pr-note" placeholder="Catatan pemisahan dana" class="w-full px-3 py-2 border rounded-xl">${escapeHtml(p.note || '')}</textarea>
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Profil</button>
+          <textarea id="pr-note" placeholder="Catatan pemisahan dana" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl">${escapeHtml(p.note || '')}</textarea>
+          <button class="w-full py-2.5 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Profil</button>
         </form>
       `);
     };
@@ -2007,49 +1785,49 @@
       return `
         <div class="space-y-4">
           ${pending.length ? `
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+            <div class="bg-amber-50/90 border border-amber-200 rounded-2xl p-5 space-y-2.5">
               <div class="flex justify-between items-center">
-                <h3 class="text-xs font-bold text-amber-900">Antrean Verifikasi Mudir (${pending.length})</h3>
+                <h3 class="text-xs font-extrabold text-amber-950 uppercase tracking-wider">Antrean Verifikasi Mudir (${pending.length})</h3>
                 ${isCloudConnected ? '<button onclick="refreshPending()" class="text-[11px] font-semibold text-amber-900 underline">Refresh</button>' : ''}
               </div>
               ${pending.map(req => `
-                <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2.5 rounded-lg border text-xs">
-                  <div><strong>${escapeHtml(req.nama || req.name)}</strong> (${escapeHtml(req.email)}) — <span class="text-slate-500">${escapeHtml(ROLE_MAP[req.role] || req.roleLabel || req.role)}</span></div>
+                <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-3 rounded-xl border border-amber-200/60 text-xs">
+                  <div><strong class="text-slate-900">${escapeHtml(req.nama || req.name)}</strong> <span class="text-slate-500">(${escapeHtml(req.email)})</span> — <span class="text-emerald-700 font-semibold">${escapeHtml(ROLE_MAP[req.role] || req.roleLabel || req.role)}</span></div>
                   <div class="space-x-1.5">
-                    <button onclick="approvePending('${escapeHtml(req.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Setujui</button>
-                    <button onclick="rejectPending('${escapeHtml(req.id)}')" class="px-2.5 py-1 bg-red-600 text-white rounded-lg text-[11px] font-semibold">Tolak</button>
+                    <button onclick="approvePending('${escapeHtml(req.id)}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-semibold transition">Setujui</button>
+                    <button onclick="rejectPending('${escapeHtml(req.id)}')" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-semibold transition">Tolak</button>
                   </div>
                 </div>
               `).join('')}
             </div>
           ` : ''}
 
-          <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-2">
-            <div><h3 class="text-xs font-bold">Sinkronisasi Firebase Cloud</h3><p class="text-[11px] text-slate-500">Status: <strong>${isCloudConnected ? 'Terhubung' : 'Lokal / Demo'}</strong></p></div>
-            <button onclick="openFirebaseConfigModal()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold">Atur Firebase</button>
+          <div class="card-surface rounded-2xl p-5 flex flex-wrap justify-between items-center gap-3">
+            <div><h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Sinkronisasi Firebase Cloud</h3><p class="text-xs text-slate-500 mt-0.5">Status: <strong class="text-slate-800">${isCloudConnected ? 'Terhubung' : 'Lokal / Demo'}</strong></p></div>
+            <button onclick="openFirebaseConfigModal()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition">Atur Firebase</button>
           </div>
 
-          <div class="bg-white rounded-xl border overflow-hidden">
-            <div class="px-4 py-3 border-b flex justify-between items-center">
-              <h3 class="text-xs font-bold">Akun &amp; Hak Akses Program (${state.users.length})</h3>
-              ${isAdmin() ? `<button onclick="openUserModal()" class="px-3 py-1.5 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Pengguna</button>` : ''}
+          <div class="card-surface rounded-2xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex justify-between items-center">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Akun &amp; Hak Akses Program (${state.users.length})</h3>
+              ${isAdmin() ? `<button onclick="openUserModal()" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-semibold transition">+ Pengguna</button>` : ''}
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left">
-                <thead class="bg-slate-50 text-[10px] uppercase text-slate-500">
-                  <tr><th class="px-4 py-2">Pengguna</th><th class="px-4 py-2">Peran</th><th class="px-4 py-2">Akses Program</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Aksi</th></tr>
+                <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <tr><th class="px-4 py-2.5">Pengguna</th><th class="px-4 py-2.5">Peran</th><th class="px-4 py-2.5">Akses Program</th><th class="px-4 py-2.5">Status</th><th class="px-4 py-2.5 text-right">Aksi</th></tr>
                 </thead>
-                <tbody class="divide-y">
+                <tbody class="divide-y divide-slate-100">
                   ${state.users.map(u => {
                     const st = normalizeStatus(u.status);
                     const isSelf = u.id === currentUser?.id;
                     return `
-                      <tr>
-                        <td class="px-4 py-2 font-semibold">${escapeHtml(u.name)}<br><span class="text-[10px] text-slate-400">${escapeHtml(u.email)}</span></td>
-                        <td class="px-4 py-2 whitespace-nowrap">${escapeHtml(u.role)}</td>
-                        <td class="px-4 py-2">${renderProgramAccessBadges(u)}</td>
-                        <td class="px-4 py-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${st==='aktif'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHtml(st)}</span></td>
-                        <td class="px-4 py-2 text-right space-x-2 whitespace-nowrap">
+                      <tr class="hover:bg-slate-50/60">
+                        <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(u.name)}<br><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(u.email)}</span></td>
+                        <td class="px-4 py-3 whitespace-nowrap text-slate-700">${escapeHtml(u.role)}</td>
+                        <td class="px-4 py-3">${renderProgramAccessBadges(u)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${st==='aktif'?'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}">${escapeHtml(st)}</span></td>
+                        <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
                           ${isAdmin() ? `<button onclick="openUserModal('${escapeHtml(u.id)}')" class="text-emerald-700 font-semibold hover:underline">Edit</button>` : ''}
                           ${isAdmin() && !isSelf ? `<button onclick="deleteUser('${escapeHtml(u.id)}')" class="text-red-600 font-semibold hover:underline">Hapus</button>` : ''}
                         </td>
@@ -2061,9 +1839,9 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-xl border p-4 space-y-1.5">
-            <h3 class="text-xs font-bold">Audit Log Terbaru</h3>
-            ${(state.auditLogs || []).slice(0, 8).map(a => `<p class="text-[11px] text-slate-600"><span class="text-slate-400">${escapeHtml(a.time)}</span> • <strong>${escapeHtml(a.user)}</strong>: ${escapeHtml(a.action)}</p>`).join('') || '<p class="text-[11px] text-slate-400">Belum ada log.</p>'}
+          <div class="card-surface rounded-2xl p-5 space-y-2">
+            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Audit Log Terbaru</h3>
+            ${(state.auditLogs || []).slice(0, 8).map(a => `<p class="text-[11px] text-slate-600 py-1 border-b border-slate-50 last:border-none"><span class="text-slate-400 num">${escapeHtml(a.time)}</span> • <strong class="text-slate-800">${escapeHtml(a.user)}</strong>: ${escapeHtml(a.action)}</p>`).join('') || '<p class="text-[11px] text-slate-400">Belum ada log.</p>'}
           </div>
         </div>
       `;
@@ -2217,13 +1995,13 @@
       const uStatus = normalizeStatus(u.status);
       const menuMap = getMenuAccess(u);
       openModal(uid ? 'Edit Pengguna & Hak Akses Program' : 'Tambah Pengguna & Hak Akses Program', `
-        <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}')" class="space-y-2.5 text-xs">
-          <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama Lengkap" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="u-email" type="email" required value="${escapeHtml(u.email)}" placeholder="Email" class="w-full px-3 py-2 border rounded-xl" />
-          <input id="u-pass" ${uid ? '' : 'required'} value="${escapeHtml(uid ? '' : (u.password || 'password123'))}" placeholder="${uid ? 'Kosongkan jika tidak mengubah kata sandi lokal' : 'Kata Sandi'}" class="w-full px-3 py-2 border rounded-xl" />
-          <div class="grid grid-cols-2 gap-2">
-            <select id="u-role" onchange="syncUserAccessRole()" class="px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
-            <select id="u-status" class="px-3 py-2 border rounded-xl">
+        <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}')" class="space-y-3 text-xs">
+          <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama Lengkap" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="u-email" type="email" required value="${escapeHtml(u.email)}" placeholder="Email" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="u-pass" ${uid ? '' : 'required'} value="${escapeHtml(uid ? '' : (u.password || 'password123'))}" placeholder="${uid ? 'Kosongkan jika tidak mengubah kata sandi lokal' : 'Kata Sandi'}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <select id="u-role" onchange="syncUserAccessRole()" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
+            <select id="u-status" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
               <option value="aktif" ${uStatus==='aktif'?'selected':''}>aktif</option>
               <option value="pending" ${uStatus==='pending'?'selected':''}>pending</option>
             </select>
@@ -2236,16 +2014,16 @@
             </div>
           </div>
           <p id="u-admin-note" class="text-[10px] text-emerald-700 font-semibold ${isAll ? '' : 'hidden'}">Admin / Mudir otomatis memiliki akses penuh ke seluruh program.</p>
-          <div id="u-prog-matrix" class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border ${isAll ? 'opacity-60 pointer-events-none' : ''}">
+          <div id="u-prog-matrix" class="space-y-1.5 max-h-52 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 ${isAll ? 'opacity-60 pointer-events-none' : ''}">
             ${state.programs.map(p => {
               const perm = isAll ? { view:true, editProfil:true, editSantri:true, editKas:true } : (map[p.id] || { view:false, editProfil:false, editSantri:false, editKas:false });
-              return `<div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2 rounded border" data-pr="${escapeHtml(p.id)}">
-                <span class="font-semibold">${escapeHtml(p.name)}</span>
-                <div class="flex gap-2 text-[11px]">
-                  <label><input type="checkbox" class="pv" ${perm.view?'checked':''}/> Lihat</label>
-                  <label><input type="checkbox" class="pp" ${perm.editProfil?'checked':''}/> Profil/PIC</label>
-                  <label><input type="checkbox" class="ps" ${perm.editSantri?'checked':''}/> Santri</label>
-                  <label><input type="checkbox" class="pk" ${perm.editKas?'checked':''}/> Kas</label>
+              return `<div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200/70" data-pr="${escapeHtml(p.id)}">
+                <span class="font-semibold text-slate-800">${escapeHtml(p.name)}</span>
+                <div class="flex gap-2.5 text-[11px]">
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="pv" ${perm.view?'checked':''}/> Lihat</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="pp" ${perm.editProfil?'checked':''}/> Profil/PIC</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="ps" ${perm.editSantri?'checked':''}/> Santri</label>
+                  <label class="inline-flex items-center gap-1"><input type="checkbox" class="pk" ${perm.editKas?'checked':''}/> Kas</label>
                 </div>
               </div>`;
             }).join('')}
@@ -2258,15 +2036,15 @@
             </div>
           </div>
           <p id="u-menu-admin-note" class="text-[10px] text-emerald-700 font-semibold ${isAll ? '' : 'hidden'}">Admin / Mudir otomatis memiliki akses ke seluruh menu.</p>
-          <div id="u-menu-matrix" class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border ${isAll ? 'opacity-60 pointer-events-none' : ''}">
+          <div id="u-menu-matrix" class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 ${isAll ? 'opacity-60 pointer-events-none' : ''}">
             ${NAV_ITEMS.map(i => `
-              <label class="flex items-center gap-2 bg-white p-2 rounded border text-[11px] font-semibold">
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200/70 text-[11px] font-semibold text-slate-800">
                 <input type="checkbox" data-menu="${i.id}" ${menuMap[i.id] ? 'checked' : ''} />
                 <i data-lucide="${i.icon}" class="w-3.5 h-3.5 text-emerald-700"></i> ${escapeHtml(i.label)}
               </label>
             `).join('')}
           </div>
-          <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Pengguna</button>
+          <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan Pengguna</button>
         </form>
       `, 'max-w-xl');
     };
@@ -2369,8 +2147,8 @@
       if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) await loadPendingUsers();
       const pending = getPendingQueue();
       openModal('Antrean Verifikasi Mudir', pending.length
-        ? pending.map(r => `<div class="p-2.5 border rounded-xl mb-2 text-xs flex justify-between items-center gap-2"><div><strong>${escapeHtml(r.nama || r.name)}</strong> (${escapeHtml(ROLE_MAP[r.role] || r.roleLabel || r.role)})<br><span class="text-[10px] text-slate-400">${escapeHtml(r.email)}</span></div><button onclick="approvePending('${escapeHtml(r.id)}'); closeModal();" class="px-2.5 py-1 bg-emerald-700 text-white rounded text-[11px] font-semibold">Setujui</button></div>`).join('')
-        : '<p class="text-xs text-slate-400">Tidak ada antrean baru.</p>');
+        ? pending.map(r => `<div class="p-3 border border-slate-200 rounded-xl mb-2.5 text-xs flex justify-between items-center gap-2 bg-slate-50/50"><div><strong class="text-slate-900">${escapeHtml(r.nama || r.name)}</strong> <span class="text-emerald-700 font-semibold">(${escapeHtml(ROLE_MAP[r.role] || r.roleLabel || r.role)})</span><br><span class="text-[10px] text-slate-400">${escapeHtml(r.email)}</span></div><button onclick="approvePending('${escapeHtml(r.id)}'); closeModal();" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-semibold">Setujui</button></div>`).join('')
+        : '<p class="text-xs text-slate-400 text-center py-4">Tidak ada antrean baru.</p>');
     };
 
     loadLocalState();

@@ -53,8 +53,8 @@
       <div class="pointer-events-none absolute -bottom-32 -left-20 w-80 h-80 border border-emerald-400/10 rotate-45 rounded-[3rem]"></div>
 
       <div class="relative flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300">
-          <img src="logo.png" alt="Logo YLQI" class="w-full h-full object-contain p-1" />
+        <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 overflow-hidden">
+          <img src="logo.png" alt="Logo YLQI" class="w-full h-full object-contain p-1" onerror="this.style.display='none'" />
         </div>
         <div>
           <h1 class="font-extrabold text-lg tracking-tight leading-none">Akses YLQI</h1>
@@ -75,7 +75,7 @@
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
           <div class="rounded-2xl bg-white/5 border border-white/10 backdrop-blur px-3.5 py-3">
-            <img src="logo.png" alt="Logo YLQI" class="w-full h-full object-contain p-0.5" />
+            <i data-lucide="book-open-check" class="w-4 h-4 text-amber-300"></i>
             <p class="text-xs font-bold mt-2">Program &amp; Santri</p>
             <p class="text-[11px] text-emerald-100/70 mt-0.5">Profil, PIC, dan capaian belajar</p>
           </div>
@@ -234,7 +234,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, getDocs, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
     const ROLE_MAP = {
@@ -345,9 +345,9 @@
           Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan']
         },
         users: [
-          { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'aktif', programAccess: 'all' },
-          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-3': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-4': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-5': { view:true, editProfil:false, editSantri:false, editKas:true } } },
-          { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:true, editSantri:true, editKas:false }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:false } } }
+          { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'aktif', programAccess: 'all', menuAccess: Object.fromEntries(MODULES.map(m => [m, true])) },
+          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-3': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-4': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-5': { view:true, editProfil:false, editSantri:false, editKas:true } }, menuAccess: { dashboard:true, program:true, keuangan:true, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false } },
+          { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:true, editSantri:true, editKas:false }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:false } }, menuAccess: { program:true } }
         ],
         pendingUsers: [],
         programs: [
@@ -515,7 +515,8 @@
               email: fbUser.email,
               role,
               status: 'aktif',
-              programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),               menuAccess: data.menuAccess || null
+              programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),
+              menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (data.menuAccess || null)
             };
             const idx = (state.users || []).findIndex(u => u.id === user.id);
             if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
@@ -603,7 +604,8 @@
     };
     const initials = (s) => (s || 'U').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
     const isAdmin = () => currentUser && currentUser.role === 'Admin / Mudir';
-        function getMenuAccess(u) {
+
+    function getMenuAccess(u) {
       if (!u) return {};
       if (u.role === 'Admin / Mudir') return Object.fromEntries(MODULES.map(m => [m, true]));
       if (u.menuAccess && typeof u.menuAccess === 'object') {
@@ -650,7 +652,7 @@
       return txs.filter(t => t.programId && allowedIds.has(t.programId));
     }
 
-        function ensurePortalContext() {
+    function ensurePortalContext() {
       if (isPortalOnlyUser()) {
         const allowed = getAccessiblePrograms();
         activePage = 'program';
@@ -750,7 +752,8 @@
             email,
             role,
             status: 'aktif',
-            programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {})
+            programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),
+            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (data.menuAccess || null)
           };
           const idx = (state.users || []).findIndex(u => u.id === user.id);
           if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
@@ -796,7 +799,8 @@
           role: roleSlug,
           roleLabel,
           status: 'pending',
-          programAccess: {}
+          programAccess: {},
+          menuAccess: { program: true }
         });
         await persistState(`Pendaftaran akun lokal: ${email}`);
         e.target.reset();
@@ -810,7 +814,8 @@
           nama, email,
           role: roleSlug,
           status: 'pending',
-          programAccess: {}
+          programAccess: {},
+          menuAccess: { program: true }
         });
         await signOut(fbAuth);
         e.target.reset();
@@ -1113,9 +1118,7 @@
                 ${showBack
                   ? `<button onclick="selectedProgramId=null; programCashFilter='Semua'; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Program</button>`
                   : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Portal Program Terisolasi</span>`}
-                <button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 underline">
-                  Kas Umum Yayasan: ${formatRupiah(foundationBal.net)} →
-                </button>
+                ${canView('keuangan') ? `<button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-slate-600 hover:text-emerald-700 underline">Kas Umum Yayasan: ${formatRupiah(foundationBal.net)} →</button>` : ''}
               </div>
               <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-3">
                 <div>
@@ -1212,7 +1215,7 @@
               <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Tertaut ke Kas Umum Yayasan</span>
               <p class="font-bold mt-0.5">Saldo Yayasan: ${formatRupiah(foundationBal.net)} <span class="text-emerald-300 font-normal">(Masuk ${formatShort(foundationBal.inc)} • Keluar ${formatShort(foundationBal.out)})</span></p>
             </div>
-            <button onclick="navigate('keuangan')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-[11px] font-semibold">Buka Kas Umum</button>
+            ${canView('keuangan') ? `<button onclick="navigate('keuangan')" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-[11px] font-semibold">Buka Kas Umum</button>` : ''}
           </div>
           <div class="flex justify-between gap-2">
             <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="px-3 py-1.5 text-xs border rounded-xl bg-white w-60" />
@@ -1261,7 +1264,7 @@
       if (!id && !isAdmin()) return showToast('Hanya Admin/Mudir yang bisa menambah program.', 'warning');
       const p = id ? state.programs.find(x => x.id === id) : { name: '', category: 'Tahfidz', pic: '', targetFund: 0, status: 'Berjalan' };
       openModal(id ? 'Edit Profil Program' : 'Tambah Program', `
-        <form onsubmit="saveProgram(event,'${escapeHtml(id||'')}' )" class="space-y-2.5 text-xs">
+        <form onsubmit="saveProgram(event,'${escapeHtml(id||'')}')" class="space-y-2.5 text-xs">
           <input id="p-name" required value="${escapeHtml(p.name)}" placeholder="Nama program" class="w-full px-3 py-2 border rounded-xl" />
           <div class="grid grid-cols-2 gap-2">
             <input id="p-cat" required value="${escapeHtml(p.category)}" placeholder="Kategori" class="w-full px-3 py-2 border rounded-xl" />
@@ -1465,7 +1468,7 @@
         <form onsubmit="saveTx(event,'${escapeHtml(presetMid||'')}')" class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <input id="t-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="px-3 py-2 border rounded-xl" />
-            <select id="u-role" onchange="syncUserProgramMatrixRole(); syncUserMenuMatrixRole()" class="px-3 py-2 border rounded-xl">
+            <select id="t-type" onchange="syncTxCategoryOptions()" class="px-3 py-2 border rounded-xl">
               <option ${initialType==='Pemasukan'?'selected':''}>Pemasukan</option>
               <option ${initialType==='Pengeluaran'?'selected':''}>Pengeluaran</option>
             </select>
@@ -1766,7 +1769,7 @@
       `;
     }
 
-        async function loadPendingUsers() {
+    async function loadPendingUsers() {
       if (!fbDb || pendingLoading) return;
       pendingLoading = true;
       try {
@@ -1784,15 +1787,16 @@
             email: u.email,
             role,
             status: 'aktif',
-                        programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {}),
-            menuAccess: u.menuAccess || null
+            programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {}),
+            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
           };
           const idx = (state.users || []).findIndex(x =>
             x.id === user.id || (x.email || '').toLowerCase() === (user.email || '').toLowerCase()
           );
           if (idx > -1) {
-            if (JSON.stringify(state.users[idx]) !== JSON.stringify({ ...state.users[idx], ...user })) berubah = true;
-            state.users[idx] = { ...state.users[idx], ...user };
+            const merged = { ...state.users[idx], ...user };
+            if (JSON.stringify(state.users[idx]) !== JSON.stringify(merged)) berubah = true;
+            state.users[idx] = merged;
           } else {
             state.users.push(user);
             berubah = true;
@@ -1817,11 +1821,15 @@
     window.approvePending = async function (uid) {
       const req = getPendingQueue().find(x => x.id === uid);
       if (!req) return;
+      const defaultMenu = req.role === 'bendahara'
+        ? { dashboard:true, program:true, keuangan:true, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false }
+        : (req.menuAccess || { program: true });
       if (isCloudConnected && fbDb) {
         try {
           await updateDoc(doc(fbDb, 'users', uid), {
             status: 'aktif',
-            programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {})
+            programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {}),
+            menuAccess: defaultMenu
           });
           pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
           showToast(`Akun ${req.email} disetujui!`, 'success');
@@ -1839,7 +1847,8 @@
         password: req.password || 'password123',
         role: ROLE_MAP[req.role] || req.roleLabel || 'Staf / Relawan',
         status: 'aktif',
-        programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {})
+        programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {}),
+        menuAccess: defaultMenu
       });
       await persistState(`Setujui akun lokal ${req.email}`);
       showToast(`Akun ${req.email} disetujui!`, 'success');
@@ -1865,35 +1874,55 @@
       renderApp();
     };
 
-        window.setAllMenuAccess = function (val) {
+    window.setAllMenuAccess = function (val) {
       document.querySelectorAll('[data-menu]').forEach(cb => { cb.checked = val; });
     };
 
-    window.syncUserMenuMatrixRole = function () {
-      const isAdminRole = document.getElementById('u-role').value === 'Admin / Mudir';
-      const matrix = document.getElementById('u-menu-matrix');
-      const actions = document.getElementById('u-menu-actions');
-      const note = document.getElementById('u-menu-admin-note');
-      if (matrix) matrix.className = `grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border ${isAdminRole ? 'opacity-60 pointer-events-none' : ''}`;
-      if (actions) actions.classList.toggle('hidden', isAdminRole);
-      if (note) note.classList.toggle('hidden', !isAdminRole);
-      if (isAdminRole) setAllMenuAccess(true);
+    window.setAllProgramAccess = function (enabled) {
+      document.querySelectorAll('#u-prog-matrix [data-pr]').forEach(row => {
+        row.querySelector('.pv').checked = enabled;
+        row.querySelector('.pp').checked = enabled;
+        row.querySelector('.ps').checked = enabled;
+        row.querySelector('.pk').checked = enabled;
+      });
+    };
+
+    window.syncUserAccessRole = function () {
+      const isMudir = document.getElementById('u-role').value === 'Admin / Mudir';
+      document.getElementById('u-prog-actions')?.classList.toggle('hidden', isMudir);
+      document.getElementById('u-admin-note')?.classList.toggle('hidden', !isMudir);
+      const progMatrix = document.getElementById('u-prog-matrix');
+      if (progMatrix) {
+        progMatrix.classList.toggle('opacity-60', isMudir);
+        progMatrix.classList.toggle('pointer-events-none', isMudir);
+      }
+      document.getElementById('u-menu-actions')?.classList.toggle('hidden', isMudir);
+      document.getElementById('u-menu-admin-note')?.classList.toggle('hidden', !isMudir);
+      const menuMatrix = document.getElementById('u-menu-matrix');
+      if (menuMatrix) {
+        menuMatrix.classList.toggle('opacity-60', isMudir);
+        menuMatrix.classList.toggle('pointer-events-none', isMudir);
+      }
+      if (isMudir) {
+        setAllProgramAccess(true);
+        setAllMenuAccess(true);
+      }
     };
 
     window.openUserModal = function (uid = null) {
       if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat mengelola pengguna.', 'warning');
-      const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: {} };
+      const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: {}, menuAccess: { program: true } };
       const isAll = u.role === 'Admin / Mudir' || u.programAccess === 'all';
       const map = normalizeProgramAccess(u);
       const uStatus = normalizeStatus(u.status);
       const menuMap = getMenuAccess(u);
       openModal(uid ? 'Edit Pengguna & Hak Akses Program' : 'Tambah Pengguna & Hak Akses Program', `
-        <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}' )" class="space-y-2.5 text-xs">
+        <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}')" class="space-y-2.5 text-xs">
           <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama Lengkap" class="w-full px-3 py-2 border rounded-xl" />
           <input id="u-email" type="email" required value="${escapeHtml(u.email)}" placeholder="Email" class="w-full px-3 py-2 border rounded-xl" />
           <input id="u-pass" ${uid ? '' : 'required'} value="${escapeHtml(uid ? '' : (u.password || 'password123'))}" placeholder="${uid ? 'Kosongkan jika tidak mengubah kata sandi lokal' : 'Kata Sandi'}" class="w-full px-3 py-2 border rounded-xl" />
           <div class="grid grid-cols-2 gap-2">
-            <select id="u-role" onchange="syncUserProgramMatrixRole()" class="px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
+            <select id="u-role" onchange="syncUserAccessRole()" class="px-3 py-2 border rounded-xl">${ROLES.map(r => `<option ${u.role===r?'selected':''}>${escapeHtml(r)}</option>`).join('')}</select>
             <select id="u-status" class="px-3 py-2 border rounded-xl">
               <option value="aktif" ${uStatus==='aktif'?'selected':''}>aktif</option>
               <option value="pending" ${uStatus==='pending'?'selected':''}>pending</option>
@@ -1921,7 +1950,7 @@
               </div>`;
             }).join('')}
           </div>
-                    <div class="flex items-center justify-between pt-1">
+          <div class="flex items-center justify-between pt-1">
             <span class="text-[11px] font-bold text-slate-700">Hak Akses Menu Website</span>
             <div id="u-menu-actions" class="flex gap-1.5 ${isAll ? 'hidden' : ''}">
               <button type="button" onclick="setAllMenuAccess(true)" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Semua Menu</button>
@@ -1940,24 +1969,6 @@
           <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Pengguna</button>
         </form>
       `, 'max-w-xl');
-
-      window.syncUserProgramMatrixRole = function () {
-        const isMudir = document.getElementById('u-role').value === 'Admin / Mudir';
-        document.getElementById('u-prog-actions').classList.toggle('hidden', isMudir);
-        document.getElementById('u-admin-note').classList.toggle('hidden', !isMudir);
-        document.getElementById('u-prog-matrix').classList.toggle('opacity-60', isMudir);
-        document.getElementById('u-prog-matrix').classList.toggle('pointer-events-none', isMudir);
-        if (isMudir) setAllProgramAccess(true);
-      };
-
-      window.setAllProgramAccess = function (enabled) {
-        document.querySelectorAll('#u-prog-matrix [data-pr]').forEach(row => {
-          row.querySelector('.pv').checked = enabled;
-          row.querySelector('.pp').checked = enabled;
-          row.querySelector('.ps').checked = enabled;
-          row.querySelector('.pk').checked = enabled;
-        });
-      };
     };
 
     window.saveUser = async function (e, uid) {
@@ -1970,20 +1981,19 @@
       if (dup) return showToast('Email sudah digunakan akun lain.', 'warning');
 
       let programAccess = 'all';
+      let menuAccess = Object.fromEntries(MODULES.map(m => [m, true]));
+
       if (role !== 'Admin / Mudir') {
-              let menuAccess = {};
-      if (role === 'Admin / Mudir') {
-        menuAccess = Object.fromEntries(MODULES.map(m => [m, true]));
-      } else {
+        menuAccess = {};
         document.querySelectorAll('[data-menu]').forEach(cb => {
           menuAccess[cb.getAttribute('data-menu')] = cb.checked;
         });
         if (!Object.values(menuAccess).some(Boolean)) {
           return showToast('Pilih minimal satu menu untuk pengguna ini.', 'warning');
         }
-      }
+
         programAccess = {};
-        document.querySelectorAll('[data-pr]').forEach(row => {
+        document.querySelectorAll('#u-prog-matrix [data-pr]').forEach(row => {
           const pid = row.getAttribute('data-pr');
           const editProfil = row.querySelector('.pp').checked;
           const editSantri = row.querySelector('.ps').checked;
@@ -2003,7 +2013,7 @@
         password,
         role,
         status,
-        programAccess
+        programAccess,
         menuAccess
       };
 
@@ -2021,7 +2031,7 @@
             email: data.email,
             role: ROLE_TO_SLUG[data.role] || 'staf',
             status: data.status,
-            programAccess: data.programAccess
+            programAccess: data.programAccess,
             menuAccess: data.menuAccess
           }, { merge: true });
         } catch (err) {

@@ -614,6 +614,10 @@
       document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open);
     };
 
+        window.togglePassword = function (id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    };
     window.switchAuthTab = function (tab) {
       const isLogin = tab === 'login';
       document.getElementById('form-login').classList.toggle('hidden', !isLogin);
@@ -738,7 +742,6 @@
     window.navigate = function (pageId) {
       if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
       activePage = pageId;
-      selectedProgramId = null;
       toggleSidebar(false);
       renderApp();
     };
@@ -801,32 +804,99 @@
       if (activePage === 'dashboard') initChart();
     }
 
-    function renderDashboard() {
+        function renderDashboard() {
       const progs = getAccessiblePrograms();
       const inc = state.transactions.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
       const out = state.transactions.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
       const santri = progs.reduce((s, p) => s + (p.students?.length || 0), 0);
       const pendingCount = isAdmin() ? getPendingQueue().length : 0;
+      const recent = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+      const stats = [
+        { label: 'Pemasukan', value: formatShort(inc), icon: 'trending-up', cls: 'text-emerald-700 bg-emerald-50' },
+        { label: 'Pengeluaran', value: formatShort(out), icon: 'trending-down', cls: 'text-red-600 bg-red-50' },
+        { label: 'Santri Diakses', value: santri, icon: 'users', cls: 'text-sky-700 bg-sky-50' },
+        { label: 'Antrean Mudir', value: pendingCount, icon: 'shield-check', cls: 'text-amber-600 bg-amber-50' }
+      ];
 
       return `
         <div class="space-y-4">
-          <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white rounded-2xl p-4 flex items-center justify-between">
+          <div class="bg-gradient-to-r from-emerald-900 to-teal-800 text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p class="text-[11px] text-emerald-200">Assalamu'alaikum, ${escapeHtml(currentUser.name)}</p>
               <p class="text-xl lg:text-2xl font-extrabold text-amber-300 mt-0.5">${formatRupiah(inc - out)}</p>
               <p class="text-[10px] text-emerald-100/80">Saldo Kas Bersih Yayasan</p>
             </div>
-            <div class="text-right">
-              <span class="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-semibold">${escapeHtml(currentUser.role)}</span>
-              <p class="text-[10px] text-emerald-100 mt-1">${progs.length} program diakses</p>
+            <div class="flex items-center gap-2">
+              <button onclick="openTxModal('')" class="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-emerald-950 rounded-xl text-xs font-bold">+ Transaksi</button>
+              <button onclick="navigate('program')" class="px-3 py-2 bg-white/10 hover:bg-white/20 border border-white/20 rounded-xl text-xs font-semibold">Lihat Program</button>
             </div>
           </div>
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Pemasukan</p><p class="text-base font-extrabold text-emerald-700">${formatShort(inc)}</p></div>
-            <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Pengeluaran</p><p class="text-base font-extrabold text-red-600">${formatShort(out)}</p></div>
-            <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Santri Diakses</p><p class="text-base font-extrabold text-slate-900">${santri}</p></div>
-            <div class="bg-white rounded-xl border p-3"><p class="text-[10px] text-slate-400 font-semibold uppercase">Antrean Mudir</p><p class="text-base font-extrabold text-amber-600">${pendingCount}</p></div>
+            ${stats.map(s => `
+              <div class="bg-white rounded-xl border p-3 flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl ${s.cls} flex items-center justify-center shrink-0"><i data-lucide="${s.icon}" class="w-4 h-4"></i></div>
+                <div class="min-w-0">
+                  <p class="text-[10px] text-slate-400 font-semibold uppercase truncate">${s.label}</p>
+                  <p class="text-base font-extrabold text-slate-900">${s.value}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
+            <div class="lg:col-span-3 bg-white rounded-xl border p-4">
+              <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold">Saldo per Program</h3>
+                <button onclick="navigate('program')" class="text-[11px] font-semibold text-emerald-700 hover:underline">Semua Program</button>
+              </div>
+              <div class="space-y-3">
+                ${progs.map(p => {
+                  const bal = getProgramBalance(p.id);
+                  const pct = p.targetFund > 0 ? Math.min(100, Math.round((bal.inc / p.targetFund) * 100)) : 0;
+                  return `
+                    <button onclick="selectedProgramId='${escapeHtml(p.id)}'; navigate('program')" class="w-full text-left group">
+                      <div class="flex justify-between items-baseline gap-2">
+                        <span class="text-xs font-semibold group-hover:text-emerald-700 truncate">${escapeHtml(p.name)}</span>
+                        <span class="text-xs font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatRupiah(bal.net)}</span>
+                      </div>
+                      <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                        <span>PIC: ${escapeHtml(p.pic)}</span>
+                        <span>${pct}% dari target ${formatShort(p.targetFund)}</span>
+                      </div>
+                      <div class="h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                        <div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div>
+                      </div>
+                    </button>
+                  `;
+                }).join('') || '<p class="text-xs text-slate-400">Belum ada program yang bisa diakses.</p>'}
+              </div>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-xl border p-4">
+              <div class="flex justify-between items-center mb-3">
+                <h3 class="text-xs font-bold">Transaksi Terakhir</h3>
+                <button onclick="navigate('keuangan')" class="text-[11px] font-semibold text-emerald-700 hover:underline">Semua</button>
+              </div>
+              <div class="space-y-2.5">
+                ${recent.map(t => {
+                  const pName = state.programs.find(p => p.id === t.programId)?.name || 'Umum';
+                  const masuk = t.type === 'Pemasukan';
+                  return `
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-lg ${masuk ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'} flex items-center justify-center shrink-0">
+                        <i data-lucide="${masuk ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold truncate">${escapeHtml(t.description)}</p>
+                        <p class="text-[10px] text-slate-400">${escapeHtml(t.date)} • ${escapeHtml(pName)}</p>
+                      </div>
+                      <span class="text-xs font-bold ${masuk ? 'text-emerald-700' : 'text-red-600'}">${masuk ? '+' : '-'}${formatShort(t.amount)}</span>
+                    </div>
+                  `;
+                }).join('') || '<p class="text-xs text-slate-400">Belum ada transaksi.</p>'}
+              </div>
+            </div>
           </div>
 
           <div class="bg-white rounded-xl border p-4">
@@ -854,13 +924,19 @@
         data: {
           labels,
           datasets: [
-            { label: 'Masuk', data: labels.map(l => map[l].in), backgroundColor: '#059669', borderRadius: 4 },
-            { label: 'Keluar', data: labels.map(l => map[l].out), backgroundColor: '#f59e0b', borderRadius: 4 }
+            { label: 'Masuk', data: labels.map(l => map[l].in), backgroundColor: '#059669', borderRadius: 4, maxBarThickness: 36 },
+            { label: 'Keluar', data: labels.map(l => map[l].out), backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 36 }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
-      });
-    }
+                options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
+          scales: {
+            y: { ticks: { callback: (v) => formatShort(v), font: { size: 10 } }, grid: { color: '#f1f5f9' } },
+            x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+          }
+        }
 
     function renderProgram() {
       if (selectedProgramId && canViewProgram(selectedProgramId)) {

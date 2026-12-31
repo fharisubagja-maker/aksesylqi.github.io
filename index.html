@@ -122,15 +122,7 @@
           <button type="submit" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-emerald-950 font-bold rounded-xl text-xs transition">Ajukan Akun (Menunggu Mudir)</button>
         </form>
 
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 space-y-0.5">
-          <p class="font-bold">Akun Demo Lokal:</p>
-          <p>Admin/Mudir: <code>admin@ylqi.or.id</code> / <code>password123</code></p>
-          <p>Bendahara: <code>bendahara@ylqi.or.id</code> / <code>password123</code></p>
-          <p>Koordinator: <code>program@ylqi.or.id</code> / <code>password123</code></p>
-        </div>
-
         <div class="flex gap-2">
-          <button onclick="loginDemo()" class="flex-1 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold rounded-xl text-xs">Masuk Demo Mudir</button>
           <button onclick="openFirebaseConfigModal()" class="py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-xl text-xs">Config Cloud</button>
         </div>
       </div>
@@ -211,7 +203,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp, collection, getDocs, query, where, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
     const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
     const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
@@ -242,6 +234,9 @@
     let fbAuth = null;
     let fbDb = null;
     let fbDocUnsub = null;
+    let pendingFirestore = [];
+let let pendingLoaded = false;
+let let pendingLoading = false;
     let isCloudConnected = false;
     let suppressNextRemote = false;
 
@@ -599,13 +594,6 @@
     showToast('Gagal daftar: ' + err.message, 'error');
   }
 };
-    window.loginDemo = function () {
-      currentUser = state.users[0];
-      localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
-      showApp();
-      showToast('Masuk sebagai Demo Admin / Mudir', 'success');
-    };
-
     window.handleLogout = async function () {
       if (isCloudConnected && fbAuth) { try { await signOut(fbAuth); } catch (_) {} }
       currentUser = null;
@@ -977,7 +965,8 @@
     };
 
     function renderPengaturan() {
-      const pending = state.pendingUsers || [];
+      const pending = pendingFirestore;
+if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) loadPendingUsers();
       return `
         <div class="space-y-4">
           ${pending.length ? `
@@ -985,7 +974,7 @@
               <h3 class="text-xs font-bold text-amber-900">Antrean Verifikasi Mudir (${pending.length})</h3>
               ${pending.map(req => `
                 <div class="flex flex-wrap justify-between items-center gap-2 bg-white p-2.5 rounded-lg border text-xs">
-                  <div><strong>${req.name}</strong> (${req.email}) — <span class="text-slate-500">${req.role}</span></div>
+                  <div><strong>${req.nama}</strong> (${req.email}) — <span class="text-slate-500">${req.role}</span></div>
                   <div class="space-x-1.5">
                     <button onclick="approvePending('${req.id}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">Setujui</button>
                     <button onclick="rejectPending('${req.id}')" class="px-2.5 py-1 bg-red-600 text-white rounded-lg text-[11px] font-semibold">Tolak</button>
@@ -1013,21 +1002,52 @@
       `;
     }
 
-    window.approvePending = async function (reqId) {
-      const req = (state.pendingUsers || []).find(x => x.id === reqId);
-      if (!req) return;
-      state.users.push({ id: 'u-' + Date.now(), name: req.name, email: req.email, password: req.password, role: req.role, status: 'Aktif', programAccess: {} });
-      state.pendingUsers = state.pendingUsers.filter(x => x.id !== reqId);
-      await persistState(`Menyetujui akun ${req.email}`);
-      renderApp(); showToast('Akun disetujui!', 'success');
-    };
+    async function loadPendingUsers() {
+  if (!fbDb || pendingLoading) return;
+  pendingLoading = true;
+  try {
+    const snap = await getDocs(query(collection(fbDb, 'users'), where('status', '==', 'pending')));
+    pendingFirestore = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    pendingLoaded = true;
+  } catch (err) {
+    showToast('Gagal ambil antrean: ' + err.message, 'error');
+  }
+  pendingLoading = false;
+  if (activePage === 'pengaturan') renderApp();
+}
 
-    window.rejectPending = async function (reqId) {
-      state.pendingUsers = (state.pendingUsers || []).filter(x => x.id !== reqId);
-      await persistState('Menolak pengajuan akun');
-      renderApp();
-    };
+window.refreshPending = function () {
+  pendingLoaded = false;
+  loadPendingUsers();
+};
 
+window.approvePending = async function (uid) {
+  const req = pendingFirestore.find(x => x.id === uid);
+  if (!req) return;
+  try {
+    await updateDoc(doc(fbDb, 'users', uid), {
+      status: 'aktif',
+      programAccess: req.role === 'bendahara' ? 'all' : (req.programAccess || {})
+    });
+    pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
+    showToast(`Akun ${req.email} disetujui!`, 'success');
+    renderApp();
+  } catch (err) {
+    showToast('Gagal menyetujui: ' + err.message, 'error');
+  }
+};
+
+window.rejectPending = async function (uid) {
+  const req = pendingFirestore.find(x => x.id === uid);
+  try {
+    await deleteDoc(doc(fbDb, 'users', uid));
+    pendingFirestore = pendingFirestore.filter(x => x.id !== uid);
+    showToast(`Pendaftaran ${req?.email || ''} ditolak.`, 'info');
+    renderApp();
+  } catch (err) {
+    showToast('Gagal menolak: ' + err.message, 'error');
+  }
+};
     window.openUserModal = function (uid = null) {
       const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'Aktif', programAccess: {} };
       const isAll = u.role === 'Admin / Mudir' || u.programAccess === 'all';

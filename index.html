@@ -349,9 +349,19 @@ let let pendingLoading = false;
       }
     }
 
-    function getFirebaseConfig() {
-      try { return JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null'); } catch (_) { return null; }
-    }
+   const DEFAULT_FIREBASE_CFG = {
+  apiKey: "AIzaSyBNMfGs8UEt69smGL3p6PIhp3olempqLmU",
+  authDomain: "aksesylqi.firebaseapp.com",
+  projectId: "aksesylqi",
+  appId: "1:47318271720:web:4a80e90399de7e0183eb5d"
+};
+
+function getFirebaseConfig() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null');
+    return saved && saved.apiKey ? saved : DEFAULT_FIREBASE_CFG;
+  } catch (_) { return DEFAULT_FIREBASE_CFG; }
+}
 
     function connectFirebaseIfConfigured(cfg) {
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) {

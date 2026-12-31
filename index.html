@@ -515,7 +515,7 @@
               email: fbUser.email,
               role,
               status: 'aktif',
-              programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {})
+              programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),               menuAccess: data.menuAccess || null
             };
             const idx = (state.users || []).findIndex(u => u.id === user.id);
             if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
@@ -603,9 +603,29 @@
     };
     const initials = (s) => (s || 'U').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
     const isAdmin = () => currentUser && currentUser.role === 'Admin / Mudir';
-    const isPortalOnlyUser = () => Boolean(currentUser) && !isAdmin() && currentUser.role !== 'Bendahara';
+        function getMenuAccess(u) {
+      if (!u) return {};
+      if (u.role === 'Admin / Mudir') return Object.fromEntries(MODULES.map(m => [m, true]));
+      if (u.menuAccess && typeof u.menuAccess === 'object') {
+        return Object.fromEntries(MODULES.map(m => [m, !!u.menuAccess[m]]));
+      }
+      if (u.role !== 'Bendahara') return { program: true };
+      return Object.fromEntries(MODULES.map(m => [m, !!state.rolePermissions?.[u.role]?.[m]?.view]));
+    }
+
+    const isPortalOnlyUser = () => {
+      if (!currentUser || isAdmin()) return false;
+      if (currentUser.menuAccess && typeof currentUser.menuAccess === 'object') {
+        const allowed = MODULES.filter(m => currentUser.menuAccess[m]);
+        return allowed.length === 1 && allowed[0] === 'program';
+      }
+      return currentUser.role !== 'Bendahara';
+    };
+
     const canView = (m) => {
       if (!currentUser) return false;
+      if (isAdmin()) return true;
+      if (currentUser.menuAccess && typeof currentUser.menuAccess === 'object') return !!currentUser.menuAccess[m];
       if (isPortalOnlyUser()) return m === 'program';
       return Boolean(state.rolePermissions?.[currentUser.role]?.[m]?.view);
     };
@@ -630,16 +650,17 @@
       return txs.filter(t => t.programId && allowedIds.has(t.programId));
     }
 
-    function ensurePortalContext() {
-      if (!isPortalOnlyUser()) return;
-      const allowed = getAccessiblePrograms();
-      activePage = 'program';
-      if (allowed.length === 1) {
-        selectedProgramId = allowed[0].id;
-      } else if (allowed.length > 1) {
-        if (selectedProgramId && !canViewProgram(selectedProgramId)) selectedProgramId = null;
-      } else {
-        selectedProgramId = null;
+        function ensurePortalContext() {
+      if (isPortalOnlyUser()) {
+        const allowed = getAccessiblePrograms();
+        activePage = 'program';
+        if (allowed.length === 1) selectedProgramId = allowed[0].id;
+        else if (selectedProgramId && !canViewProgram(selectedProgramId)) selectedProgramId = null;
+        return;
+      }
+      if (!canView(activePage)) {
+        const first = NAV_ITEMS.find(i => canView(i.id));
+        if (first) activePage = first.id;
       }
     }
 
@@ -1444,7 +1465,7 @@
         <form onsubmit="saveTx(event,'${escapeHtml(presetMid||'')}')" class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
             <input id="t-date" type="date" required value="${new Date().toISOString().slice(0,10)}" class="px-3 py-2 border rounded-xl" />
-            <select id="t-type" onchange="syncTxCategoryOptions()" class="px-3 py-2 border rounded-xl">
+            <select id="u-role" onchange="syncUserProgramMatrixRole(); syncUserMenuMatrixRole()" class="px-3 py-2 border rounded-xl">
               <option ${initialType==='Pemasukan'?'selected':''}>Pemasukan</option>
               <option ${initialType==='Pengeluaran'?'selected':''}>Pengeluaran</option>
             </select>
@@ -1763,7 +1784,8 @@
             email: u.email,
             role,
             status: 'aktif',
-            programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {})
+                        programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {}),
+            menuAccess: u.menuAccess || null
           };
           const idx = (state.users || []).findIndex(x =>
             x.id === user.id || (x.email || '').toLowerCase() === (user.email || '').toLowerCase()
@@ -1843,12 +1865,28 @@
       renderApp();
     };
 
+        window.setAllMenuAccess = function (val) {
+      document.querySelectorAll('[data-menu]').forEach(cb => { cb.checked = val; });
+    };
+
+    window.syncUserMenuMatrixRole = function () {
+      const isAdminRole = document.getElementById('u-role').value === 'Admin / Mudir';
+      const matrix = document.getElementById('u-menu-matrix');
+      const actions = document.getElementById('u-menu-actions');
+      const note = document.getElementById('u-menu-admin-note');
+      if (matrix) matrix.className = `grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border ${isAdminRole ? 'opacity-60 pointer-events-none' : ''}`;
+      if (actions) actions.classList.toggle('hidden', isAdminRole);
+      if (note) note.classList.toggle('hidden', !isAdminRole);
+      if (isAdminRole) setAllMenuAccess(true);
+    };
+
     window.openUserModal = function (uid = null) {
       if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat mengelola pengguna.', 'warning');
       const u = uid ? state.users.find(x => x.id === uid) : { name: '', email: '', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: {} };
       const isAll = u.role === 'Admin / Mudir' || u.programAccess === 'all';
       const map = normalizeProgramAccess(u);
       const uStatus = normalizeStatus(u.status);
+      const menuMap = getMenuAccess(u);
       openModal(uid ? 'Edit Pengguna & Hak Akses Program' : 'Tambah Pengguna & Hak Akses Program', `
         <form onsubmit="saveUser(event,'${escapeHtml(uid||'')}' )" class="space-y-2.5 text-xs">
           <input id="u-name" required value="${escapeHtml(u.name)}" placeholder="Nama Lengkap" class="w-full px-3 py-2 border rounded-xl" />
@@ -1882,6 +1920,22 @@
                 </div>
               </div>`;
             }).join('')}
+          </div>
+                    <div class="flex items-center justify-between pt-1">
+            <span class="text-[11px] font-bold text-slate-700">Hak Akses Menu Website</span>
+            <div id="u-menu-actions" class="flex gap-1.5 ${isAll ? 'hidden' : ''}">
+              <button type="button" onclick="setAllMenuAccess(true)" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">Semua Menu</button>
+              <button type="button" onclick="setAllMenuAccess(false)" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Kosongkan</button>
+            </div>
+          </div>
+          <p id="u-menu-admin-note" class="text-[10px] text-emerald-700 font-semibold ${isAll ? '' : 'hidden'}">Admin / Mudir otomatis memiliki akses ke seluruh menu.</p>
+          <div id="u-menu-matrix" class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border ${isAll ? 'opacity-60 pointer-events-none' : ''}">
+            ${NAV_ITEMS.map(i => `
+              <label class="flex items-center gap-2 bg-white p-2 rounded border text-[11px] font-semibold">
+                <input type="checkbox" data-menu="${i.id}" ${menuMap[i.id] ? 'checked' : ''} />
+                <i data-lucide="${i.icon}" class="w-3.5 h-3.5 text-emerald-700"></i> ${escapeHtml(i.label)}
+              </label>
+            `).join('')}
           </div>
           <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Pengguna</button>
         </form>
@@ -1917,6 +1971,17 @@
 
       let programAccess = 'all';
       if (role !== 'Admin / Mudir') {
+              let menuAccess = {};
+      if (role === 'Admin / Mudir') {
+        menuAccess = Object.fromEntries(MODULES.map(m => [m, true]));
+      } else {
+        document.querySelectorAll('[data-menu]').forEach(cb => {
+          menuAccess[cb.getAttribute('data-menu')] = cb.checked;
+        });
+        if (!Object.values(menuAccess).some(Boolean)) {
+          return showToast('Pilih minimal satu menu untuk pengguna ini.', 'warning');
+        }
+      }
         programAccess = {};
         document.querySelectorAll('[data-pr]').forEach(row => {
           const pid = row.getAttribute('data-pr');
@@ -1939,6 +2004,7 @@
         role,
         status,
         programAccess
+        menuAccess
       };
 
       if (uid) {
@@ -1956,6 +2022,7 @@
             role: ROLE_TO_SLUG[data.role] || 'staf',
             status: data.status,
             programAccess: data.programAccess
+            menuAccess: data.menuAccess
           }, { merge: true });
         } catch (err) {
           showToast('Peringatan sync profil Firestore: ' + err.message, 'warning');

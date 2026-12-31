@@ -45,7 +45,7 @@
   <div id="toast-container" class="fixed top-3 right-3 z-50 flex flex-col gap-1.5 max-w-xs"></div>
   <div id="print-area" class="hidden"></div>
 
-    <!-- AUTH SCREEN -->
+  <!-- AUTH SCREEN -->
   <div id="auth-screen" class="min-h-screen flex flex-col lg:flex-row bg-emerald-950">
     <div class="relative overflow-hidden lg:w-[55%] p-6 lg:p-12 flex flex-col justify-between text-white bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900">
       <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 border border-amber-400/20 rotate-45 rounded-[3rem]"></div>
@@ -171,8 +171,8 @@
             <i data-lucide="book-open" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <h1 class="font-bold text-xs tracking-tight leading-none truncate">YLQI Cloud</h1>
-            <p class="text-[10px] text-emerald-300/80 mt-0.5 truncate">Literasi Quran</p>
+            <h1 id="sidebar-brand-title" class="font-bold text-xs tracking-tight leading-none truncate">YLQI Cloud</h1>
+            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/80 mt-0.5 truncate">Literasi Quran</p>
           </div>
         </div>
         <button onclick="toggleSidebar(false)" class="lg:hidden text-emerald-300 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -457,7 +457,7 @@
           state.users = (state.users || []).map(u => ({ ...localUsersById[u.id], ...u }));
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (currentUser) renderApp();
-        });
+        }, () => {});
 
         onAuthStateChanged(fbAuth, async (fbUser) => {
           if (!fbUser) return;
@@ -564,7 +564,12 @@
     };
     const initials = (s) => (s || 'U').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
     const isAdmin = () => currentUser && currentUser.role === 'Admin / Mudir';
-    const canView = (m) => currentUser && state.rolePermissions?.[currentUser.role]?.[m]?.view;
+    const isPortalOnlyUser = () => Boolean(currentUser) && !isAdmin() && currentUser.role !== 'Bendahara';
+    const canView = (m) => {
+      if (!currentUser) return false;
+      if (isPortalOnlyUser()) return m === 'program';
+      return Boolean(state.rolePermissions?.[currentUser.role]?.[m]?.view);
+    };
 
     function getProgramPermission(programId, user = currentUser) {
       if (!user || !programId) return { view: false, editProfil: false, editSantri: false, editKas: false };
@@ -578,6 +583,26 @@
     const canEditProgramSantri = (pid) => getProgramPermission(pid).editSantri;
     const canEditProgramKas = (pid) => getProgramPermission(pid).editKas;
     const getAccessiblePrograms = () => (state.programs || []).filter(p => canViewProgram(p.id));
+
+    function getScopedTransactions() {
+      const txs = state.transactions || [];
+      if (!isPortalOnlyUser()) return txs;
+      const allowedIds = new Set(getAccessiblePrograms().map(p => p.id));
+      return txs.filter(t => t.programId && allowedIds.has(t.programId));
+    }
+
+    function ensurePortalContext() {
+      if (!isPortalOnlyUser()) return;
+      const allowed = getAccessiblePrograms();
+      activePage = 'program';
+      if (allowed.length === 1) {
+        selectedProgramId = allowed[0].id;
+      } else if (allowed.length > 1) {
+        if (selectedProgramId && !canViewProgram(selectedProgramId)) selectedProgramId = null;
+      } else {
+        selectedProgramId = null;
+      }
+    }
 
     function getProgramBalance(pid) {
       const inc = (state.transactions || []).filter(t => t.programId === pid && t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
@@ -614,10 +639,11 @@
       document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open);
     };
 
-        window.togglePassword = function (id) {
+    window.togglePassword = function (id) {
       const el = document.getElementById(id);
       el.type = el.type === 'password' ? 'text' : 'password';
     };
+
     window.switchAuthTab = function (tab) {
       const isLogin = tab === 'login';
       document.getElementById('form-login').classList.toggle('hidden', !isLogin);
@@ -726,6 +752,7 @@
     window.handleLogout = async function () {
       if (isCloudConnected && fbAuth) { try { await signOut(fbAuth); } catch (_) {} }
       currentUser = null;
+      selectedProgramId = null;
       pendingFirestore = [];
       pendingLoaded = false;
       localStorage.removeItem(AUTH_KEY);
@@ -742,6 +769,7 @@
     window.navigate = function (pageId) {
       if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
       activePage = pageId;
+      if (pageId !== 'program') selectedProgramId = null;
       toggleSidebar(false);
       renderApp();
     };
@@ -750,6 +778,25 @@
       const fresh = (state.users || []).find(u => u.id === currentUser?.id);
       if (fresh) currentUser = { ...fresh, status: normalizeStatus(fresh.status) };
       if (!currentUser) return;
+
+      ensurePortalContext();
+
+      const portalOnly = isPortalOnlyUser();
+      const allowedPrograms = getAccessiblePrograms();
+      const activeProg = selectedProgramId ? state.programs.find(p => p.id === selectedProgramId) : null;
+
+      const brandTitle = document.getElementById('sidebar-brand-title');
+      const brandSub = document.getElementById('sidebar-brand-sub');
+      if (portalOnly && activeProg) {
+        brandTitle.textContent = activeProg.name;
+        brandSub.textContent = 'Portal Program YLQI';
+      } else if (portalOnly) {
+        brandTitle.textContent = 'Portal Program';
+        brandSub.textContent = 'YLQI Cloud';
+      } else {
+        brandTitle.textContent = 'YLQI Cloud';
+        brandSub.textContent = 'Literasi Quran';
+      }
 
       document.getElementById('sidebar-avatar').textContent = initials(currentUser.name);
       document.getElementById('sidebar-user-name').textContent = currentUser.name;
@@ -771,21 +818,30 @@
         </button>
       `).join('');
 
-      document.getElementById('mobile-bottom-nav').innerHTML = [
-        { id: 'dashboard', label: 'Beranda', icon: 'home' },
-        { id: 'program', label: 'Program', icon: 'book-open-check' },
-        { id: 'keuangan', label: 'Kas', icon: 'wallet' },
-        { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2' },
-        { id: 'pengaturan', label: 'Akun', icon: 'shield-check' }
-      ].filter(i => canView(i.id)).map(i => `
+      const mobileItems = portalOnly
+        ? [{ id: 'program', label: activeProg ? activeProg.name : 'Program', icon: 'book-open-check' }]
+        : [
+            { id: 'dashboard', label: 'Beranda', icon: 'home' },
+            { id: 'program', label: 'Program', icon: 'book-open-check' },
+            { id: 'keuangan', label: 'Kas', icon: 'wallet' },
+            { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2' },
+            { id: 'pengaturan', label: 'Akun', icon: 'shield-check' }
+          ];
+
+      document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-semibold ${activePage === i.id ? 'text-emerald-700' : 'text-slate-400'}">
           <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
       const meta = NAV_ITEMS.find(i => i.id === activePage) || NAV_ITEMS[0];
-      document.getElementById('page-title').textContent = meta.label;
-      document.getElementById('page-subtitle').textContent = meta.subtitle;
+      if (portalOnly && activeProg) {
+        document.getElementById('page-title').textContent = activeProg.name;
+        document.getElementById('page-subtitle').textContent = `Portal Program Terisolasi • PIC: ${activeProg.pic}`;
+      } else {
+        document.getElementById('page-title').textContent = meta.label;
+        document.getElementById('page-subtitle').textContent = meta.subtitle;
+      }
 
       Object.values(charts).forEach(c => { try { c.destroy(); } catch (_) {} });
       charts = {};
@@ -804,13 +860,14 @@
       if (activePage === 'dashboard') initChart();
     }
 
-        function renderDashboard() {
+    function renderDashboard() {
       const progs = getAccessiblePrograms();
-      const inc = state.transactions.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
-      const out = state.transactions.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
+      const scopedTxs = getScopedTransactions();
+      const inc = scopedTxs.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const out = scopedTxs.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
       const santri = progs.reduce((s, p) => s + (p.students?.length || 0), 0);
       const pendingCount = isAdmin() ? getPendingQueue().length : 0;
-      const recent = [...state.transactions].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+      const recent = [...scopedTxs].sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
       const stats = [
         { label: 'Pemasukan', value: formatShort(inc), icon: 'trending-up', cls: 'text-emerald-700 bg-emerald-50' },
         { label: 'Pengeluaran', value: formatShort(out), icon: 'trending-down', cls: 'text-red-600 bg-red-50' },
@@ -909,7 +966,7 @@
 
     function initChart() {
       const map = {};
-      state.transactions.forEach(t => {
+      getScopedTransactions().forEach(t => {
         const m = (t.date || '').slice(0, 7);
         if (!m) return;
         map[m] = map[m] || { in: 0, out: 0 };
@@ -928,7 +985,7 @@
             { label: 'Keluar', data: labels.map(l => map[l].out), backgroundColor: '#f59e0b', borderRadius: 4, maxBarThickness: 36 }
           ]
         },
-                options: {
+        options: {
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } },
@@ -941,6 +998,19 @@
     }
 
     function renderProgram() {
+      const portalOnly = isPortalOnlyUser();
+      const accessible = getAccessiblePrograms();
+
+      if (portalOnly && accessible.length === 0) {
+        return `
+          <div class="bg-white rounded-2xl border p-8 text-center max-w-md mx-auto space-y-2">
+            <i data-lucide="lock" class="w-8 h-8 text-amber-500 mx-auto"></i>
+            <h3 class="text-sm font-bold text-slate-900">Belum Ada Program Terpasang</h3>
+            <p class="text-xs text-slate-500">Akun Anda sudah aktif, namun belum ditetapkan ke program manapun oleh Mudir.</p>
+          </div>
+        `;
+      }
+
       if (selectedProgramId && canViewProgram(selectedProgramId)) {
         const p = state.programs.find(x => x.id === selectedProgramId);
         if (p) {
@@ -949,9 +1019,15 @@
           const canK = canEditProgramKas(p.id);
           const bal = getProgramBalance(p.id);
           const txs = state.transactions.filter(t => t.programId === p.id);
+          const showBack = !portalOnly || accessible.length > 1;
           return `
             <div class="space-y-4">
-              <button onclick="selectedProgramId=null; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali</button>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                ${showBack
+                  ? `<button onclick="selectedProgramId=null; renderApp()" class="text-xs font-semibold text-emerald-700 hover:underline">← Kembali ke Daftar Program</button>`
+                  : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Portal Program Terisolasi</span>`}
+                ${portalOnly && accessible.length > 1 ? `<span class="text-[11px] text-slate-500">Akses ${accessible.length} program</span>` : ''}
+              </div>
               <div class="bg-white rounded-xl border p-4 flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <div class="flex items-center gap-2"><h3 class="text-base font-bold">${escapeHtml(p.name)}</h3>${canP ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold">Edit Profil/PIC</button>` : ''}</div>
@@ -961,17 +1037,18 @@
               </div>
               <div class="bg-white rounded-xl border overflow-hidden">
                 <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="text-xs font-bold">Santri (${(p.students||[]).length})</h4>${canS ? `<button onclick="openStudentModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 bg-emerald-700 text-white rounded-lg text-[11px] font-semibold">+ Santri</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}</div>
-                <table class="w-full text-xs text-left"><tbody class="divide-y">${(p.students||[]).map(s => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(s.name)}</td><td class="px-4 py-2 text-slate-500">${escapeHtml(s.parent || '-')}</td><td class="px-4 py-2 text-emerald-800">${escapeHtml(s.progress || '-')}</td>${canS ? `<td class="px-4 py-2 text-right"><button onclick="deleteStudent('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button></td>` : ''}</tr>`).join('')}</tbody></table>
+                <table class="w-full text-xs text-left"><tbody class="divide-y">${(p.students||[]).map(s => `<tr><td class="px-4 py-2 font-semibold">${escapeHtml(s.name)}</td><td class="px-4 py-2 text-slate-500">${escapeHtml(s.parent || '-')}</td><td class="px-4 py-2 text-emerald-800">${escapeHtml(s.progress || '-')}</td>${canS ? `<td class="px-4 py-2 text-right"><button onclick="deleteStudent('${escapeHtml(p.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button></td>` : ''}</tr>`).join('') || '<tr><td class="px-4 py-3 text-slate-400">Belum ada data santri.</td></tr>'}</tbody></table>
               </div>
               <div class="bg-white rounded-xl border overflow-hidden">
                 <div class="px-4 py-3 border-b flex justify-between items-center"><h4 class="text-xs font-bold">Kas Program</h4>${canK ? `<button onclick="openTxModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 bg-amber-500 text-emerald-950 rounded-lg text-[11px] font-bold">+ Kas Program</button>` : '<span class="text-[10px] text-slate-400">Lihat Saja</span>'}</div>
-                <table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${escapeHtml(t.date)}</td><td class="px-4 py-2">${escapeHtml(t.description)}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td></tr>`).join('')}</tbody></table>
+                <table class="w-full text-xs text-left"><tbody class="divide-y">${txs.map(t => `<tr><td class="px-4 py-2 text-slate-500">${escapeHtml(t.date)}</td><td class="px-4 py-2">${escapeHtml(t.description)}</td><td class="px-4 py-2 text-right font-bold ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${formatRupiah(t.amount)}</td><td class="px-4 py-2 text-right"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 font-semibold hover:underline">Nota</button></td></tr>`).join('') || '<tr><td class="px-4 py-3 text-slate-400">Belum ada transaksi program.</td></tr>'}</tbody></table>
               </div>
             </div>
           `;
         }
       }
-      const list = getAccessiblePrograms().filter(p => p.name.toLowerCase().includes(programSearch.toLowerCase()));
+
+      const list = accessible.filter(p => p.name.toLowerCase().includes(programSearch.toLowerCase()));
       return `
         <div class="space-y-3">
           <div class="flex justify-between gap-2">
@@ -1076,7 +1153,7 @@
 
     function renderKeuangan() {
       const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
-      const rows = state.transactions.filter(t => {
+      const rows = getScopedTransactions().filter(t => {
         const mS = t.description.toLowerCase().includes(financeSearch.toLowerCase());
         const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
         const mP = financeProgramFilter === 'Semua' || t.programId === financeProgramFilter;
@@ -1104,6 +1181,8 @@
 
     window.openTxModal = function (presetPid = '') {
       const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
+      const portalOnly = isPortalOnlyUser();
+      if (!isAdmin() && kasProgs.length === 0) return showToast('Tidak ada izin kas program.', 'warning');
       openModal('Catat Transaksi', `
         <form onsubmit="saveTx(event)" class="space-y-2.5 text-xs">
           <div class="grid grid-cols-2 gap-2">
@@ -1112,8 +1191,8 @@
           </div>
           <input id="t-desc" required placeholder="Keterangan" class="w-full px-3 py-2 border rounded-xl" />
           <input id="t-amount" type="number" min="1" required placeholder="Nominal (Rp)" class="w-full px-3 py-2 border rounded-xl" />
-          <select id="t-prog" class="w-full px-3 py-2 border rounded-xl">
-            ${isAdmin() ? '<option value="">Umum / Yayasan</option>' : ''}
+          <select id="t-prog" ${portalOnly ? 'required' : ''} class="w-full px-3 py-2 border rounded-xl">
+            ${!portalOnly ? '<option value="">Umum / Yayasan</option>' : ''}
             ${kasProgs.map(p => `<option value="${escapeHtml(p.id)}" ${presetPid===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
           </select>
           <button class="w-full py-2 bg-emerald-700 text-white rounded-xl font-semibold">Simpan</button>
@@ -1124,6 +1203,7 @@
     window.saveTx = async function (e) {
       e.preventDefault();
       const pid = document.getElementById('t-prog').value;
+      if (isPortalOnlyUser() && !pid) return showToast('Wajib memilih program yang diizinkan.', 'warning');
       if (pid && !canEditProgramKas(pid)) return showToast('Tidak ada izin edit kas program ini.', 'warning');
       const tx = { id: 't-' + Date.now(), date: document.getElementById('t-date').value, type: document.getElementById('t-type').value, category: 'Umum', description: document.getElementById('t-desc').value.trim(), amount: Number(document.getElementById('t-amount').value), programId: pid, mosqueId: '' };
       state.transactions.unshift(tx);
@@ -1134,9 +1214,11 @@
     window.printReceipt = function (txId) {
       const t = state.transactions.find(x => x.id === txId);
       if (!t) return;
+      if (isPortalOnlyUser() && (!t.programId || !canViewProgram(t.programId))) return showToast('Akses nota ditolak.', 'warning');
+      const progName = state.programs.find(p => p.id === t.programId)?.name;
       const pa = document.getElementById('print-area');
       pa.classList.remove('hidden');
-      pa.innerHTML = `<div class="thermal-receipt"><strong>${escapeHtml(state.profile.shortName)}</strong><br/>${escapeHtml(t.date)}<br/>${escapeHtml(t.description)}<br/><strong>${formatRupiah(t.amount)}</strong></div>`;
+      pa.innerHTML = `<div class="thermal-receipt"><strong>${escapeHtml(progName || state.profile.shortName)}</strong><br/>${escapeHtml(t.date)}<br/>${escapeHtml(t.description)}<br/><strong>${formatRupiah(t.amount)}</strong></div>`;
       window.print(); pa.classList.add('hidden');
     };
 
@@ -1150,7 +1232,7 @@
     }
 
     function renderLaporan() {
-      const txs = state.transactions.filter(t => (!reportDateFrom || t.date >= reportDateFrom) && (!reportDateTo || t.date <= reportDateTo));
+      const txs = getScopedTransactions().filter(t => (!reportDateFrom || t.date >= reportDateFrom) && (!reportDateTo || t.date <= reportDateTo));
       return `
         <div class="space-y-3">
           <div class="bg-white p-3 rounded-xl border flex flex-wrap gap-2 justify-between">
@@ -1163,7 +1245,8 @@
     }
 
     window.exportCSV = function () {
-      const csv = 'Tanggal,Jenis,Keterangan,Nominal\n' + state.transactions.map(t => `${t.date},${t.type},"${String(t.description).replace(/"/g, '""')}",${t.amount}`).join('\n');
+      const txs = getScopedTransactions();
+      const csv = 'Tanggal,Jenis,Keterangan,Nominal\n' + txs.map(t => `${t.date},${t.type},"${String(t.description).replace(/"/g, '""')}",${t.amount}`).join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
       a.download = 'laporan_ylqi.csv';

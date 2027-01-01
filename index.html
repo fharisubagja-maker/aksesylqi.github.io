@@ -680,6 +680,51 @@
     };
     const getKBProgram = () => (state.programs || []).find(p => String(p.name || '').toLowerCase().includes('kb liquid'));
     const setKBTab = (tab) => { kbTab = tab; renderApp(); };
+        const KB_TABS = [
+      ['ringkasan', '📊', 'Ringkasan'],
+      ['siswa', '🧒', 'Data Siswa'],
+      ['guru', '👩‍🏫', 'Data Guru'],
+      ['absensi', '✅', 'Absensi'],
+      ['spp', '💵', 'SPP'],
+      ['pengembangan', '🌱', 'Pengembangan Anak'],
+      ['kas', '🏦', 'Kas KB']
+    ];
+    const renderKBApp = () => {
+      const judul = (KB_TABS.find(t => t[0] === kbTab) || KB_TABS[0])[2];
+      document.getElementById('app').innerHTML = `
+      <div class="min-h-screen flex bg-[#f7f5ef]">
+        <aside class="w-56 shrink-0 bg-emerald-950 text-white p-4 hidden md:block">
+          <div class="flex items-center gap-3 mb-1">
+            <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center text-xl">🧸</div>
+            <div>
+              <div class="font-extrabold leading-tight">KB Liquid</div>
+              <div class="text-[11px] text-emerald-300">Pendidikan Anak Usia Dini</div>
+            </div>
+          </div>
+          <div class="text-[11px] text-emerald-300 mb-4">${escapeHtml(currentUser?.name || currentUser?.nama || '')}</div>
+          <nav class="space-y-1">
+            ${KB_TABS.map(t => `
+              <button onclick="setKBTab('${t[0]}')" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold transition ${kbTab === t[0] ? 'bg-amber-400 text-emerald-950' : 'text-emerald-100 hover:bg-emerald-900'}">${t[1]} ${t[2]}</button>
+            `).join('')}
+          </nav>
+          <button onclick="logout()" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-red-300 hover:bg-emerald-900 mt-6">🚪 Keluar</button>
+        </aside>
+        <main class="flex-1 p-4 md:p-6 pb-24 md:pb-6">
+          <h1 class="text-xl font-extrabold text-emerald-950 mb-4">${judul}</h1>
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-500">
+            Halaman ${judul} lagi kita bangun.
+          </div>
+        </main>
+      </div>
+      <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-emerald-950 text-white flex overflow-x-auto z-40">
+        ${KB_TABS.map(t => `
+          <button onclick="setKBTab('${t[0]}')" class="flex-1 min-w-[72px] py-2 text-center ${kbTab === t[0] ? 'bg-amber-400 text-emerald-950' : 'text-emerald-100'}">
+            <div class="text-lg leading-none">${t[1]}</div>
+            <div class="text-[10px] font-bold mt-1">${t[2].replace('Data ', '').replace(' Anak', '')}</div>
+          </button>
+        `).join('')}
+      </nav>`;
+    };
 
     window.setFinanceTab = function (tab, programFilter) {
       financeTab = tab;
@@ -724,6 +769,7 @@
 
     function ensurePortalContext() {
       if (isFinanceOnlyUser()) { activePage = 'keuangan'; return; }
+      if (isKBOnlyUser()) { renderKBApp(); return; }
       if (isPortalOnlyUser()) {
         const allowed = getAccessiblePrograms();
         activePage = 'program';

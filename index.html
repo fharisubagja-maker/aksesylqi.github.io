@@ -1451,53 +1451,59 @@
       return { masuk, keluar, selisih: masuk - keluar };
     }
 
-    function renderFinanceRingkasan() {
+        function renderFinanceRingkasan() {
       const txs = [...getScopedTransactions()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       const tot = financeTotals(txs);
       const umum = financeTotals(txs.filter(t => !t.programId && !t.mosqueId));
-      const cards = [
-        { label: 'Kas Umum', sub: 'Kas umum yayasan', ...umum, onclick: "setFinanceTab('umum')" },
+      const rows = [
+        { label: 'Kas Umum', ...umum, onclick: "setFinanceTab('umum')" },
         ...(state.programs || []).map(p => ({
-          label: p.name, sub: 'Kas program',
+          label: p.name,
           ...financeTotals(txs.filter(t => t.programId === p.id)),
           onclick: `setFinanceTab('transaksi', '${p.id}')`
         }))
       ];
+      const maxAbs = Math.max(1, ...rows.map(r => Math.abs(r.selisih)));
+      const totalMK = tot.masuk + tot.keluar;
+      const pctMasuk = totalMK ? Math.round(tot.masuk / totalMK * 100) : 0;
       return `
-        <div class="space-y-4 text-xs">
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="card-surface rounded-2xl p-4"><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Masuk</p><p class="text-lg font-extrabold text-emerald-700 num mt-1">${formatRupiah(tot.masuk)}</p></div>
-            <div class="card-surface rounded-2xl p-4"><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Keluar</p><p class="text-lg font-extrabold text-red-600 num mt-1">${formatRupiah(tot.keluar)}</p></div>
-            <div class="card-surface rounded-2xl p-4"><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Selisih / Saldo</p><p class="text-lg font-extrabold text-slate-900 num mt-1">${formatRupiah(tot.selisih)}</p></div>
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="card-surface rounded-xl p-3"><p class="text-[9px] font-bold text-slate-400 uppercase">Masuk</p><p class="text-sm font-extrabold text-emerald-700 num mt-0.5">${formatRupiah(tot.masuk)}</p></div>
+            <div class="card-surface rounded-xl p-3"><p class="text-[9px] font-bold text-slate-400 uppercase">Keluar</p><p class="text-sm font-extrabold text-red-600 num mt-0.5">${formatRupiah(tot.keluar)}</p></div>
+            <div class="card-surface rounded-xl p-3"><p class="text-[9px] font-bold text-slate-400 uppercase">Saldo</p><p class="text-sm font-extrabold num mt-0.5 ${tot.selisih < 0 ? 'text-red-600' : 'text-slate-900'}">${formatRupiah(tot.selisih)}</p></div>
           </div>
-          <div class="flex gap-2">
-            <button onclick="openTxModal('','','Pemasukan')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold transition">+ Pemasukan</button>
-            <button onclick="openTxModal('','','Pengeluaran')" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition">+ Pengeluaran</button>
+          <div class="card-surface rounded-xl p-3 flex items-center gap-3">
+            <div class="shrink-0 w-14 h-14 rounded-full" style="background:conic-gradient(#047857 0 ${pctMasuk}%, #dc2626 ${pctMasuk}% 100%)"></div>
+            <div class="min-w-0">
+              <p class="font-extrabold text-slate-800">Masuk vs Keluar</p>
+              <p class="text-[11px] text-slate-500 num">Masuk ${pctMasuk}% • Keluar ${100 - pctMasuk}%</p>
+              <p class="text-[11px] text-slate-400">Input transaksi tetap lewat menu Transaksi / Umum / Program.</p>
+            </div>
           </div>
-          <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Saldo Kas</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            ${cards.map(c => `
-              <button onclick="${c.onclick}" class="text-left card-surface rounded-2xl p-4 hover:border-emerald-300 transition">
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${escapeHtml(c.sub)}</p>
-                <p class="font-extrabold text-slate-800 mt-0.5">${escapeHtml(c.label)}</p>
-                <p class="text-base font-extrabold num mt-2 ${c.selisih < 0 ? 'text-red-600' : 'text-slate-900'}">${formatRupiah(c.selisih)}</p>
-                <p class="text-[10px] text-slate-400 num mt-1">Masuk ${formatRupiah(c.masuk)} • Keluar ${formatRupiah(c.keluar)}</p>
-              </button>`).join('')}
+          <h3 class="text-[11px] font-extrabold text-slate-900 uppercase tracking-wider pt-1">Saldo Kas Umum & Program</h3>
+          <div class="card-surface rounded-xl p-3 space-y-2.5">
+            ${rows.map(r => `
+              <button onclick="${r.onclick}" class="w-full text-left">
+                <div class="flex justify-between gap-2"><span class="font-bold text-slate-800 truncate">${escapeHtml(r.label)}</span><span class="font-extrabold num whitespace-nowrap ${r.selisih < 0 ? 'text-red-600' : 'text-slate-900'}">${formatRupiah(r.selisih)}</span></div>
+                <div class="h-2 rounded-full bg-slate-100 overflow-hidden mt-1"><div class="h-full rounded-full ${r.selisih < 0 ? 'bg-red-500' : 'bg-emerald-600'}" style="width:${Math.max(4, Math.round(Math.abs(r.selisih) / maxAbs * 100))}%"></div></div>
+                <p class="text-[10px] text-slate-400 num mt-0.5">Masuk ${formatRupiah(r.masuk)} • Keluar ${formatRupiah(r.keluar)}</p>
+              </button>`).join('') || '<p class="text-slate-400">Belum ada kas.</p>'}
           </div>
-          <div class="flex items-center justify-between">
-            <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Transaksi Terakhir</h3>
+          <div class="flex items-center justify-between pt-1">
+            <h3 class="text-[11px] font-extrabold text-slate-900 uppercase tracking-wider">Transaksi Terakhir</h3>
             <button onclick="setFinanceTab('transaksi')" class="font-semibold text-emerald-700 hover:underline">Lihat semua</button>
           </div>
-          <div class="card-surface rounded-2xl divide-y divide-slate-100">
-            ${txs.slice(0, 10).map(t => `
-              <div class="flex items-center justify-between gap-3 px-4 py-3">
+          <div class="card-surface rounded-xl divide-y divide-slate-100">
+            ${txs.slice(0, 5).map(t => `
+              <div class="flex items-center justify-between gap-3 px-3 py-2.5">
                 <div class="min-w-0"><p class="font-bold text-slate-800 truncate">${escapeHtml(t.description || '-')}</p><p class="text-[10px] text-slate-400">${escapeHtml(t.date || '')} • ${escapeHtml(t.category || 'Umum')}</p></div>
                 <p class="font-extrabold num whitespace-nowrap ${t.type === 'Pemasukan' ? 'text-emerald-700' : 'text-red-600'}">${t.type === 'Pemasukan' ? '+' : '-'}${formatRupiah(t.amount)}</p>
-              </div>`).join('') || '<p class="px-4 py-6 text-slate-400">Belum ada transaksi.</p>'}
+              </div>`).join('') || '<p class="px-3 py-4 text-slate-400">Belum ada transaksi.</p>'}
           </div>
         </div>`;
     }
-
+    
     function renderFinanceKategori() {
       ensureCategories();
       const grup = (judul, list, cls) => `

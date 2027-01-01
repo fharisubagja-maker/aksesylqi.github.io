@@ -281,6 +281,15 @@
       { id: 'pengaturan', label: 'Hak Akun & Cloud', icon: 'shield-check', subtitle: 'Akun, verifikasi Mudir, akses program & Firebase' }
     ];
 
+        const FINANCE_NAV = [
+      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Saldo kas & transaksi terakhir' },
+      { id: 'transaksi', label: 'Transaksi', icon: 'arrow-left-right', subtitle: 'Semua pemasukan & pengeluaran' },
+      { id: 'umum', label: 'Kas Umum', icon: 'landmark', subtitle: 'Kas umum yayasan' },
+      { id: 'program', label: 'Kas Program', icon: 'book-open-check', subtitle: 'Saldo kas tiap program' },
+      { id: 'kategori', label: 'Kategori', icon: 'tags', subtitle: 'Kategori pemasukan & pengeluaran' },
+      { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Rekap kas per periode' }
+    ];
+    let financeTab = 'ringkasan';
     const STORAGE_KEY = 'ylqi_cloud_state_v1';
     const AUTH_KEY = 'ylqi_cloud_user_v1';
     const FB_CFG_KEY = 'ylqi_firebase_cfg_v1';
@@ -656,6 +665,24 @@
       return currentUser.role !== 'Bendahara';
     };
 
+        const isFinanceOnlyUser = () => {
+      if (!currentUser || isAdmin()) return false;
+      const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
+      return allowed.length === 1 && allowed[0] === 'keuangan';
+    };
+
+    window.setFinanceTab = function (tab, programFilter) {
+      financeTab = tab;
+      financeSearch = '';
+      financeTypeFilter = 'Semua';
+      financeCategoryFilter = 'Semua';
+      if (tab === 'umum') financeProgramFilter = '__umum__';
+      else if (programFilter !== undefined) financeProgramFilter = programFilter;
+      else financeProgramFilter = 'Semua';
+      if (tab !== 'laporan') { financeDateFrom = ''; financeDateTo = ''; }
+      toggleSidebar(false);
+      renderApp();
+    };
     const canView = (m) => {
       if (!currentUser) return false;
       if (isAdmin()) return true;
@@ -685,6 +712,7 @@
     }
 
     function ensurePortalContext() {
+      if (isFinanceOnlyUser()) { activePage = 'keuangan'; return; }
       if (isPortalOnlyUser()) {
         const allowed = getAccessiblePrograms();
         activePage = 'program';
@@ -1405,7 +1433,7 @@
         const mS = (t.description || '').toLowerCase().includes(financeSearch.toLowerCase());
         const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
         const mC = financeCategoryFilter === 'Semua' || (t.category || 'Umum') === financeCategoryFilter;
-        const mP = financeProgramFilter === 'Semua' || t.programId === financeProgramFilter;
+                const mP = financeProgramFilter === 'Semua' || (financeProgramFilter === '__umum__' ? (!t.programId && !t.mosqueId) : t.programId === financeProgramFilter);
         const mFrom = !financeDateFrom || (t.date || '') >= financeDateFrom;
         const mTo = !financeDateTo || (t.date || '') <= financeDateTo;
         return mS && mT && mC && mP && mFrom && mTo;

@@ -1722,27 +1722,12 @@
               `;
             }).join('') || '<p class="text-slate-400">Belum ada program yang dapat diakses.</p>'}
           </div>
-            ${progs.map(p => {
-              const bal = getProgramBalance(p.id);
-              const isSelected = activeProgId === p.id;
-              return `
-                <button onclick="financeProgramFilter = financeProgramFilter === '${escapeHtml(p.id)}' ? 'Semua' : '${escapeHtml(p.id)}'; renderApp()" class="text-left card-surface rounded-2xl p-4 transition ${isSelected ? 'ring-2 ring-emerald-600 border-emerald-500' : 'hover:border-emerald-300'}">
-                  <div class="flex justify-between items-baseline gap-2">
-                    <span class="font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</span>
-                    <span class="font-extrabold ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatShort(bal.net)}</span>
-                  </div>
-                  <p class="text-[10px] text-slate-400 mt-1">PIC: ${escapeHtml(p.pic)} • Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)}</p>
-                </button>
-              `;
-            }).join('') || '<p class="text-slate-400">Belum ada program yang dapat diakses.</p>'}
-          </div>
           ${renderFinanceFilterBar({ showProgramSelect: true })}
           ${renderFinanceSummaryStrip(rows)}
           ${renderFinanceTable(rows, 'Belum ada transaksi kas program pada filter ini.')}
         </div>
       `;
     }
-
     function renderFinanceLaporan() {
       const rows = filterFinanceTransactions(getScopedTransactions())
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));

@@ -1645,6 +1645,50 @@
       `;
     }
 
+    const PROGRAM_CARD_THEMES = [
+      {
+        card: 'bg-gradient-to-br from-emerald-50/95 via-white to-white border-emerald-200/90 hover:border-emerald-400',
+        accent: 'bg-emerald-600',
+        badge: 'bg-emerald-100/80 text-emerald-800 border-emerald-200',
+        amount: 'text-emerald-700'
+      },
+      {
+        card: 'bg-gradient-to-br from-amber-50/90 via-white to-white border-amber-200/90 hover:border-amber-400',
+        accent: 'bg-amber-500',
+        badge: 'bg-amber-100/80 text-amber-900 border-amber-200',
+        amount: 'text-amber-700'
+      },
+      {
+        card: 'bg-gradient-to-br from-teal-50/95 via-white to-white border-teal-200/90 hover:border-teal-400',
+        accent: 'bg-teal-600',
+        badge: 'bg-teal-100/80 text-teal-800 border-teal-200',
+        amount: 'text-teal-700'
+      },
+      {
+        card: 'bg-gradient-to-br from-rose-50/80 via-white to-white border-rose-200/90 hover:border-rose-400',
+        accent: 'bg-rose-800',
+        badge: 'bg-rose-100/80 text-rose-900 border-rose-200',
+        amount: 'text-rose-800'
+      },
+      {
+        card: 'bg-gradient-to-br from-lime-50/85 via-white to-white border-lime-200/90 hover:border-lime-400',
+        accent: 'bg-lime-700',
+        badge: 'bg-lime-100/80 text-lime-900 border-lime-200',
+        amount: 'text-lime-800'
+      }
+    ];
+
+    function getProgramCardTheme(index, bal) {
+      if (bal.net < 0) {
+        return {
+          card: 'bg-gradient-to-br from-red-50/90 via-white to-white border-red-200/90 hover:border-red-400',
+          accent: 'bg-red-600',
+          badge: 'bg-red-100/80 text-red-800 border-red-200',
+          amount: 'text-red-600'
+        };
+      }
+      return PROGRAM_CARD_THEMES[index % PROGRAM_CARD_THEMES.length];
+    }
     function renderFinanceProgram() {
       const progs = getAccessiblePrograms();
       const activeProgId = financeProgramFilter && financeProgramFilter !== 'Semua' && financeProgramFilter !== '__umum__'
@@ -1659,6 +1703,25 @@
       return `
         <div class="space-y-4 text-xs">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 num">
+            ${progs.map((p, idx) => {
+              const bal = getProgramBalance(p.id);
+              const isSelected = activeProgId === p.id;
+              const theme = getProgramCardTheme(idx, bal);
+              return `
+                <button onclick="financeProgramFilter = financeProgramFilter === '${escapeHtml(p.id)}' ? 'Semua' : '${escapeHtml(p.id)}'; renderApp()" class="relative overflow-hidden text-left rounded-2xl border p-4 transition shadow-xs ${theme.card} ${isSelected ? 'ring-2 ring-emerald-700 border-emerald-600' : ''}">
+                  <span class="absolute inset-x-0 top-0 h-1 ${theme.accent}"></span>
+                  <div class="flex justify-between items-start gap-2 pt-0.5">
+                    <div class="min-w-0">
+                      <span class="font-extrabold text-slate-900 truncate block">${escapeHtml(p.name)}</span>
+                      <span class="inline-block mt-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${theme.badge}">${escapeHtml(p.status || 'Program')}</span>
+                    </div>
+                    <span class="font-extrabold whitespace-nowrap ${theme.amount}">${formatShort(bal.net)}</span>
+                  </div>
+                  <p class="text-[10px] text-slate-500 mt-2.5">PIC: ${escapeHtml(p.pic)} • Masuk ${formatShort(bal.inc)} • Keluar ${formatShort(bal.out)}</p>
+                </button>
+              `;
+            }).join('') || '<p class="text-slate-400">Belum ada program yang dapat diakses.</p>'}
+          </div>
             ${progs.map(p => {
               const bal = getProgramBalance(p.id);
               const isSelected = activeProgId === p.id;

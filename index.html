@@ -269,11 +269,12 @@
       'Staf / Relawan': 'staf'
     };
 
-    const MODULES = ['dashboard', 'program', 'keuangan', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
+    const MODULES = ['dashboard', 'program', 'keuangan', 'kb', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional & sinkronisasi YLQI' },
       { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Profil/PIC, data santri & arus kas tertaut yayasan' },
       { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Kas umum yayasan, kalkulasi program & nota thermal' },
+      { id: 'kb', label: 'KB Liquid', icon: 'baby', subtitle: 'Data siswa, guru, absensi, SPP & pengembangan anak' },
       { id: 'masjid', label: 'Masjid Binaan', icon: 'landmark', subtitle: 'Masjid El Tasnim & Masjid Imamimubin' },
       { id: 'sdm', label: 'SDM & Relawan', icon: 'users', subtitle: 'Data pengurus, pengajar, staf & relawan' },
       { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Filter tanggal, cetak & ekspor CSV' },
@@ -671,6 +672,14 @@
       const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
       return allowed.length === 1 && allowed[0] === 'keuangan';
     };
+        let kbTab = 'ringkasan';
+    const isKBOnlyUser = () => {
+      if (!currentUser || isAdmin()) return false;
+      const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
+      return allowed.length === 1 && allowed[0] === 'kb';
+    };
+    const getKBProgram = () => (state.programs || []).find(p => String(p.name || '').toLowerCase().includes('kb liquid'));
+    const setKBTab = (tab) => { kbTab = tab; renderApp(); };
 
     window.setFinanceTab = function (tab, programFilter) {
       financeTab = tab;

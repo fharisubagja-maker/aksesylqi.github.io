@@ -281,16 +281,7 @@
       { id: 'pengaturan', label: 'Hak Akun & Cloud', icon: 'shield-check', subtitle: 'Akun, verifikasi Mudir, akses program & Firebase' }
     ];
 
-        const FINANCE_NAV = [
-      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Saldo kas & transaksi terakhir' },
-      { id: 'transaksi', label: 'Transaksi', icon: 'arrow-left-right', subtitle: 'Semua pemasukan & pengeluaran' },
-      { id: 'umum', label: 'Kas Umum', icon: 'landmark', subtitle: 'Kas umum yayasan' },
-      { id: 'program', label: 'Kas Program', icon: 'book-open-check', subtitle: 'Saldo kas tiap program' },
-      { id: 'kategori', label: 'Kategori', icon: 'tags', subtitle: 'Kategori pemasukan & pengeluaran' },
-      { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Rekap kas per periode' }
-    ];
-    let financeTab = 'ringkasan';
-        const FINANCE_NAV = [
+    const FINANCE_NAV = [
       { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Saldo kas & transaksi terakhir' },
       { id: 'transaksi', label: 'Transaksi', icon: 'arrow-left-right', subtitle: 'Semua pemasukan & pengeluaran' },
       { id: 'umum', label: 'Kas Umum', icon: 'landmark', subtitle: 'Kas umum yayasan' },
@@ -484,7 +475,7 @@
       if (isCloudConnected && fbDb) {
         try {
           const safeUsers = (state.users || []).map(({ password, ...rest }) => rest);
-                    const { pendingUsers, ...stateTanpaPending } = state;
+          const { pendingUsers, ...stateTanpaPending } = state;
           const payload = { ...stateTanpaPending, users: safeUsers, pendingUsers: deleteField(), updatedAt: serverTimestamp() };
           suppressNextRemote = true;
           await setDoc(doc(fbDb, 'ylqi_workspace', 'main'), payload, { merge: true });
@@ -675,25 +666,7 @@
       return currentUser.role !== 'Bendahara';
     };
 
-        const isFinanceOnlyUser = () => {
-      if (!currentUser || isAdmin()) return false;
-      const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
-      return allowed.length === 1 && allowed[0] === 'keuangan';
-    };
-
-    window.setFinanceTab = function (tab, programFilter) {
-      financeTab = tab;
-      financeSearch = '';
-      financeTypeFilter = 'Semua';
-      financeCategoryFilter = 'Semua';
-      if (tab === 'umum') financeProgramFilter = '__umum__';
-      else if (programFilter !== undefined) financeProgramFilter = programFilter;
-      else financeProgramFilter = 'Semua';
-      if (tab !== 'laporan') { financeDateFrom = ''; financeDateTo = ''; }
-      toggleSidebar(false);
-      renderApp();
-    };
-        const isFinanceOnlyUser = () => {
+    const isFinanceOnlyUser = () => {
       if (!currentUser || isAdmin()) return false;
       const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
       return allowed.length === 1 && allowed[0] === 'keuangan';
@@ -741,7 +714,6 @@
     }
 
     function ensurePortalContext() {
-            if (isFinanceOnlyUser()) { activePage = 'keuangan'; return; }
       if (isFinanceOnlyUser()) { activePage = 'keuangan'; return; }
       if (isPortalOnlyUser()) {
         const allowed = getAccessiblePrograms();
@@ -950,7 +922,7 @@
       renderApp();
     };
 
-        function renderFinanceNav() {
+    function renderFinanceNav() {
       return FINANCE_NAV.map(item => `
         <button onclick="setFinanceTab('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${financeTab === item.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
           <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${financeTab === item.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(item.label)}</span>
@@ -967,12 +939,13 @@
       ensurePortalContext();
 
       const portalOnly = isPortalOnlyUser();
+      const financeOnly = isFinanceOnlyUser();
       const allowedPrograms = getAccessiblePrograms();
       const activeProg = selectedProgramId ? state.programs.find(p => p.id === selectedProgramId) : null;
 
       const brandTitle = document.getElementById('sidebar-brand-title');
       const brandSub = document.getElementById('sidebar-brand-sub');
-      if (isFinanceOnlyUser()) {
+      if (financeOnly) {
         brandTitle.textContent = 'Kas YLQI';
         brandSub.textContent = 'Keuangan Yayasan';
       } else if (portalOnly && activeProg) {
@@ -1000,13 +973,13 @@
         notifBadge.classList.toggle('hidden', pendingCount === 0);
       } else notifBtn.classList.add('hidden');
 
-      document.getElementById('sidebar-nav').innerHTML = isFinanceOnlyUser() ? renderFinanceNav() : NAV_ITEMS.filter(i => canView(i.id)).map(i => `
+      document.getElementById('sidebar-nav').innerHTML = financeOnly ? renderFinanceNav() : NAV_ITEMS.filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
           <i data-lucide="${i.icon}" class="w-4 h-4 shrink-0 ${activePage === i.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
-            const mobileItems = isFinanceOnlyUser()
+      const mobileItems = financeOnly
         ? FINANCE_NAV.filter(i => ['ringkasan', 'transaksi', 'umum', 'program', 'laporan'].includes(i.id)).map(i => ({ ...i, label: i.label.replace('Kas ', '') }))
         : portalOnly
         ? [{ id: 'program', label: activeProg ? activeProg.name : 'Program', icon: 'book-open-check' }]
@@ -1018,14 +991,14 @@
             { id: 'pengaturan', label: 'Akun', icon: 'shield-check' }
           ];
 
-      document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.filter(i => isFinanceOnlyUser() || canView(i.id)).map(i => `
-        <button onclick="${isFinanceOnlyUser() ? `setFinanceTab('${i.id}')` : `navigate('${i.id}')`}" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition ${(isFinanceOnlyUser() ? financeTab === i.id : activePage === i.id) ? 'text-emerald-700 bg-emerald-50' : 'text-slate-400'}">
+      document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.filter(i => financeOnly || canView(i.id)).map(i => `
+        <button onclick="${financeOnly ? `setFinanceTab('${i.id}')` : `navigate('${i.id}')`}" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition ${(financeOnly ? financeTab === i.id : activePage === i.id) ? 'text-emerald-700 bg-emerald-50' : 'text-slate-400'}">
           <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
       const meta = NAV_ITEMS.find(i => i.id === activePage) || NAV_ITEMS[0];
-      if (isFinanceOnlyUser()) {
+      if (financeOnly) {
         const fMeta = FINANCE_NAV.find(i => i.id === financeTab) || FINANCE_NAV[0];
         document.getElementById('page-title').textContent = fMeta.label;
         document.getElementById('page-subtitle').textContent = fMeta.subtitle;
@@ -1473,7 +1446,7 @@
       renderApp();
     };
 
-        function financeTotals(list) {
+    function financeTotals(list) {
       let masuk = 0, keluar = 0;
       list.forEach(t => { if (t.type === 'Pemasukan') masuk += Number(t.amount) || 0; else keluar += Number(t.amount) || 0; });
       return { masuk, keluar, selisih: masuk - keluar };
@@ -1543,21 +1516,93 @@
         </div>`;
     }
 
-    function renderKeuangan() {
-            if (isFinanceOnlyUser() && financeTab === 'ringkasan') return renderFinanceRingkasan();
-      if (isFinanceOnlyUser() && financeTab === 'kategori') return renderFinanceKategori();
-      const kasProgs = state.programs.filter(p => canEditProgramKas(p.id));
+    function renderFinanceFilterBar(options = {}) {
+      const { showProgramSelect = true, lockProgram = false } = options;
       const allCats = Array.from(new Set([...(state.categories?.Pemasukan || []), ...(state.categories?.Pengeluaran || [])]));
-      const rows = getScopedTransactions().filter(t => {
+      const progs = getAccessiblePrograms();
+
+      return `
+        <div class="card-surface rounded-2xl p-3.5 flex flex-wrap gap-2 justify-between items-center">
+          <div class="flex flex-wrap gap-2">
+            <input value="${escapeHtml(financeSearch)}" oninput="financeSearch=this.value; renderApp()" placeholder="Cari transaksi..." class="px-3 py-1.5 text-[11px] border border-slate-200 rounded-xl w-36 bg-slate-50/60 focus:bg-white focus:outline-none" />
+            <select onchange="financeTypeFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white">
+              <option ${financeTypeFilter==='Semua'?'selected':''}>Semua</option>
+              <option ${financeTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option>
+              <option ${financeTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option>
+            </select>
+            <select onchange="financeCategoryFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white">
+              <option value="Semua">Semua Kategori</option>
+              ${allCats.map(c => `<option ${financeCategoryFilter===c?'selected':''}>${escapeHtml(c)}</option>`).join('')}
+            </select>
+            ${showProgramSelect && !lockProgram ? `
+              <select onchange="financeProgramFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white">
+                <option value="Semua">Semua Program</option>
+                <option value="__umum__" ${financeProgramFilter==='__umum__'?'selected':''}>Kas Umum</option>
+                ${progs.map(p => `<option value="${escapeHtml(p.id)}" ${financeProgramFilter===p.id?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
+              </select>
+            ` : ''}
+            <input type="date" value="${escapeHtml(financeDateFrom)}" onchange="financeDateFrom=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white" />
+            <input type="date" value="${escapeHtml(financeDateTo)}" onchange="financeDateTo=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white" />
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openCategoryModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-[11px] font-semibold transition">+ Kategori</button>
+            <button onclick="openTxModal('${escapeHtml(lockProgram && financeProgramFilter && financeProgramFilter !== '__umum__' && financeProgramFilter !== 'Semua' ? financeProgramFilter : '')}','','Pemasukan')" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-semibold transition">+ Transaksi</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function filterFinanceTransactions(baseList) {
+      return baseList.filter(t => {
         const mS = (t.description || '').toLowerCase().includes(financeSearch.toLowerCase());
         const mT = financeTypeFilter === 'Semua' || t.type === financeTypeFilter;
         const mC = financeCategoryFilter === 'Semua' || (t.category || 'Umum') === financeCategoryFilter;
-        const mP = financeProgramFilter === 'Semua' || (financeProgramFilter === '__umum__' ? (!t.programId && !t.mosqueId) : t.programId === financeProgramFilter);
+        const mP = financeProgramFilter === 'Semua'
+          || (financeProgramFilter === '__umum__' ? (!t.programId && !t.mosqueId) : t.programId === financeProgramFilter);
         const mFrom = !financeDateFrom || (t.date || '') >= financeDateFrom;
         const mTo = !financeDateTo || (t.date || '') <= financeDateTo;
         return mS && mT && mC && mP && mFrom && mTo;
       });
+    }
 
+    function renderFinanceSummaryStrip(list) {
+      const tot = financeTotals(list);
+      return `
+        <div class="grid grid-cols-3 gap-3 num">
+          <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Masuk</span><p class="font-extrabold text-sm text-emerald-700 mt-0.5">${formatRupiah(tot.masuk)}</p></div>
+          <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Keluar</span><p class="font-extrabold text-sm text-red-600 mt-0.5">${formatRupiah(tot.keluar)}</p></div>
+          <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Selisih</span><p class="font-extrabold text-sm text-slate-900 mt-0.5">${formatRupiah(tot.selisih)}</p></div>
+        </div>
+      `;
+    }
+
+    function renderFinanceTable(rows, emptyText = 'Tidak ada transaksi sesuai filter.') {
+      return `
+        <div class="card-surface rounded-2xl overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Keterangan</th><th class="px-4 py-2.5">Kategori</th><th class="px-4 py-2.5 text-right">Nominal</th><th class="px-4 py-2.5 text-right">Thermal</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${rows.map(t => {
+                const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
+                return `
+                  <tr class="hover:bg-slate-50/60">
+                    <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap num">${escapeHtml(t.date)}</td>
+                    <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700 font-medium">(${escapeHtml(pName)})</span></td>
+                    <td class="px-4 py-2.5 text-slate-600">${escapeHtml(t.category || 'Umum')}</td>
+                    <td class="px-4 py-2.5 text-right font-extrabold whitespace-nowrap num ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 hover:text-amber-700 font-semibold hover:underline">Cetak</button></td>
+                  </tr>
+                `;
+              }).join('') || `<tr><td colspan="5" class="px-4 py-6 text-slate-400 text-center">${escapeHtml(emptyText)}</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderFinanceTransaksi() {
       const totalInc = rows.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
       const totalOut = rows.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
 
@@ -2274,7 +2319,7 @@
       closeModal(); renderApp(); showToast(uid ? 'Pengguna diperbarui!' : 'Pengguna ditambahkan!', 'success');
     };
 
-        window.deleteUser = async function (uid) {
+    window.deleteUser = async function (uid) {
       if (!isAdmin()) return showToast('Hanya Admin/Mudir yang dapat menghapus pengguna.', 'warning');
       if (uid === currentUser?.id) return showToast('Akun yang sedang aktif tidak bisa dihapus.', 'warning');
       const target = (state.users || []).find(u => u.id === uid);
@@ -2298,6 +2343,7 @@
       renderApp();
       showToast(`Akun ${target.email} dihapus.`, 'info');
     };
+
     window.openNotificationsModal = async function () {
       if (isCloudConnected && fbDb && !pendingLoaded && !pendingLoading) await loadPendingUsers();
       const pending = getPendingQueue();

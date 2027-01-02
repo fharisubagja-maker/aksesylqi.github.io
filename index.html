@@ -545,7 +545,7 @@
               role,
               status: 'aktif',
               programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),
-              menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (data.menuAccess || null)
+              menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
             };
             const idx = (state.users || []).findIndex(u => u.id === user.id);
             if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
@@ -850,7 +850,7 @@
             role,
             status: 'aktif',
             programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),
-            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (data.menuAccess || null)
+            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
           };
           const idx = (state.users || []).findIndex(u => u.id === user.id);
           if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };

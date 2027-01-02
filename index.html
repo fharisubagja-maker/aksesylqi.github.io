@@ -216,14 +216,14 @@
     const MODULES = ['dashboard', 'program', 'keuangan', 'kb', 'masjid', 'sdm', 'laporan', 'profil', 'pengaturan'];
     const NAV_ITEMS = [
       { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', subtitle: 'Ringkasan operasional & sinkronisasi YLQI' },
-      { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: '3 Program Unggul, sub-program & portal program' },
-      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Kas umum yayasan, kalkulasi program & nota thermal' },
-      { id: 'kb', label: 'KB Liquid', icon: 'baby', subtitle: 'Data siswa, guru, absensi, SPP & pengembangan anak' },
+      { id: 'program', label: 'Program', icon: 'book-open-check', subtitle: 'Daftar program, santri & kas program' },
+      { id: 'keuangan', label: 'Keuangan', icon: 'wallet', subtitle: 'Kas umum yayasan & nota thermal' },
+      { id: 'kb', label: 'KB Liquid', icon: 'baby', subtitle: 'Data siswa, guru, absensi & SPP' },
       { id: 'masjid', label: 'Masjid Binaan', icon: 'landmark', subtitle: 'Masjid El Tasnim & Masjid Imamimubin' },
       { id: 'sdm', label: 'SDM & Relawan', icon: 'users', subtitle: 'Data pengurus, pengajar, staf & relawan' },
       { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Filter tanggal, cetak & ekspor CSV' },
       { id: 'profil', label: 'Profil Yayasan', icon: 'building-2', subtitle: 'Identitas resmi & pemisahan dana' },
-      { id: 'pengaturan', label: 'Hak Akun & Cloud', icon: 'shield-check', subtitle: 'Akun, verifikasi Mudir, akses program & Firebase' }
+      { id: 'pengaturan', label: 'Hak Akun & Cloud', icon: 'shield-check', subtitle: 'Akun, verifikasi Mudir & Firebase' }
     ];
 
     const STORAGE_KEY = 'ylqi_cloud_state_v1';
@@ -235,9 +235,7 @@
     let activePage = 'dashboard';
     let fbAuth = null, fbDb = null, fbDocUnsub = null;
     let isCloudConnected = false, suppressNextRemote = false;
-
-    let selectedProgramId = null, programCashFilter = 'Semua', selectedMosqueId = null;
-    let programSearch = '', programPortalId = null, programPortalTab = 'ringkasan';
+    let programSearch = '';
 
     function escapeHtml(val) {
       return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -266,26 +264,16 @@
         categories: { Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'SPP', 'Lain-lain'], Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan'] },
         users: [
           { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'aktif', programAccess: 'all', menuAccess: Object.fromEntries(MODULES.map(m => [m, true])) },
-          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: 'all', menuAccess: { dashboard:true, program:true, keuangan:true, kb:false, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false } },
-          { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:true, editSantri:true, editKas:false }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:false } }, menuAccess: { program:true } }
+          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: 'all', menuAccess: { dashboard:true, program:true, keuangan:true, kb:false, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false } }
         ],
         pendingUsers: [],
         programs: [
-          { id: 'p-1', name: 'KB Liquid', pic: 'Heni Suhendar', targetFund: 50000000, status: 'Berjalan', parentId: null, students: [{ id: 'st-1', name: 'Aisyah Putri', birthDate: '2021-04-12', parent: 'Bapak Budi', phone: '0812-1111-2222', progress: 'Iqro 2 Hal. 15' }], teachers: [], curriculum: [], subPrograms: [] },
-          { id: 'p-2', name: 'Saung Qurani', pic: 'Ustadz Muhammad Rizki', targetFund: 40000000, status: 'Berjalan', parentId: null, students: [{ id: 'st-2', name: 'Fathan Al-Farizi', birthDate: '2016-02-20', parent: 'Bapak Hendra', phone: '0856-2222-3333', progress: 'Juz 30' }], teachers: [], curriculum: [], subPrograms: [] },
-          {
-            id: 'p-3', name: "Ma'had Himmatul Qurro'", pic: "Mudir / Pengasuh Ma'had", targetFund: 120000000, status: 'Berjalan', parentId: null, students: [], teachers: [], curriculum: [],
-            subPrograms: [
-              { id: 'p-3a', name: 'Tahfidz Weekend', pic: 'Ustadzah Fatimah', targetFund: 25000000, status: 'Berjalan', parentId: 'p-3', students: [], teachers: [], curriculum: [] },
-              { id: 'p-3b', name: 'Tahfidz Takhosus 1 Tahun', pic: 'Ustadz Salman', targetFund: 60000000, status: 'Berjalan', parentId: 'p-3', students: [], teachers: [], curriculum: [] },
-              { id: 'p-3c', name: 'Dauroh 20 Hari Ramadhan', pic: "Tim Pengajar Ma'had", targetFund: 35000000, status: 'Perencanaan', parentId: 'p-3', students: [], teachers: [], curriculum: [] }
-            ]
-          }
+          { id: 'p-1', name: 'KB Liquid', pic: 'Heni Suhendar', targetFund: 50000000, status: 'Berjalan', students: [] },
+          { id: 'p-2', name: 'Saung Qurani', pic: 'Ustadz Muhammad Rizki', targetFund: 40000000, status: 'Berjalan', students: [] }
         ],
         transactions: [
-          { id: 't-1', date: '2026-12-28', type: 'Pemasukan', category: 'Wakaf', description: 'Wakaf Tunai Takhosus', amount: 25000000, programId: 'p-3b', mosqueId: '' },
-          { id: 't-2', date: '2026-12-25', type: 'Pemasukan', category: 'Donasi', description: 'Donasi KB Liquid', amount: 6500000, programId: 'p-1', mosqueId: '' },
-          { id: 't-3', date: '2026-12-22', type: 'Pengeluaran', category: 'Operasional', description: 'Listrik & ATK Sekretariat', amount: 1800000, programId: '', mosqueId: '' }
+          { id: 't-1', date: '2026-12-25', type: 'Pemasukan', category: 'Donasi', description: 'Donasi KB Liquid', amount: 6500000, programId: 'p-1', mosqueId: '' },
+          { id: 't-2', date: '2026-12-22', type: 'Pengeluaran', category: 'Operasional', description: 'Listrik & ATK Sekretariat', amount: 1800000, programId: '', mosqueId: '' }
         ],
         auditLogs: []
       };
@@ -298,45 +286,9 @@
       state.categories.Pengeluaran = Array.from(new Set([...def.Pengeluaran, ...(state.categories.Pengeluaran || [])]));
     }
 
-    function ensureProgramHierarchy() {
-      state.programs = state.programs || [];
-      const defaults = getDefaultData().programs;
-      const byId = new Map(state.programs.map(p => [p.id, { ...p }]));
-      defaults.forEach(def => {
-        if (!byId.has(def.id)) byId.set(def.id, { ...def, subPrograms: [...(def.subPrograms || [])] });
-      });
-
-      const mahad = byId.get('p-3');
-      mahad.subPrograms = Array.isArray(mahad.subPrograms) ? [...mahad.subPrograms] : [];
-      const subMap = new Map(mahad.subPrograms.map(sp => [sp.id, { ...sp, parentId: 'p-3' }]));
-      ['p-3a', 'p-3b', 'p-3c'].forEach(subId => {
-        if (byId.has(subId) && !subMap.has(subId)) subMap.set(subId, { ...byId.get(subId), parentId: 'p-3' });
-        byId.delete(subId);
-      });
-      defaults.find(d => d.id === 'p-3').subPrograms.forEach(defSub => {
-        if (!subMap.has(defSub.id)) subMap.set(defSub.id, { ...defSub });
-      });
-      mahad.subPrograms = Array.from(subMap.values()).map(sp => ({ students: [], teachers: [], curriculum: [], ...sp, parentId: 'p-3' }));
-
-      state.programs = Array.from(byId.values()).map(p => ({ students: [], teachers: [], curriculum: [], ...p }));
-      return state.programs;
-    }
-
-    function findProgramById(id) {
-      const list = ensureProgramHierarchy();
-      for (const p of list) {
-        if (p.id === id) return { program: p, parent: null };
-        const sub = (p.subPrograms || []).find(s => s.id === id);
-        if (sub) return { program: sub, parent: p };
-      }
-      return null;
-    }
-
-    function getProgramCombinedBalance(prog) {
-      const ids = [prog.id, ...(prog.subPrograms || []).map(s => s.id)];
-      const txs = (state.transactions || []).filter(t => ids.includes(t.programId));
-      let inc = 0, out = 0;
-      txs.forEach(t => { if (t.type === 'Pemasukan') inc += Number(t.amount) || 0; else out += Number(t.amount) || 0; });
+    function getProgramBalance(pid) {
+      const inc = (state.transactions || []).filter(t => t.programId === pid && t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const out = (state.transactions || []).filter(t => t.programId === pid && t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
       return { inc, out, net: inc - out };
     }
 
@@ -357,17 +309,15 @@
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) { state = { ...getDefaultData(), ...JSON.parse(raw) }; ensureCategories(); ensureProgramHierarchy(); return; }
+        if (raw) { state = { ...getDefaultData(), ...JSON.parse(raw) }; ensureCategories(); return; }
       } catch (_) {}
       state = getDefaultData();
       ensureCategories();
-      ensureProgramHierarchy();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
     async function persistState(auditAction = '') {
       ensureCategories();
-      ensureProgramHierarchy();
       if (auditAction && currentUser) {
         state.auditLogs = state.auditLogs || [];
         state.auditLogs.unshift({ id: 'al-' + Date.now(), time: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }), user: currentUser.name, role: currentUser.role, action: auditAction });
@@ -421,7 +371,7 @@
           const localUsersById = Object.fromEntries((state.users || []).map(u => [u.id, u]));
           state = { ...getDefaultData(), ...remote };
           state.users = (state.users || []).map(u => ({ ...localUsersById[u.id], ...u }));
-          ensureCategories(); ensureProgramHierarchy();
+          ensureCategories();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (currentUser) renderApp();
         }, () => {});
@@ -526,7 +476,7 @@
 
     window.handleLogout = async function () {
       if (isCloudConnected && fbAuth) { try { await signOut(fbAuth); } catch (_) {} }
-      currentUser = null; programPortalId = null; selectedProgramId = null; selectedMosqueId = null;
+      currentUser = null;
       localStorage.removeItem(AUTH_KEY);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('auth-screen').classList.remove('hidden');
@@ -535,9 +485,8 @@
     window.navigate = function (pageId) {
       if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
       activePage = pageId;
-      if (pageId !== 'program') { programPortalId = null; selectedProgramId = null; programCashFilter = 'Semua'; }
-      if (pageId !== 'masjid') selectedMosqueId = null;
-      toggleSidebar(false); renderApp();
+      toggleSidebar(false);
+      renderApp();
     };
 
     function showApp() {
@@ -548,7 +497,7 @@
 
     function renderApp() {
       if (!currentUser) return;
-      ensureCategories(); ensureProgramHierarchy();
+      ensureCategories();
       updateCloudUI();
 
       document.getElementById('sidebar-avatar').textContent = initials(currentUser.name);
@@ -582,7 +531,7 @@
 
     function renderDashboard() {
       const bal = financeTotals(state.transactions || []);
-      const mainProgs = ensureProgramHierarchy();
+      const progs = state.programs || [];
       return `
         <div class="space-y-4">
           <div class="bg-emerald-950 text-white rounded-2xl p-6 flex flex-wrap justify-between items-center gap-4">
@@ -592,12 +541,11 @@
             </div>
             <button onclick="navigate('program')" class="px-4 py-2.5 bg-amber-400 text-emerald-950 rounded-xl text-xs font-bold">Buka Menu Program</button>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            ${mainProgs.map(p => `
-              <div class="card-surface rounded-2xl p-4 space-y-2">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${progs.map(p => `
+              <div class="card-surface rounded-2xl p-4 space-y-1">
                 <h3 class="font-extrabold text-slate-900">${escapeHtml(p.name)}</h3>
-                <p class="text-xs text-slate-500">PIC: ${escapeHtml(p.pic)} • ${(p.subPrograms || []).length} sub-program</p>
-                <button onclick="openProgramPortal('${escapeHtml(p.id)}','ringkasan'); activePage='program'; renderApp();" class="text-xs font-bold text-emerald-700 hover:underline">Buka Portal →</button>
+                <p class="text-xs text-slate-500">PIC: ${escapeHtml(p.pic)} • Status: ${escapeHtml(p.status || 'Berjalan')}</p>
               </div>
             `).join('')}
           </div>
@@ -620,25 +568,18 @@
       `;
     }
 
-    window.openProgramModal = function (progId = null, presetParentId = '') {
+    window.openProgramModal = function (progId = null) {
       if (!isAdmin()) return showToast('Hanya Admin / Mudir yang bisa mengelola program.', 'warning');
-      const found = progId ? findProgramById(progId) : null;
-      const p = found?.program || { name: '', pic: '', targetFund: 0, status: 'Berjalan', parentId: presetParentId || '' };
-      const mainPrograms = ensureProgramHierarchy().filter(x => !x.parentId);
+      const p = progId ? (state.programs || []).find(x => x.id === progId) : { name: '', pic: '', targetFund: 0, status: 'Berjalan' };
+      if (!p) return;
       openModal(progId ? 'Edit Program' : 'Tambah Program', `
         <form onsubmit="saveProgramRecord(event,'${escapeHtml(progId || '')}')" class="space-y-3 text-xs">
-          <input id="pm-name" required value="${escapeHtml(p.name || '')}" placeholder="Nama Program / Sub-Program" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="pm-name" required value="${escapeHtml(p.name || '')}" placeholder="Nama Program" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           <div class="grid grid-cols-2 gap-2.5">
             <input id="pm-pic" required value="${escapeHtml(p.pic || '')}" placeholder="PIC / Penanggung Jawab" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
             <select id="pm-status" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">${['Berjalan', 'Perencanaan', 'Selesai'].map(st => `<option ${p.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <input id="pm-target" type="number" min="0" step="500000" value="${Number(p.targetFund || 0)}" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-            <select id="pm-parent" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
-              <option value="">Program Utama (Induk)</option>
-              ${mainPrograms.map(m => `<option value="${escapeHtml(m.id)}" ${(p.parentId || found?.parent?.id) === m.id ? 'selected' : ''}>Sub dari: ${escapeHtml(m.name)}</option>`).join('')}
-            </select>
-          </div>
+          <input id="pm-target" type="number" min="0" step="500000" value="${Number(p.targetFund || 0)}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
           <button class="w-full py-2.5 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Program</button>
         </form>
       `);
@@ -647,41 +588,20 @@
     window.saveProgramRecord = async function (e, progId) {
       e.preventDefault();
       if (!isAdmin()) return;
-      const list = ensureProgramHierarchy();
+      state.programs = state.programs || [];
       const payload = {
         name: document.getElementById('pm-name').value.trim(),
         pic: document.getElementById('pm-pic').value.trim(),
         status: document.getElementById('pm-status').value,
-        targetFund: Math.max(0, Number(document.getElementById('pm-target').value) || 0),
-        parentId: document.getElementById('pm-parent').value || null
+        targetFund: Math.max(0, Number(document.getElementById('pm-target').value) || 0)
       };
       if (progId) {
-        const found = findProgramById(progId);
-        if (!found) return;
-        const updated = { ...found.program, ...payload };
-        if (found.parent) found.parent.subPrograms = (found.parent.subPrograms || []).filter(s => s.id !== progId);
-        else state.programs = state.programs.filter(x => x.id !== progId);
-        if (payload.parentId) {
-          const targetParent = list.find(x => x.id === payload.parentId);
-          if (targetParent) {
-            targetParent.subPrograms = targetParent.subPrograms || [];
-            targetParent.subPrograms.push({ ...updated, parentId: targetParent.id });
-          }
-        } else {
-          state.programs.push({ ...updated, parentId: null, subPrograms: updated.subPrograms || [] });
-        }
+        const idx = state.programs.findIndex(x => x.id === progId);
+        if (idx === -1) return;
+        state.programs[idx] = { ...state.programs[idx], ...payload };
         await persistState(`Edit program: ${payload.name}`);
       } else {
-        const newProg = { id: 'p-' + Date.now(), ...payload, students: [], teachers: [], curriculum: [], subPrograms: [] };
-        if (payload.parentId) {
-          const targetParent = list.find(x => x.id === payload.parentId);
-          if (targetParent) {
-            targetParent.subPrograms = targetParent.subPrograms || [];
-            targetParent.subPrograms.push(newProg);
-          }
-        } else {
-          state.programs.push(newProg);
-        }
+        state.programs.push({ id: 'p-' + Date.now(), ...payload, students: [] });
         await persistState(`Tambah program: ${payload.name}`);
       }
       closeModal(); renderApp(); showToast('Program tersimpan!', 'success');
@@ -689,67 +609,16 @@
 
     window.deleteProgramRecord = async function (progId) {
       if (!isAdmin()) return showToast('Hanya Admin / Mudir yang bisa menghapus program.', 'warning');
-      const found = findProgramById(progId);
-      if (!found || !confirm(`Hapus program "${found.program.name}"?`)) return;
-      if (found.parent) found.parent.subPrograms = (found.parent.subPrograms || []).filter(s => s.id !== progId);
-      else state.programs = state.programs.filter(x => x.id !== progId);
-      if (programPortalId === progId) programPortalId = null;
-      await persistState(`Hapus program: ${found.program.name}`);
+      const prog = (state.programs || []).find(x => x.id === progId);
+      if (!prog || !confirm(`Hapus program "${prog.name}"?`)) return;
+      state.programs = (state.programs || []).filter(x => x.id !== progId);
+      await persistState(`Hapus program: ${prog.name}`);
       renderApp(); showToast('Program dihapus.', 'info');
     };
 
-    window.openProgramPortal = function (progId, tab = 'ringkasan') { programPortalId = progId; programPortalTab = tab; renderApp(); };
-
-    function renderProgramPortal(progId) {
-      const found = findProgramById(progId);
-      if (!found) { programPortalId = null; return renderProgramList(); }
-      const { program: prog, parent } = found;
-      const bal = getProgramCombinedBalance(prog);
-      const students = prog.students || [], teachers = prog.teachers || [], curriculum = prog.curriculum || [];
-      const txIds = [prog.id, ...(prog.subPrograms || []).map(s => s.id)];
-      const txs = (state.transactions || []).filter(t => txIds.includes(t.programId));
-      const tabs = [['ringkasan', 'Ringkasan'], ['santri', `Data Santri (${students.length})`], ['guru', `Data Guru (${teachers.length})`], ['kas', 'Kas'], ['kurikulum', `Data Kurikulum (${curriculum.length})`]];
-
-      let body = '';
-      if (programPortalTab === 'ringkasan') {
-        body = `
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs num">
-            <div class="card-surface rounded-2xl p-4"><span class="text-[10px] uppercase text-slate-400 font-bold">Santri</span><p class="text-xl font-extrabold mt-1">${students.length}</p></div>
-            <div class="card-surface rounded-2xl p-4"><span class="text-[10px] uppercase text-slate-400 font-bold">Guru</span><p class="text-xl font-extrabold mt-1">${teachers.length}</p></div>
-            <div class="card-surface rounded-2xl p-4"><span class="text-[10px] uppercase text-slate-400 font-bold">Saldo Kas</span><p class="text-lg font-extrabold text-emerald-700 mt-1">${formatRupiah(bal.net)}</p></div>
-            <div class="card-surface rounded-2xl p-4"><span class="text-[10px] uppercase text-slate-400 font-bold">Kurikulum</span><p class="text-xl font-extrabold text-amber-600 mt-1">${curriculum.length}</p></div>
-          </div>
-        `;
-      } else if (programPortalTab === 'santri') {
-        body = `<div class="card-surface rounded-2xl p-4 space-y-2 text-xs">${students.map(s => `<div class="py-2 border-b border-slate-100 last:border-none flex justify-between"><strong>${escapeHtml(s.name)}</strong><span class="text-emerald-700">${escapeHtml(s.progress || 'Aktif')}</span></div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada data santri.</p>'}</div>`;
-      } else if (programPortalTab === 'guru') {
-        body = `<div class="card-surface rounded-2xl p-4 space-y-3 text-xs">${teachers.map(g => `<div class="py-2 border-b border-slate-100 last:border-none flex justify-between"><strong>${escapeHtml(g.name)}</strong><span class="text-slate-400">${escapeHtml(g.role)}</span></div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada data guru.</p>'}</div>`;
-      } else if (programPortalTab === 'kas') {
-        body = renderFinanceTable(txs, 'Belum ada transaksi kas untuk program ini.');
-      } else {
-        body = `<div class="card-surface rounded-2xl p-4 space-y-3 text-xs">${curriculum.map(k => `<div class="py-2 border-b border-slate-100 last:border-none"><strong>${escapeHtml(k.title)}</strong><p class="text-slate-500">${escapeHtml(k.target)}</p></div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada kurikulum.</p>'}</div>`;
-      }
-
-      return `
-        <div class="space-y-4">
-          <div class="bg-emerald-950 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <button onclick="programPortalId=null; renderApp()" class="text-[11px] text-amber-300 font-semibold hover:underline mb-1">← Kembali ke Daftar Program</button>
-              <h3 class="text-lg font-extrabold">${escapeHtml(prog.name)}</h3>
-              <p class="text-xs text-emerald-200/80">${parent ? `Sub-program ${escapeHtml(parent.name)} • ` : ''}PIC: ${escapeHtml(prog.pic || '-')}</p>
-            </div>
-            ${isAdmin() ? `<div class="flex gap-2 text-xs"><button onclick="openProgramModal('${escapeHtml(prog.id)}')" class="px-3 py-2 rounded-xl bg-white/10 font-semibold">Edit</button><button onclick="deleteProgramRecord('${escapeHtml(prog.id)}')" class="px-3 py-2 rounded-xl bg-red-600 font-semibold">Hapus</button></div>` : ''}
-          </div>
-          <div class="flex gap-1.5 overflow-x-auto pb-1">${tabs.map(([id, label]) => `<button onclick="programPortalTab='${id}'; renderApp()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${programPortalTab === id ? 'bg-emerald-700 text-white' : 'bg-white text-slate-600 border border-slate-200'}">${escapeHtml(label)}</button>`).join('')}</div>
-          ${body}
-        </div>
-      `;
-    }
-
     function renderProgramList() {
-      if (programPortalId) return renderProgramPortal(programPortalId);
       const q = programSearch.trim().toLowerCase();
-      const programs = ensureProgramHierarchy().filter(p => !q || `${p.name} ${p.pic}`.toLowerCase().includes(q) || (p.subPrograms || []).some(sp => `${sp.name} ${sp.pic}`.toLowerCase().includes(q)));
+      const programs = (state.programs || []).filter(p => !q || `${p.name} ${p.pic}`.toLowerCase().includes(q));
       const yayasanTot = financeTotals(state.transactions || []);
 
       return `
@@ -762,13 +631,12 @@
             <button onclick="navigate('keuangan')" class="px-3.5 py-2 rounded-xl bg-white/10 text-xs font-semibold">Buka Kas Umum</button>
           </div>
           <div class="flex flex-wrap justify-between items-center gap-3">
-            <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program atau sub-program..." class="px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-white w-full sm:w-64" />
+            <input value="${escapeHtml(programSearch)}" oninput="programSearch=this.value; renderApp()" placeholder="Cari program..." class="px-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-white w-full sm:w-64" />
             ${isAdmin() ? `<button onclick="openProgramModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-semibold">+ Program</button>` : ''}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             ${programs.map(p => {
-              const bal = getProgramCombinedBalance(p);
-              const subs = p.subPrograms || [];
+              const bal = getProgramBalance(p.id);
               return `
                 <div class="card-surface rounded-2xl p-5 flex flex-col justify-between gap-4">
                   <div class="space-y-3">
@@ -784,27 +652,9 @@
                       <div><span class="text-[10px] text-slate-400 block">Keluar</span><strong class="text-red-600">${formatShort(bal.out)}</strong></div>
                       <div><span class="text-[10px] text-slate-400 block">Saldo</span><strong class="text-slate-900">${formatShort(bal.net)}</strong></div>
                     </div>
-                    ${subs.length ? `
-                      <div class="space-y-1.5 pt-1">
-                        <div class="flex items-center justify-between">
-                          <span class="text-[10px] font-bold uppercase text-slate-400">Sub-Program</span>
-                          ${isAdmin() ? `<button onclick="openProgramModal(null,'${escapeHtml(p.id)}')" class="text-[10px] text-emerald-700 font-semibold hover:underline">+ Sub</button>` : ''}
-                        </div>
-                        ${subs.map(sp => `
-                          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs">
-                            <button onclick="openProgramPortal('${escapeHtml(sp.id)}','ringkasan')" class="font-semibold text-emerald-950 hover:underline truncate">${escapeHtml(sp.name)}</button>
-                            <div class="flex items-center gap-2 shrink-0 text-[11px]">
-                              ${isAdmin() ? `<button onclick="openProgramModal('${escapeHtml(sp.id)}')" class="text-sky-700 hover:underline">Edit</button>` : ''}
-                              <button onclick="openProgramPortal('${escapeHtml(sp.id)}','ringkasan')" class="text-emerald-700 font-semibold hover:underline">Detail</button>
-                            </div>
-                          </div>
-                        `).join('')}
-                      </div>
-                    ` : ''}
                   </div>
                   <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100 text-xs">
                     ${isAdmin() ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button><button onclick="deleteProgramRecord('${escapeHtml(p.id)}')" class="text-red-600 hover:underline">Hapus</button>` : ''}
-                    <button onclick="openProgramPortal('${escapeHtml(p.id)}','ringkasan')" class="text-emerald-700 font-bold hover:underline">Detail →</button>
                   </div>
                 </div>
               `;

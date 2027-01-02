@@ -828,8 +828,19 @@ function renderKBSiswa() {
   const q = kbStudentSearch.trim().toLowerCase();
   const students = (prog.students || []).filter(s => {
     if (!q) return true;
-    return [s.name, s.parent, s.phone, s.progress]
-      .some(v => String(v || '').toLowerCase().includes(q));
+    const norm = normalizeStudentRecord(s);
+    return [
+      s.name,
+      norm.profile.nickname,
+      norm.profile.nik,
+      norm.profile.nisn,
+      s.parent,
+      norm.father.fullName,
+      norm.mother.fullName,
+      norm.guardian.fullName,
+      s.phone,
+      s.progress
+    ].some(v => String(v || '').toLowerCase().includes(q));
   });
   const withProgress = (prog.students || []).filter(s => String(s.progress || '').trim()).length;
 
@@ -838,7 +849,7 @@ function renderKBSiswa() {
       <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="relative w-full sm:w-72">
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input value="${escapeHtml(kbStudentSearch)}" oninput="kbStudentSearch=this.value; renderApp()" placeholder="Cari nama siswa, wali, atau capaian..." class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20" />
+          <input value="${escapeHtml(kbStudentSearch)}" oninput="kbStudentSearch=this.value; renderApp()" placeholder="Cari nama siswa, NIK, wali, atau capaian..." class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20" />
         </div>
         <div class="flex items-center gap-3">
           <span class="text-[11px] text-slate-500 num">Total: <strong class="text-slate-900">${(prog.students || []).length}</strong> • Tercatat: <strong class="text-emerald-700">${withProgress}</strong></span>
@@ -855,7 +866,7 @@ function renderKBSiswa() {
               <th class="px-4 py-3">Nama Siswa</th>
               <th class="px-4 py-3">Wali Murid &amp; Kontak</th>
               <th class="px-4 py-3">Capaian Belajar</th>
-              ${canS ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}
+              <th class="px-4 py-3 text-right">Aksi</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -872,12 +883,13 @@ function renderKBSiswa() {
                 <td class="px-4 py-3">
                   <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-semibold">${escapeHtml(s.progress || 'Belum diisi')}</span>
                 </td>
-                ${canS ? `
-                  <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                  <button onclick="openStudentDetailModal('${escapeHtml(prog.id)}','${escapeHtml(s.id)}')" class="text-emerald-700 font-semibold hover:underline">Detail</button>
+                  ${canS ? `
                     <button onclick="openStudentModal('${escapeHtml(prog.id)}','${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>
                     <button onclick="deleteStudent('${escapeHtml(prog.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button>
-                  </td>
-                ` : ''}
+                  ` : ''}
+                </td>
               </tr>
             `).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada data siswa yang cocok.</td></tr>'}
           </tbody>
@@ -2318,47 +2330,369 @@ function renderKBPage() {
       closeModal(); renderApp(); showToast('Program tersimpan!', 'success');
     };
 
-    window.openStudentModal = function (pid, sid = null) {
-      if (!canEditProgramSantri(pid)) return showToast('Tidak ada izin edit santri.', 'warning');
-      const p = state.programs.find(x => x.id === pid);
-      const s = sid ? (p?.students || []).find(x => x.id === sid) : { name: '', birthDate: '', parent: '', phone: '', progress: '' };
-      openModal(sid ? 'Edit Biodata & Capaian Santri' : 'Tambah Santri', `
-        <form onsubmit="saveStudent(event,'${escapeHtml(pid)}','${escapeHtml(sid||'')}')" class="space-y-3 text-xs">
-          <input id="st-name" required value="${escapeHtml(s?.name || '')}" placeholder="Nama Santri" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <div class="grid grid-cols-2 gap-2.5">
-            <input id="st-birth" type="date" value="${escapeHtml(s?.birthDate || '')}" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-            <input id="st-phone" value="${escapeHtml(s?.phone || '')}" placeholder="No. HP Wali" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          </div>
-          <input id="st-parent" value="${escapeHtml(s?.parent || '')}" placeholder="Nama Wali" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <input id="st-progress" value="${escapeHtml(s?.progress || '')}" placeholder="Capaian Belajar (mis. Iqro 3 / Juz 30)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan</button>
-        </form>
-      `);
-    };
-
-    window.saveStudent = async function (e, pid, sid) {
-      e.preventDefault();
-      const p = state.programs.find(x => x.id === pid);
-      if (!p) return;
-      p.students = p.students || [];
-      const payload = {
-        name: document.getElementById('st-name').value.trim(),
-        birthDate: document.getElementById('st-birth').value,
-        phone: document.getElementById('st-phone').value.trim(),
-        parent: document.getElementById('st-parent').value.trim(),
-        progress: document.getElementById('st-progress').value.trim()
-      };
-      if (sid) {
-        const idx = p.students.findIndex(x => x.id === sid);
-        if (idx > -1) p.students[idx] = { ...p.students[idx], ...payload };
-        await persistState(`Edit santri ${payload.name} di ${p.name}`);
-      } else {
-        p.students.push({ id: 'st-' + Date.now(), ...payload });
-        await persistState(`Tambah santri ${payload.name} di ${p.name}`);
+    function normalizeStudentRecord(s = {}) {
+  const p = s.profile || {};
+  const f = s.father || {};
+  const m = s.mother || {};
+  const g = s.guardian || {};
+  return {
+    ...s,
+    profile: {
+      fullName: p.fullName || s.name || '',
+      nickname: p.nickname || '',
+      gender: p.gender || 'Perempuan',
+      nik: p.nik || '',
+      kkNumber: p.kkNumber || '',
+      nisn: p.nisn || '',
+      birthPlace: p.birthPlace || '',
+      birthDate: p.birthDate || s.birthDate || '',
+      religion: p.religion || 'Islam',
+      citizenship: p.citizenship || 'WNI',
+      birthOrder: p.birthOrder || '',
+      siblingCount: p.siblingCount || '',
+      dailyLanguage: p.dailyLanguage || 'Bahasa Indonesia / Sunda',
+      specialNeeds: p.specialNeeds || '',
+      address: {
+        street: p.address?.street || '',
+        rtRw: p.address?.rtRw || '',
+        hamlet: p.address?.hamlet || '',
+        village: p.address?.village || '',
+        district: p.address?.district || '',
+        city: p.address?.city || '',
+        postalCode: p.address?.postalCode || ''
+      },
+      residenceType: p.residenceType || 'Bersama orang tua',
+      transportMode: p.transportMode || 'Sepeda motor',
+      phone: p.phone || s.phone || '',
+      email: p.email || '',
+      photoDataUrl: p.photoDataUrl || '',
+      aidInfo: {
+        kps: p.aidInfo?.kps || '',
+        pipProposal: p.aidInfo?.pipProposal || '',
+        bankAccount: p.aidInfo?.bankAccount || ''
       }
-      closeModal(); renderApp(); showToast('Data santri tersimpan!', 'success');
-    };
+    },
+    father: {
+      fullName: f.fullName || s.parent || '',
+      birthInfo: f.birthInfo || '',
+      education: f.education || '',
+      occupation: f.occupation || '',
+      incomeRange: f.incomeRange || '',
+      addressContact: f.addressContact || '',
+      specialNeeds: f.specialNeeds || ''
+    },
+    mother: {
+      fullName: m.fullName || '',
+      birthInfo: m.birthInfo || '',
+      education: m.education || '',
+      occupation: m.occupation || '',
+      incomeRange: m.incomeRange || '',
+      addressContact: m.addressContact || '',
+      specialNeeds: m.specialNeeds || ''
+    },
+    guardian: {
+      fullName: g.fullName || '',
+      relation: g.relation || '',
+      occupation: g.occupation || '',
+      address: g.address || '',
+      phone: g.phone || ''
+    }
+  };
+}
 
+window.handleStudentPhotoUpload = function (input) {
+  const file = input?.files?.[0];
+  if (!file) return;
+  if (file.size > 600 * 1024) {
+    input.value = '';
+    return showToast('Ukuran pasfoto maksimal 600 KB agar aman di Firestore.', 'warning');
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const hidden = document.getElementById('st-photo-data');
+    const preview = document.getElementById('st-photo-preview');
+    if (hidden) hidden.value = String(reader.result || '');
+    if (preview) {
+      preview.src = String(reader.result || '');
+      preview.classList.remove('hidden');
+    }
+  };
+  reader.readAsDataURL(file);
+};
+
+window.openStudentModal = function (pid, sid = null) {
+  if (!canEditProgramSantri(pid)) return showToast('Tidak ada izin edit santri.', 'warning');
+  const p = state.programs.find(x => x.id === pid);
+  const raw = sid ? (p?.students || []).find(x => x.id === sid) : {};
+  const s = normalizeStudentRecord(raw || {});
+  const pr = s.profile;
+  const addr = pr.address;
+  const aid = pr.aidInfo;
+  const fa = s.father;
+  const mo = s.mother;
+  const gu = s.guardian;
+
+  openModal(sid ? 'Edit Biodata Lengkap Siswa' : 'Tambah Siswa KB Liquid', `
+    <form onsubmit="saveStudent(event,'${escapeHtml(pid)}','${escapeHtml(sid || '')}')" class="space-y-4 text-xs">
+      <div class="space-y-2.5 border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50">
+        <p class="font-extrabold text-emerald-900 uppercase tracking-wider text-[11px]">A. Data Pribadi Peserta Didik</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="st-name" required value="${escapeHtml(pr.fullName)}" placeholder="Nama lengkap (sesuai akta)" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-nickname" value="${escapeHtml(pr.nickname)}" placeholder="Nama panggilan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <select id="st-gender" class="px-3 py-2 border border-slate-300 rounded-xl bg-white">
+            ${['Perempuan', 'Laki-laki'].map(g => `<option ${pr.gender === g ? 'selected' : ''}>${g}</option>`).join('')}
+          </select>
+          <input id="st-nik" value="${escapeHtml(pr.nik)}" placeholder="NIK (sesuai KK)" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-kk" value="${escapeHtml(pr.kkNumber)}" placeholder="Nomor KK" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="st-nisn" value="${escapeHtml(pr.nisn)}" placeholder="NISN / No. Induk" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-birthplace" value="${escapeHtml(pr.birthPlace)}" placeholder="Tempat lahir" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-birth" type="date" value="${escapeHtml(pr.birthDate)}" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <input id="st-religion" value="${escapeHtml(pr.religion)}" placeholder="Agama" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-citizen" value="${escapeHtml(pr.citizenship)}" placeholder="Kewarganegaraan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-order" value="${escapeHtml(pr.birthOrder)}" placeholder="Anak ke-" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-siblings" value="${escapeHtml(pr.siblingCount)}" placeholder="Jml saudara kandung" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="st-lang" value="${escapeHtml(pr.dailyLanguage)}" placeholder="Bahasa sehari-hari" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-special" value="${escapeHtml(pr.specialNeeds)}" placeholder="Status berkebutuhan khusus (jika ada)" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="st-street" value="${escapeHtml(addr.street)}" placeholder="Alamat jalan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-rtrw" value="${escapeHtml(addr.rtRw)}" placeholder="RT/RW" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <input id="st-hamlet" value="${escapeHtml(addr.hamlet)}" placeholder="Dusun" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-village" value="${escapeHtml(addr.village)}" placeholder="Desa/Kelurahan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-district" value="${escapeHtml(addr.district)}" placeholder="Kecamatan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-city" value="${escapeHtml(addr.city)}" placeholder="Kab./Kota" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="st-postal" value="${escapeHtml(addr.postalCode)}" placeholder="Kode pos" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-residence" value="${escapeHtml(pr.residenceType)}" placeholder="Jenis tempat tinggal" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-transport" value="${escapeHtml(pr.transportMode)}" placeholder="Moda transportasi" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="st-phone" value="${escapeHtml(pr.phone)}" placeholder="No. telepon/HP" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-email" type="email" value="${escapeHtml(pr.email)}" placeholder="Email (bila ada)" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="flex items-center gap-3">
+          <img id="st-photo-preview" src="${escapeHtml(pr.photoDataUrl || '')}" alt="Pasfoto" class="w-12 h-14 rounded-lg object-cover border border-slate-200 ${pr.photoDataUrl ? '' : 'hidden'}" />
+          <input type="file" accept="image/*" onchange="handleStudentPhotoUpload(this)" class="text-[11px] text-slate-600" />
+          <input type="hidden" id="st-photo-data" value="${escapeHtml(pr.photoDataUrl || '')}" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="st-kps" value="${escapeHtml(aid.kps)}" placeholder="Penerima KPS" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-pip" value="${escapeHtml(aid.pipProposal)}" placeholder="Usulan PIP" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="st-bank" value="${escapeHtml(aid.bankAccount)}" placeholder="Bank / No. rekening" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <input id="st-progress" value="${escapeHtml(s.progress || '')}" placeholder="Capaian Belajar (mis. Iqro 2 Hal. 15)" class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+      </div>
+
+      <div class="space-y-2.5 border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50">
+        <p class="font-extrabold text-emerald-900 uppercase tracking-wider text-[11px]">B. Data Ayah Kandung</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="fa-name" value="${escapeHtml(fa.fullName)}" placeholder="Nama lengkap ayah" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="fa-birth" value="${escapeHtml(fa.birthInfo)}" placeholder="Tahun lahir / tempat & tgl lahir" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="fa-edu" value="${escapeHtml(fa.education)}" placeholder="Pendidikan terakhir" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="fa-job" value="${escapeHtml(fa.occupation)}" placeholder="Pekerjaan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="fa-income" value="${escapeHtml(fa.incomeRange)}" placeholder="Rentang penghasilan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="fa-addr" value="${escapeHtml(fa.addressContact)}" placeholder="Alamat / kantor & kontak" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="fa-special" value="${escapeHtml(fa.specialNeeds)}" placeholder="Berkebutuhan khusus (jika ada)" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+      </div>
+
+      <div class="space-y-2.5 border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50">
+        <p class="font-extrabold text-emerald-900 uppercase tracking-wider text-[11px]">C. Data Ibu Kandung</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="mo-name" value="${escapeHtml(mo.fullName)}" placeholder="Nama lengkap ibu" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="mo-birth" value="${escapeHtml(mo.birthInfo)}" placeholder="Tahun lahir / tempat & tgl lahir" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="mo-edu" value="${escapeHtml(mo.education)}" placeholder="Pendidikan terakhir" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="mo-job" value="${escapeHtml(mo.occupation)}" placeholder="Pekerjaan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="mo-income" value="${escapeHtml(mo.incomeRange)}" placeholder="Rentang penghasilan" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="mo-addr" value="${escapeHtml(mo.addressContact)}" placeholder="Alamat / kantor & kontak" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="mo-special" value="${escapeHtml(mo.specialNeeds)}" placeholder="Berkebutuhan khusus (jika ada)" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+      </div>
+
+      <div class="space-y-2.5 border border-slate-200/80 rounded-xl p-3.5 bg-slate-50/50">
+        <p class="font-extrabold text-emerald-900 uppercase tracking-wider text-[11px]">D. Data Wali (Opsional)</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input id="gu-name" value="${escapeHtml(gu.fullName)}" placeholder="Nama lengkap wali" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="gu-rel" value="${escapeHtml(gu.relation)}" placeholder="Hubungan dengan anak" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="gu-job" value="${escapeHtml(gu.occupation)}" placeholder="Pekerjaan wali" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="gu-addr" value="${escapeHtml(gu.address)}" placeholder="Alamat wali" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+          <input id="gu-phone" value="${escapeHtml(gu.phone)}" placeholder="Nomor kontak wali" class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        </div>
+      </div>
+
+      <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan Biodata Siswa</button>
+    </form>
+  `, 'max-w-2xl');
+};
+
+window.saveStudent = async function (e, pid, sid) {
+  e.preventDefault();
+  const p = state.programs.find(x => x.id === pid);
+  if (!p) return;
+  p.students = p.students || [];
+
+  const fullName = document.getElementById('st-name').value.trim();
+  const birthDate = document.getElementById('st-birth').value;
+  const phone = document.getElementById('st-phone').value.trim();
+  const fatherName = document.getElementById('fa-name').value.trim();
+  const motherName = document.getElementById('mo-name').value.trim();
+  const guardianName = document.getElementById('gu-name').value.trim();
+  const guardianPhone = document.getElementById('gu-phone').value.trim();
+  const parentSummary = guardianName || fatherName || motherName || '-';
+  const phoneSummary = phone || guardianPhone || '-';
+
+  const payload = {
+    name: fullName,
+    birthDate,
+    parent: parentSummary,
+    phone: phoneSummary,
+    progress: document.getElementById('st-progress').value.trim(),
+    profile: {
+      fullName,
+      nickname: document.getElementById('st-nickname').value.trim(),
+      gender: document.getElementById('st-gender').value,
+      nik: document.getElementById('st-nik').value.trim(),
+      kkNumber: document.getElementById('st-kk').value.trim(),
+      nisn: document.getElementById('st-nisn').value.trim(),
+      birthPlace: document.getElementById('st-birthplace').value.trim(),
+      birthDate,
+      religion: document.getElementById('st-religion').value.trim(),
+      citizenship: document.getElementById('st-citizen').value.trim(),
+      birthOrder: document.getElementById('st-order').value.trim(),
+      siblingCount: document.getElementById('st-siblings').value.trim(),
+      dailyLanguage: document.getElementById('st-lang').value.trim(),
+      specialNeeds: document.getElementById('st-special').value.trim(),
+      address: {
+        street: document.getElementById('st-street').value.trim(),
+        rtRw: document.getElementById('st-rtrw').value.trim(),
+        hamlet: document.getElementById('st-hamlet').value.trim(),
+        village: document.getElementById('st-village').value.trim(),
+        district: document.getElementById('st-district').value.trim(),
+        city: document.getElementById('st-city').value.trim(),
+        postalCode: document.getElementById('st-postal').value.trim()
+      },
+      residenceType: document.getElementById('st-residence').value.trim(),
+      transportMode: document.getElementById('st-transport').value.trim(),
+      phone,
+      email: document.getElementById('st-email').value.trim(),
+      photoDataUrl: document.getElementById('st-photo-data').value || '',
+      aidInfo: {
+        kps: document.getElementById('st-kps').value.trim(),
+        pipProposal: document.getElementById('st-pip').value.trim(),
+        bankAccount: document.getElementById('st-bank').value.trim()
+      }
+    },
+    father: {
+      fullName: fatherName,
+      birthInfo: document.getElementById('fa-birth').value.trim(),
+      education: document.getElementById('fa-edu').value.trim(),
+      occupation: document.getElementById('fa-job').value.trim(),
+      incomeRange: document.getElementById('fa-income').value.trim(),
+      addressContact: document.getElementById('fa-addr').value.trim(),
+      specialNeeds: document.getElementById('fa-special').value.trim()
+    },
+    mother: {
+      fullName: motherName,
+      birthInfo: document.getElementById('mo-birth').value.trim(),
+      education: document.getElementById('mo-edu').value.trim(),
+      occupation: document.getElementById('mo-job').value.trim(),
+      incomeRange: document.getElementById('mo-income').value.trim(),
+      addressContact: document.getElementById('mo-addr').value.trim(),
+      specialNeeds: document.getElementById('mo-special').value.trim()
+    },
+    guardian: {
+      fullName: guardianName,
+      relation: document.getElementById('gu-rel').value.trim(),
+      occupation: document.getElementById('gu-job').value.trim(),
+      address: document.getElementById('gu-addr').value.trim(),
+      phone: guardianPhone
+    }
+  };
+
+  if (sid) {
+    const idx = p.students.findIndex(x => x.id === sid);
+    if (idx > -1) p.students[idx] = { ...p.students[idx], ...payload };
+    await persistState(`Edit biodata siswa ${fullName} di ${p.name}`);
+  } else {
+    p.students.push({ id: 'st-' + Date.now(), ...payload });
+    await persistState(`Tambah siswa ${fullName} di ${p.name}`);
+  }
+  closeModal(); renderApp(); showToast('Biodata siswa tersimpan!', 'success');
+};
+
+window.openStudentDetailModal = function (pid, sid) {
+  const p = state.programs.find(x => x.id === pid);
+  const raw = (p?.students || []).find(x => x.id === sid);
+  if (!raw) return;
+  const s = normalizeStudentRecord(raw);
+  const pr = s.profile;
+  const addrStr = [pr.address.street, pr.address.rtRw && `RT/RW ${pr.address.rtRw}`, pr.address.hamlet, pr.address.village, pr.address.district, pr.address.city, pr.address.postalCode].filter(Boolean).join(', ') || '-';
+  const row = (k, v) => `<div class="flex justify-between gap-3 py-1.5 border-b border-slate-100 last:border-none"><span class="text-slate-400">${k}</span><span class="font-semibold text-slate-800 text-right">${escapeHtml(v || '-')}</span></div>`;
+
+  openModal(`Profil Lengkap — ${pr.fullName || s.name}`, `
+    <div class="space-y-3 text-xs">
+      <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+        ${pr.photoDataUrl ? `<img src="${escapeHtml(pr.photoDataUrl)}" alt="Pasfoto" class="w-14 h-16 rounded-lg object-cover border border-slate-200 shrink-0" />` : '<div class="w-14 h-16 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold flex items-center justify-center shrink-0">FOTO</div>'}
+        <div>
+          <p class="font-extrabold text-sm text-slate-900">${escapeHtml(pr.fullName || s.name)}</p>
+          <p class="text-[11px] text-slate-500">Panggilan: ${escapeHtml(pr.nickname || '-')} • ${escapeHtml(pr.gender)} • ${escapeHtml(pr.religion)} / ${escapeHtml(pr.citizenship)}</p>
+          <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">Capaian: ${escapeHtml(s.progress || '-')}</p>
+        </div>
+      </div>
+      <div class="rounded-xl border border-slate-200/80 p-3">
+        <p class="font-extrabold text-emerald-900 uppercase text-[10px] mb-1">A. Data Pribadi</p>
+        ${row('NIK / No. KK', `${pr.nik || '-'} / ${pr.kkNumber || '-'}`)}
+        ${row('NISN / No. Induk', pr.nisn)}
+        ${row('TTL', `${pr.birthPlace || '-'}, ${pr.birthDate || '-'}`)}
+        ${row('Anak ke- / Saudara', `${pr.birthOrder || '-'} / ${pr.siblingCount || '-'}`)}
+        ${row('Bahasa & ABK', `${pr.dailyLanguage || '-'} • ${pr.specialNeeds || 'Tidak ada'}`)}
+        ${row('Alamat', addrStr)}
+        ${row('Tempat Tinggal & Transport', `${pr.residenceType || '-'} • ${pr.transportMode || '-'}`)}
+        ${row('Kontak', `${pr.phone || '-'} • ${pr.email || '-'}`)}
+        ${row('KPS / PIP / Rekening', `${pr.aidInfo.kps || '-'} / ${pr.aidInfo.pipProposal || '-'} / ${pr.aidInfo.bankAccount || '-'}`)}
+      </div>
+      <div class="rounded-xl border border-slate-200/80 p-3">
+        <p class="font-extrabold text-emerald-900 uppercase text-[10px] mb-1">B. Ayah Kandung</p>
+        ${row('Nama & TTL', `${s.father.fullName || '-'} (${s.father.birthInfo || '-'})`)}
+        ${row('Pendidikan & Kerja', `${s.father.education || '-'} • ${s.father.occupation || '-'} (${s.father.incomeRange || '-'})`)}
+        ${row('Alamat/Kontak & ABK', `${s.father.addressContact || '-'} • ${s.father.specialNeeds || '-'}`)}
+      </div>
+      <div class="rounded-xl border border-slate-200/80 p-3">
+        <p class="font-extrabold text-emerald-900 uppercase text-[10px] mb-1">C. Ibu Kandung</p>
+        ${row('Nama & TTL', `${s.mother.fullName || '-'} (${s.mother.birthInfo || '-'})`)}
+        ${row('Pendidikan & Kerja', `${s.mother.education || '-'} • ${s.mother.occupation || '-'} (${s.mother.incomeRange || '-'})`)}
+        ${row('Alamat/Kontak & ABK', `${s.mother.addressContact || '-'} • ${s.mother.specialNeeds || '-'}`)}
+      </div>
+      <div class="rounded-xl border border-slate-200/80 p-3">
+        <p class="font-extrabold text-emerald-900 uppercase text-[10px] mb-1">D. Wali (Opsional)</p>
+        ${row('Nama & Hubungan', `${s.guardian.fullName || '-'} (${s.guardian.relation || '-'})`)}
+        ${row('Pekerjaan & Kontak', `${s.guardian.occupation || '-'} • ${s.guardian.phone || '-'}`)}
+        ${row('Alamat', s.guardian.address)}
+      </div>
+    </div>
+  `, 'max-w-xl');
+};
     window.deleteStudent = async function (pid, sid) {
       if (!canEditProgramSantri(pid)) return showToast('Tidak ada izin hapus santri.', 'warning');
       const p = state.programs.find(x => x.id === pid);

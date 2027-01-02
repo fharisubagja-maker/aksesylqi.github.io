@@ -678,53 +678,28 @@
       const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
       return allowed.length === 1 && allowed[0] === 'kb';
     };
-    const getKBProgram = () => (state.programs || []).find(p => String(p.name || '').toLowerCase().includes('kb liquid'));
-    const setKBTab = (tab) => { kbTab = tab; renderApp(); };
-        const KB_TABS = [
-      ['ringkasan', '📊', 'Ringkasan'],
-      ['siswa', '🧒', 'Data Siswa'],
-      ['guru', '👩‍🏫', 'Data Guru'],
-      ['absensi', '✅', 'Absensi'],
-      ['spp', '💵', 'SPP'],
-      ['pengembangan', '🌱', 'Pengembangan Anak'],
-      ['kas', '🏦', 'Kas KB']
+        const KB_NAV = [
+      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Gambaran umum KB Liquid' },
+      { id: 'siswa', label: 'Data Siswa', icon: 'baby', subtitle: 'Data anak & wali murid' },
+      { id: 'guru', label: 'Data Guru', icon: 'users', subtitle: 'Guru & tenaga pendidik' },
+      { id: 'absensi', label: 'Absensi', icon: 'calendar-check', subtitle: 'Kehadiran siswa & guru' },
+      { id: 'spp', label: 'SPP', icon: 'wallet', subtitle: 'Pembayaran SPP bulanan' },
+      { id: 'pengembangan', label: 'Pengembangan Anak', icon: 'sprout', subtitle: 'Catatan perkembangan tiap anak' },
+      { id: 'kas', label: 'Kas KB', icon: 'landmark', subtitle: 'Arus kas KB Liquid' }
     ];
-    const renderKBApp = () => {
-      const judul = (KB_TABS.find(t => t[0] === kbTab) || KB_TABS[0])[2];
-      document.getElementById('app').innerHTML = `
-      <div class="min-h-screen flex bg-[#f7f5ef]">
-        <aside class="w-56 shrink-0 bg-emerald-950 text-white p-4 hidden md:block">
-          <div class="flex items-center gap-3 mb-1">
-            <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center text-xl">🧸</div>
-            <div>
-              <div class="font-extrabold leading-tight">KB Liquid</div>
-              <div class="text-[11px] text-emerald-300">Pendidikan Anak Usia Dini</div>
-            </div>
-          </div>
-          <div class="text-[11px] text-emerald-300 mb-4">${escapeHtml(currentUser?.name || currentUser?.nama || '')}</div>
-          <nav class="space-y-1">
-            ${KB_TABS.map(t => `
-              <button onclick="setKBTab('${t[0]}')" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold transition ${kbTab === t[0] ? 'bg-amber-400 text-emerald-950' : 'text-emerald-100 hover:bg-emerald-900'}">${t[1]} ${t[2]}</button>
-            `).join('')}
-          </nav>
-          <button onclick="logout()" class="w-full text-left px-3 py-2.5 rounded-xl text-sm font-semibold text-red-300 hover:bg-emerald-900 mt-6">🚪 Keluar</button>
-        </aside>
-        <main class="flex-1 p-4 md:p-6 pb-24 md:pb-6">
-          <h1 class="text-xl font-extrabold text-emerald-950 mb-4">${judul}</h1>
-          <div class="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-500">
-            Halaman ${judul} lagi kita bangun.
-          </div>
-        </main>
-      </div>
-      <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-emerald-950 text-white flex overflow-x-auto z-40">
-        ${KB_TABS.map(t => `
-          <button onclick="setKBTab('${t[0]}')" class="flex-1 min-w-[72px] py-2 text-center ${kbTab === t[0] ? 'bg-amber-400 text-emerald-950' : 'text-emerald-100'}">
-            <div class="text-lg leading-none">${t[1]}</div>
-            <div class="text-[10px] font-bold mt-1">${t[2].replace('Data ', '').replace(' Anak', '')}</div>
-          </button>
-        `).join('')}
-      </nav>`;
-    };
+    window.setKBTab = function (tab) { kbTab = tab; renderApp(); };
+    function renderKBNav() {
+      return KB_NAV.map(item => `
+        <button onclick="setKBTab('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${kbTab === item.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${kbTab === item.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(item.label)}</span>
+        </button>
+      `).join('');
+    }
+    function renderKBPage() {
+      const meta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
+      return `<div class="card-surface rounded-2xl p-6 text-sm text-slate-500">Halaman ${escapeHtml(meta.label)} lagi kita bangun.</div>`;
+    }
+    const getKBProgram = () => (state.programs || []).find(p => String(p.name || '').toLowerCase().includes('kb liquid'));
 
     window.setFinanceTab = function (tab, programFilter) {
       financeTab = tab;
@@ -995,11 +970,15 @@
 
       const portalOnly = isPortalOnlyUser();
       const financeOnly = isFinanceOnlyUser();
+      const kbOnly = isKBOnlyUser();
       const activeProg = selectedProgramId ? state.programs.find(p => p.id === selectedProgramId) : null;
 
       const brandTitle = document.getElementById('sidebar-brand-title');
       const brandSub = document.getElementById('sidebar-brand-sub');
-      if (financeOnly) {
+            if (kbOnly) {
+        brandTitle.textContent = 'KB Liquid';
+        brandSub.textContent = 'Pendidikan Anak Usia Dini';
+      } else if (financeOnly) {
         brandTitle.textContent = 'Kas YLQI';
         brandSub.textContent = 'Keuangan Yayasan';
       } else if (portalOnly && activeProg) {
@@ -1027,16 +1006,18 @@
         notifBadge.classList.toggle('hidden', pendingCount === 0);
       } else notifBtn.classList.add('hidden');
 
-      document.getElementById('sidebar-nav').innerHTML = financeOnly ? renderFinanceNav() : NAV_ITEMS.filter(i => canView(i.id)).map(i => `
+            document.getElementById('sidebar-nav').innerHTML = kbOnly ? renderKBNav() : financeOnly ? renderFinanceNav() : NAV_ITEMS.filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
           <i data-lucide="${i.icon}" class="w-4 h-4 shrink-0 ${activePage === i.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
-      const mobileItems = financeOnly
+            const mobileItems = kbOnly
+        ? KB_NAV.filter(i => ['ringkasan', 'siswa', 'absensi', 'spp', 'kas'].includes(i.id))
+        : financeOnly
         ? FINANCE_NAV.filter(i => ['ringkasan', 'transaksi', 'umum', 'program', 'laporan'].includes(i.id)).map(i => ({ ...i, label: i.label.replace('Kas ', '') }))
         : portalOnly
-        ? [{ id: 'program', label: activeProg ? activeProg.name : 'Program', icon: 'book-open-check' }]
+                ? [{ id: 'program', label: activeProg ? activeProg.name : 'Program', icon: 'book-open-check' }]
         : [
             { id: 'dashboard', label: 'Beranda', icon: 'home' },
             { id: 'program', label: 'Program', icon: 'book-open-check' },
@@ -1045,14 +1026,18 @@
             { id: 'pengaturan', label: 'Akun', icon: 'shield-check' }
           ];
 
-      document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.filter(i => financeOnly || canView(i.id)).map(i => `
-        <button onclick="${financeOnly ? `setFinanceTab('${i.id}')` : `navigate('${i.id}')`}" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition ${(financeOnly ? financeTab === i.id : activePage === i.id) ? 'text-emerald-700 bg-emerald-50' : 'text-slate-400'}">
+      document.getElementById('mobile-bottom-nav').innerHTML = mobileItems.filter(i => kbOnly || financeOnly || canView(i.id)).map(i => `
+        <button onclick="${kbOnly ? `setKBTab('${i.id}')` : financeOnly ? `setFinanceTab('${i.id}')` : `navigate('${i.id}')`}" class="flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition ${((kbOnly ? kbTab : financeOnly ? financeTab : activePage) === i.id) ? 'text-emerald-700 bg-emerald-50' : 'text-slate-400'}">
           <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
-      const meta = NAV_ITEMS.find(i => i.id === activePage) || NAV_ITEMS[0];
-      if (financeOnly) {
+            const meta = NAV_ITEMS.find(i => i.id === activePage) || NAV_ITEMS[0];
+      if (kbOnly) {
+        const kMeta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
+        document.getElementById('page-title').textContent = kMeta.label;
+        document.getElementById('page-subtitle').textContent = kMeta.subtitle;
+      } else if (financeOnly) {
         const fMeta = FINANCE_NAV.find(i => i.id === financeTab) || FINANCE_NAV[0];
         document.getElementById('page-title').textContent = fMeta.label;
         document.getElementById('page-subtitle').textContent = fMeta.subtitle;
@@ -1068,7 +1053,8 @@
       charts = {};
 
       const main = document.getElementById('main-content');
-      if (activePage === 'dashboard') main.innerHTML = renderDashboard();
+      if (kbOnly || activePage === 'kb') main.innerHTML = renderKBPage();
+      else if (activePage === 'dashboard') main.innerHTML = renderDashboard();
       else if (activePage === 'program') main.innerHTML = renderProgram();
       else if (activePage === 'keuangan') main.innerHTML = renderKeuangan();
       else if (activePage === 'masjid') main.innerHTML = renderMasjid();
@@ -2243,7 +2229,7 @@
             role,
             status: 'aktif',
             programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {}),
-            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
+            : role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u. || null)
           };
           const idx = (state.users || []).findIndex(x =>
             x.id === user.id || (x.email || '').toLowerCase() === (user.email || '').toLowerCase()

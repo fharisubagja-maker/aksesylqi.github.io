@@ -2886,8 +2886,9 @@ function renderKBPage() {
                       ${perm.editKas ? `<button onclick="openTxModal('${escapeHtml(p.id)}','','Pemasukan')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-semibold transition">+ Masuk</button><button onclick="openTxModal('${escapeHtml(p.id)}','','Pengeluaran')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-semibold transition">+ Keluar</button>` : ''}
                     </div>
                     <div class="space-x-2.5">
-                      ${perm.editProfil ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>` : ''}
-                      <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; renderApp()" class="text-emerald-700 font-bold hover:underline">Detail →</button>
+                    ${perm.editProfil ? `<button onclick="openProgramModal('${escapeHtml(p.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>` : ''}
+                    ${isAdmin() ? `<button onclick="deleteProgram('${escapeHtml(p.id)}')" class="text-red-600 font-semibold hover:underline">Hapus</button>` : ''}
+                    <button onclick="selectedProgramId='${escapeHtml(p.id)}'; programCashFilter='Semua'; renderApp()" class="text-emerald-700 font-bold hover:underline">Detail →</button>
                     </div>
                   </div>
                 </div>
@@ -2918,20 +2919,82 @@ function renderKBPage() {
       `);
     };
 
-        window.deleteProgram = function (id) {
-      if (!isAdmin()) return showToast('Hanya Admin/Mudir yang bisa menghapus program.', 'warning');
-      const p = state.programs.find(x => x.id === id);
-      if (!p) return;
-      if (!confirm(`Hapus program "${p.name}"? Data santri di dalamnya ikut terhapus.`)) return;
-      state.programs = state.programs.filter(x => x.id !== id);
-      if (Array.isArray(state.transactions)) {
-        state.transactions = state.transactions.filter(t => t.programId !== id);
-      }
-      saveState();
-      renderAll();
-      showToast('Program berhasil dihapus', 'success');
-    };
+        window.deleteProgram = async function (pid) {
+  if (!isAdmin()) return showToast('Hanya Admin / Mudir yang dapat menghapus program.', 'warning');
+  const prog = (state.programs || []).find(x => x.id === pid);
+  if (!prog) return showToast('Program tidak ditemukan.', 'error');
 
+  const linkedTxs = (state.transactions || []).filter(t => t.programId === pid);
+  const studentCount = (prog.students || []).length;
+
+  openModal('Hapus Program', `
+    <div class="space-y-4 text-xs">
+      <div class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 space-y-1">
+        <p class="font-extrabold">Yakin ingin menghapus program "${escapeHtml(prog.name)}"?</p>
+        <p class="text-[11px]">Data santri: <strong>${studentCount}</strong> • Transaksi kas tertaut: <strong>${linkedTxs.length}</strong></p>
+      </div>
+
+      ${linkedTxs.length ? `
+        <label class="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <input id="del-prog-keep-tx" type="checkbox" checked class="mt-0.5 rounded border-slate-300" />
+          <span class="text-slate-700 leading-relaxed">
+            <strong>Pertahankan transaksi di Kas Umum Yayasan</strong> (direkomendasikan agar audit kas tidak berubah). Jika tidak dicentang, transaksi program ikut dihapus.
+          </span>
+        </label>
+      ` : '<input id="del-prog-keep-tx" type="checkbox" checked class="hidden" />'}
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Batal</button>
+        <button type="button" onclick="confirmDeleteProgram('${escapeHtml(pid)}')" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold">Ya, Hapus Program</button>
+      </div>
+    </div>
+  `);
+};
+
+window.confirmDeleteProgram = async function (pid) {
+  if (!isAdmin()) return showToast('Hanya Admin / Mudir yang dapat menghapus program.', 'warning');
+  const prog = (state.programs || []).find(x => x.id === pid);
+  if (!prog) return;
+
+  const keepTx = Boolean(document.getElementById('del-prog-keep-tx')?.checked);
+  const linkedCount = (state.transactions || []).filter(t => t.programId === pid).length;
+
+  state.programs = (state.programs || []).filter(x => x.id !== pid);
+
+  if (keepTx) {
+    state.transactions = (state.transactions || []).map(t =>
+      t.programId === pid ? { ...t, programId: '' } : t
+    );
+  } else {
+    state.transactions = (state.transactions || []).filter(t => t.programId !== pid);
+  }
+
+  state.users = (state.users || []).map(u => {
+    if (u.programAccess && typeof u.programAccess === 'object' && pid in u.programAccess) {
+      const nextAccess = { ...u.programAccess };
+      delete nextAccess[pid];
+      return { ...u, programAccess: nextAccess };
+    }
+    return u;
+  });
+
+  if (selectedProgramId === pid) {
+    selectedProgramId = null;
+    programCashFilter = 'Semua';
+  }
+  if (financeProgramFilter === pid) {
+    financeProgramFilter = 'Semua';
+  }
+
+  const txNote = linkedCount
+    ? (keepTx ? `${linkedCount} transaksi dialihkan ke Kas Umum` : `${linkedCount} transaksi ikut dihapus`)
+    : 'tanpa transaksi tertaut';
+
+  await persistState(`Hapus program "${prog.name}" (${txNote})`);
+  closeModal();
+  renderApp();
+  showToast(`Program "${prog.name}" berhasil dihapus.`, 'success');
+};
     window.saveProgram = async function (e, id) {
       e.preventDefault();
       const data = { name: document.getElementById('p-name').value.trim(), category: document.getElementById('p-cat').value.trim(), status: document.getElementById('p-status').value, pic: document.getElementById('p-pic').value.trim(), targetFund: Number(document.getElementById('p-target').value) };

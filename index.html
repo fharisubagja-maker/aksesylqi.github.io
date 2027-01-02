@@ -78,7 +78,7 @@
         </p>
       </div>
 
-      <p class="relative text-[11px] text-emerald-200/60">© 2026 Yayasan Literasi Quran Indonesia • Dana yayasan terpisah dari dana pribadi.</p>
+      <p class="relative text-[11px] text-emerald-200/60">© 2027 Yayasan Literasi Quran Indonesia • Dana yayasan terpisah dari dana pribadi.</p>
     </div>
 
     <div class="lg:w-[44%] flex items-center justify-center p-6 sm:p-10 bg-slate-50 lg:rounded-l-[2.25rem] shadow-2xl">
@@ -90,8 +90,8 @@
         </div>
 
         <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-xl text-xs font-semibold">
-          <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Masuk</button>
-          <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">Daftar (Verifikasi)</button>
+          <button id="tab-login" type="button" onclick="switchAuthTab('login')" class="py-2 rounded-lg bg-white text-slate-900 shadow-sm transition">Masuk</button>
+          <button id="tab-register" type="button" onclick="switchAuthTab('register')" class="py-2 rounded-lg text-slate-600 hover:text-slate-900 transition">Daftar (Verifikasi)</button>
         </div>
 
         <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
@@ -131,7 +131,7 @@
         </form>
 
         <div class="pt-2 border-t border-slate-200/80 text-center">
-          <button onclick="openFirebaseConfigModal()" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-emerald-700 transition">
+          <button type="button" onclick="openFirebaseConfigModal()" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 hover:text-emerald-700 transition">
             <i data-lucide="cloud-cog" class="w-3.5 h-3.5"></i> Pengaturan Konfigurasi Cloud
           </button>
         </div>
@@ -206,11 +206,10 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, deleteField, onSnapshot, serverTimestamp, collection, getDocs, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteField, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-    const ROLES = ['Admin / Mudir', 'Bendahara', 'Koordinator Program', 'HRD / SDM', 'Staf / Relawan'];
     const ROLE_MAP = { mudir: 'Admin / Mudir', bendahara: 'Bendahara', koordinator: 'Koordinator Program', hrd: 'HRD / SDM', staf: 'Staf / Relawan' };
     const ROLE_TO_SLUG = { 'Admin / Mudir': 'mudir', 'Bendahara': 'bendahara', 'Koordinator Program': 'koordinator', 'HRD / SDM': 'hrd', 'Staf / Relawan': 'staf' };
 
@@ -227,32 +226,6 @@
       { id: 'pengaturan', label: 'Hak Akun & Cloud', icon: 'shield-check', subtitle: 'Akun, verifikasi Mudir, akses program & Firebase' }
     ];
 
-    const FINANCE_NAV = [
-      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Saldo kas & transaksi terakhir' },
-      { id: 'transaksi', label: 'Transaksi', icon: 'arrow-left-right', subtitle: 'Semua pemasukan & pengeluaran' },
-      { id: 'umum', label: 'Kas Umum', icon: 'landmark', subtitle: 'Kas umum yayasan' },
-      { id: 'program', label: 'Kas Program', icon: 'book-open-check', subtitle: 'Saldo kas tiap program' },
-      { id: 'kategori', label: 'Kategori', icon: 'tags', subtitle: 'Kategori pemasukan & pengeluaran' },
-      { id: 'laporan', label: 'Laporan', icon: 'file-bar-chart-2', subtitle: 'Rekap kas per periode' }
-    ];
-    let financeTab = 'ringkasan';
-
-    const KB_NAV = [
-      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-grid' },
-      { id: 'siswa', label: 'Data Siswa', icon: 'baby' },
-      { id: 'guru', label: 'Data Guru', icon: 'users' },
-      { id: 'kelas', label: 'Kelas', icon: 'school' },
-      { id: 'jadwal', label: 'Jadwal & Kegiatan', icon: 'calendar-range' },
-      { id: 'absensi', label: 'Absensi', icon: 'calendar-check' },
-      { id: 'spp', label: 'SPP', icon: 'wallet' },
-      { id: 'pengembangan', label: 'Pengembangan Anak', icon: 'sprout' },
-      { id: 'rapor', label: 'Rapor', icon: 'file-text' },
-      { id: 'galeri', label: 'Galeri', icon: 'images' },
-      { id: 'pengumuman', label: 'Pengumuman', icon: 'megaphone' },
-      { id: 'kas', label: 'Kas KB', icon: 'landmark' }
-    ];
-    let kbTab = 'ringkasan';
-
     const STORAGE_KEY = 'ylqi_cloud_state_v1';
     const AUTH_KEY = 'ylqi_cloud_user_v1';
     const FB_CFG_KEY = 'ylqi_firebase_cfg_v1';
@@ -260,22 +233,17 @@
     let state = {};
     let currentUser = null;
     let activePage = 'dashboard';
-    let charts = {};
     let fbAuth = null, fbDb = null, fbDocUnsub = null;
-    let pendingFirestore = [], pendingLoaded = false, pendingLoading = false;
     let isCloudConnected = false, suppressNextRemote = false;
 
     let selectedProgramId = null, programCashFilter = 'Semua', selectedMosqueId = null;
     let programSearch = '', programPortalId = null, programPortalTab = 'ringkasan';
-    let financeSearch = '', financeTypeFilter = 'Semua', financeCategoryFilter = 'Semua', financeProgramFilter = 'Semua', financeDateFrom = '', financeDateTo = '';
-    let staffSearch = '', reportTab = 'keuangan', reportDateFrom = '', reportDateTo = '';
 
     function escapeHtml(val) {
       return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
     const normalizeStatus = (s) => ['aktif', 'active'].includes(String(s || '').trim().toLowerCase()) ? 'aktif' : (String(s || '').trim().toLowerCase() || 'pending');
     const isActiveStatus = (s) => normalizeStatus(s) === 'aktif';
-    const getPendingQueue = () => (isCloudConnected && fbDb) ? pendingFirestore : (state.pendingUsers || []).filter(u => normalizeStatus(u.status) !== 'aktif');
     const formatRupiah = (n) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(n) || 0);
     const formatShort = (n) => {
       n = Number(n) || 0;
@@ -294,13 +262,6 @@
           address: 'Desa Bojong Rangkas, Kec. Ciampea, Kab. Bogor, Jawa Barat', phone: '0812-3456-7890',
           email: 'info@ylqi.or.id', legalNumber: 'AHU-0012345.AH.01.04.Tahun 2024',
           note: 'Dana yayasan dipisahkan sepenuhnya dari dana pribadi dan hanya digunakan sesuai akad/izin resmi.'
-        },
-        rolePermissions: {
-          'Admin / Mudir': Object.fromEntries(MODULES.map(m => [m, { view: true, edit: true }])),
-          'Bendahara': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:true,edit:true}, kb:{view:false,edit:false}, masjid:{view:true,edit:true}, sdm:{view:false,edit:false}, laporan:{view:true,edit:true}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
-          'Koordinator Program': { dashboard:{view:true,edit:false}, program:{view:true,edit:true}, keuangan:{view:true,edit:false}, kb:{view:true,edit:false}, masjid:{view:true,edit:true}, sdm:{view:true,edit:false}, laporan:{view:true,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
-          'HRD / SDM': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, kb:{view:false,edit:false}, masjid:{view:false,edit:false}, sdm:{view:true,edit:true}, laporan:{view:true,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
-          'Staf / Relawan': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, kb:{view:false,edit:false}, masjid:{view:true,edit:false}, sdm:{view:false,edit:false}, laporan:{view:false,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} }
         },
         categories: { Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'SPP', 'Lain-lain'], Pengeluaran: ['Operasional', 'Program', 'Kerumahtanggaan'] },
         users: [
@@ -326,22 +287,6 @@
           { id: 't-2', date: '2026-12-25', type: 'Pemasukan', category: 'Donasi', description: 'Donasi KB Liquid', amount: 6500000, programId: 'p-1', mosqueId: '' },
           { id: 't-3', date: '2026-12-22', type: 'Pengeluaran', category: 'Operasional', description: 'Listrik & ATK Sekretariat', amount: 1800000, programId: '', mosqueId: '' }
         ],
-        mosques: [
-          { id: 'm-1', name: 'Masjid El Tasnim', address: 'Ciampea, Bogor', imam: 'Ustadz Farhan', programs: ['Kajian Subuh Ahad'], activities: [{ id: 'act-1', date: '2026-12-27', title: 'Kajian Tafsir Rutin', notes: 'Dihadiri jamaah sekitar' }] },
-          { id: 'm-2', name: 'Masjid Imamimubin', address: 'Bojong Rangkas, Ciampea', imam: 'Ustadz Lukman', programs: ['Tahsin Dewasa'], activities: [] }
-        ],
-        staff: [
-          { id: 's-1', name: 'H. Ahmad Fauzi', role: 'Ketua / Mudir', division: 'Pengurus', email: 'admin@ylqi.or.id', phone: '0812-3456-7890', status: 'aktif' },
-          { id: 's-2', name: 'Heni Suhendar', role: 'Sekretaris & Kepala PAUD', division: 'Pendidikan', email: 'heni@ylqi.or.id', phone: '0813-2222-5555', status: 'aktif' }
-        ],
-        kbClasses: [
-          { id: 'cls-2-3', name: 'Kelompok Bermain A', ageGroup: '2-3 tahun', mentors: 'Heni Suhendar, Anastasya', studentIds: [] },
-          { id: 'cls-3-4', name: 'Kelompok Bermain B', ageGroup: '3-4 tahun', mentors: 'Iim, Ulya', studentIds: [] },
-          { id: 'cls-4-5', name: 'TK A / Pra-Sekolah', ageGroup: '4-5 tahun', mentors: 'Ziehan, Azizah', studentIds: [] },
-          { id: 'cls-5-6', name: 'TK B / Siap SD', ageGroup: '5-6 tahun', mentors: 'Shirly, Hasni', studentIds: [] }
-        ],
-        kbSchedule: { weeklyTheme: 'Mengenal Alam & Syukur Ciptaan Allah', weekRange: '2026-12-28', activities: [{ id: 'act-1', time: '07.30 - 08.00', title: 'Penyambutan & Circle Time', ageGroup: 'Semua Usia', notes: 'Doa pagi & murojaah' }] },
-        kbReports: {}, kbGallery: [], kbAnnouncements: [], kbAttendance: {}, kbSpp: {}, kbSppConfig: { defaultAmount: 150000 }, kbDevelopment: {},
         auditLogs: []
       };
     }
@@ -387,40 +332,11 @@
       return null;
     }
 
-    function getAllFlatPrograms() {
-      const list = ensureProgramHierarchy();
-      const out = [];
-      list.forEach(p => {
-        out.push(p);
-        (p.subPrograms || []).forEach(sp => out.push(sp));
-      });
-      return out;
-    }
-
-    function getProgramBalance(pid) {
-      const inc = (state.transactions || []).filter(t => t.programId === pid && t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
-      const out = (state.transactions || []).filter(t => t.programId === pid && t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
-      return { inc, out, net: inc - out };
-    }
-
     function getProgramCombinedBalance(prog) {
       const ids = [prog.id, ...(prog.subPrograms || []).map(s => s.id)];
       const txs = (state.transactions || []).filter(t => ids.includes(t.programId));
       let inc = 0, out = 0;
       txs.forEach(t => { if (t.type === 'Pemasukan') inc += Number(t.amount) || 0; else out += Number(t.amount) || 0; });
-      return { inc, out, net: inc - out };
-    }
-
-    function getFoundationBalance() {
-      const txs = state.transactions || [];
-      const inc = txs.filter(t => t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
-      const out = txs.filter(t => t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
-      return { inc, out, net: inc - out };
-    }
-
-    function getMosqueBalance(mid) {
-      const inc = (state.transactions || []).filter(t => t.mosqueId === mid && t.type === 'Pemasukan').reduce((s, t) => s + Number(t.amount), 0);
-      const out = (state.transactions || []).filter(t => t.mosqueId === mid && t.type === 'Pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
       return { inc, out, net: inc - out };
     }
 
@@ -430,34 +346,6 @@
       return { masuk, keluar, selisih: masuk - keluar };
     }
 
-    function normalizeProgramAccess(user) {
-      if (!user || user.role === 'Admin / Mudir' || user.programAccess === 'all') return 'all';
-      if (user.programAccess && typeof user.programAccess === 'object') {
-        const map = {};
-        Object.entries(user.programAccess).forEach(([pid, perm]) => {
-          const editProfil = Boolean(perm?.editProfil);
-          const editSantri = Boolean(perm?.editSantri);
-          const editKas = Boolean(perm?.editKas);
-          map[pid] = { view: Boolean(perm?.view || editProfil || editSantri || editKas), editProfil, editSantri, editKas };
-        });
-        return map;
-      }
-      return {};
-    }
-
-    function getProgramPermission(programId, user = currentUser) {
-      if (!user || !programId) return { view: false, editProfil: false, editSantri: false, editKas: false };
-      if (user.role === 'Admin / Mudir' || user.programAccess === 'all') return { view: true, editProfil: true, editSantri: true, editKas: true };
-      const map = normalizeProgramAccess(user);
-      return map[programId] || { view: false, editProfil: false, editSantri: false, editKas: false };
-    }
-
-    const canViewProgram = (pid) => getProgramPermission(pid).view;
-    const canEditProgramProfil = (pid) => getProgramPermission(pid).editProfil;
-    const canEditProgramSantri = (pid) => getProgramPermission(pid).editSantri;
-    const canEditProgramKas = (pid) => getProgramPermission(pid).editKas;
-    const getAccessiblePrograms = () => getAllFlatPrograms().filter(p => canViewProgram(p.id));
-
     function getMenuAccess(u) {
       if (!u) return {};
       if (u.role === 'Admin / Mudir') return Object.fromEntries(MODULES.map(m => [m, true]));
@@ -465,9 +353,6 @@
       return { program: true };
     }
     const canView = (m) => !currentUser ? false : (isAdmin() ? true : !!getMenuAccess(currentUser)[m]);
-    const isPortalOnlyUser = () => currentUser && !isAdmin() && MODULES.filter(m => getMenuAccess(currentUser)[m]).length === 1 && getMenuAccess(currentUser).program;
-    const isFinanceOnlyUser = () => currentUser && !isAdmin() && MODULES.filter(m => getMenuAccess(currentUser)[m]).length === 1 && getMenuAccess(currentUser).keuangan;
-    const isKBOnlyUser = () => currentUser && !isAdmin() && MODULES.filter(m => getMenuAccess(currentUser)[m]).length === 1 && getMenuAccess(currentUser).kb;
 
     function loadLocalState() {
       try {
@@ -502,11 +387,32 @@
     const DEFAULT_FIREBASE_CFG = { apiKey: "AIzaSyBNMfGs8UEt69smGL3p6PIhp3olempqLmU", authDomain: "aksesylqi.firebaseapp.com", projectId: "aksesylqi", appId: "1:47318271720:web:4a80e90399de7e0183eb5d" };
     const getFirebaseConfig = () => { try { const s = JSON.parse(localStorage.getItem(FB_CFG_KEY) || 'null'); return s?.apiKey ? s : DEFAULT_FIREBASE_CFG; } catch (_) { return DEFAULT_FIREBASE_CFG; } };
 
+    function updateCloudUI() {
+      const badge = document.getElementById('cloud-badge');
+      const pill = document.getElementById('auth-mode-pill');
+      if (badge) {
+        badge.className = isCloudConnected
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200/80'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/80';
+        badge.innerHTML = isCloudConnected
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Cloud Aktif'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lokal';
+      }
+      if (pill) {
+        pill.innerHTML = isCloudConnected
+          ? '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung Firebase Cloud'
+          : '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Mode Lokal / Demo (Siap Hubung Cloud)';
+      }
+    }
+
     function connectFirebaseIfConfigured(cfg) {
-      if (!cfg?.apiKey || !cfg?.projectId || !cfg?.appId) { isCloudConnected = false; return; }
+      if (!cfg?.apiKey || !cfg?.projectId || !cfg?.appId) { isCloudConnected = false; updateCloudUI(); return; }
       try {
-        const app = initializeApp(cfg, 'ylqi_app');
+        const existing = getApps().find(a => a.name === 'ylqi_app');
+        const app = existing || initializeApp(cfg, 'ylqi_app');
         fbAuth = getAuth(app); fbDb = getFirestore(app); isCloudConnected = true;
+        updateCloudUI();
+
         if (fbDocUnsub) fbDocUnsub();
         fbDocUnsub = onSnapshot(doc(fbDb, 'ylqi_workspace', 'main'), (snap) => {
           if (!snap.exists()) return;
@@ -519,16 +425,26 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           if (currentUser) renderApp();
         }, () => {});
+
         onAuthStateChanged(fbAuth, async (fbUser) => {
           if (!fbUser) return;
-          const snap = await getDoc(doc(fbDb, 'users', fbUser.uid));
-          if (!snap.exists() || !isActiveStatus(snap.data().status)) return;
-          const d = snap.data(); const role = ROLE_MAP[d.role] || 'Staf / Relawan';
-          currentUser = { id: fbUser.uid, name: d.nama || fbUser.email, email: fbUser.email, role, status: 'aktif', programAccess: role === 'Admin / Mudir' ? 'all' : (d.programAccess || {}), menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (d.menuAccess || null) };
-          localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
-          showApp();
+          try {
+            const snap = await getDoc(doc(fbDb, 'users', fbUser.uid));
+            if (!snap.exists() || !isActiveStatus(snap.data().status)) return;
+            const d = snap.data(); const role = ROLE_MAP[d.role] || 'Staf / Relawan';
+            currentUser = {
+              id: fbUser.uid, name: d.nama || fbUser.email, email: fbUser.email, role, status: 'aktif',
+              programAccess: role === 'Admin / Mudir' ? 'all' : (d.programAccess || {}),
+              menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (d.menuAccess || null)
+            };
+            localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
+            showApp();
+          } catch (_) {}
         });
-      } catch (_) { isCloudConnected = false; }
+      } catch (_) {
+        isCloudConnected = false;
+        updateCloudUI();
+      }
     }
 
     function showToast(msg, type = 'info') {
@@ -550,7 +466,15 @@
     window.closeModal = () => { const o = document.getElementById('modal-overlay'); o.classList.add('hidden'); o.classList.remove('flex'); };
     window.toggleSidebar = (open) => { document.getElementById('sidebar').classList.toggle('-translate-x-full', !open); document.getElementById('sidebar-backdrop').classList.toggle('hidden', !open); };
     window.togglePassword = (id) => { const el = document.getElementById(id); el.type = el.type === 'password' ? 'text' : 'password'; };
-    window.switchAuthTab = (tab) => { const l = tab === 'login'; document.getElementById('form-login').classList.toggle('hidden', !l); document.getElementById('form-register').classList.toggle('hidden', l); };
+    window.switchAuthTab = (tab) => {
+      const l = tab === 'login';
+      document.getElementById('form-login').classList.toggle('hidden', !l);
+      document.getElementById('form-register').classList.toggle('hidden', l);
+      const tLogin = document.getElementById('tab-login');
+      const tReg = document.getElementById('tab-register');
+      tLogin.className = l ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      tReg.className = !l ? 'py-2 rounded-lg bg-white text-slate-900 shadow-sm transition' : 'py-2 rounded-lg text-slate-600 hover:text-slate-900 transition';
+    };
 
     window.handleLogin = async function (e) {
       e.preventDefault();
@@ -562,7 +486,11 @@
           const snap = await getDoc(doc(fbDb, 'users', cred.user.uid));
           if (!snap.exists() || !isActiveStatus(snap.data().status)) { await signOut(fbAuth); return showToast('Akun belum aktif / menunggu Mudir.', 'warning'); }
           const d = snap.data(); const role = ROLE_MAP[d.role] || 'Staf / Relawan';
-          currentUser = { id: cred.user.uid, name: d.nama || email, email, role, status: 'aktif', programAccess: role === 'Admin / Mudir' ? 'all' : (d.programAccess || {}), menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (d.menuAccess || null) };
+          currentUser = {
+            id: cred.user.uid, name: d.nama || email, email, role, status: 'aktif',
+            programAccess: role === 'Admin / Mudir' ? 'all' : (d.programAccess || {}),
+            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (d.menuAccess || null)
+          };
           localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
           showApp(); return;
         } catch (_) { return showToast('Email atau kata sandi salah.', 'error'); }
@@ -587,9 +515,13 @@
         await persistState(`Daftar akun lokal: ${email}`);
         e.target.reset(); switchAuthTab('login'); return showToast('Menunggu verifikasi Mudir.', 'success');
       }
-      const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
-      await setDoc(doc(fbDb, 'users', cred.user.uid), { nama, email, role: roleSlug, status: 'pending', programAccess: {}, menuAccess: { program: true } });
-      await signOut(fbAuth); e.target.reset(); switchAuthTab('login'); showToast('Menunggu verifikasi Mudir.', 'success');
+      try {
+        const cred = await createUserWithEmailAndPassword(fbAuth, email, password);
+        await setDoc(doc(fbDb, 'users', cred.user.uid), { nama, email, role: roleSlug, status: 'pending', programAccess: {}, menuAccess: { program: true } });
+        await signOut(fbAuth); e.target.reset(); switchAuthTab('login'); showToast('Menunggu verifikasi Mudir.', 'success');
+      } catch (err) {
+        showToast('Gagal daftar: ' + err.message, 'error');
+      }
     };
 
     window.handleLogout = async function () {
@@ -603,7 +535,6 @@
     window.navigate = function (pageId) {
       if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
       activePage = pageId;
-      if (pageId === 'kb') kbTab = 'ringkasan';
       if (pageId !== 'program') { programPortalId = null; selectedProgramId = null; programCashFilter = 'Semua'; }
       if (pageId !== 'masjid') selectedMosqueId = null;
       toggleSidebar(false); renderApp();
@@ -618,14 +549,22 @@
     function renderApp() {
       if (!currentUser) return;
       ensureCategories(); ensureProgramHierarchy();
+      updateCloudUI();
 
       document.getElementById('sidebar-avatar').textContent = initials(currentUser.name);
       document.getElementById('sidebar-user-name').textContent = currentUser.name;
       document.getElementById('sidebar-user-role').textContent = currentUser.role;
 
-      document.getElementById('sidebar-nav').innerHTML = NAV_ITEMS.filter(i => canView(i.id)).map(i => `
+      const allowedNav = NAV_ITEMS.filter(i => canView(i.id));
+      document.getElementById('sidebar-nav').innerHTML = allowedNav.map(i => `
         <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700/90 text-white ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
           <i data-lucide="${i.icon}" class="w-4 h-4 shrink-0 ${activePage === i.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(i.label)}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('mobile-bottom-nav').innerHTML = allowedNav.slice(0, 4).map(i => `
+        <button onclick="navigate('${i.id}')" class="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold ${activePage === i.id ? 'text-emerald-700' : 'text-slate-500'}">
+          <i data-lucide="${i.icon}" class="w-4 h-4"></i><span>${escapeHtml(i.label.split(' ')[0])}</span>
         </button>
       `).join('');
 
@@ -642,14 +581,14 @@
     }
 
     function renderDashboard() {
-      const bal = getFoundationBalance();
+      const bal = financeTotals(state.transactions || []);
       const mainProgs = ensureProgramHierarchy();
       return `
         <div class="space-y-4">
           <div class="bg-emerald-950 text-white rounded-2xl p-6 flex flex-wrap justify-between items-center gap-4">
             <div>
               <p class="text-xs text-emerald-200">Saldo Kas Yayasan</p>
-              <p class="text-2xl font-extrabold text-amber-300 num">${formatRupiah(bal.net)}</p>
+              <p class="text-2xl font-extrabold text-amber-300 num">${formatRupiah(bal.selisih)}</p>
             </div>
             <button onclick="navigate('program')" class="px-4 py-2.5 bg-amber-400 text-emerald-950 rounded-xl text-xs font-bold">Buka Menu Program</button>
           </div>
@@ -724,8 +663,10 @@
         else state.programs = state.programs.filter(x => x.id !== progId);
         if (payload.parentId) {
           const targetParent = list.find(x => x.id === payload.parentId);
-          targetParent.subPrograms = targetParent.subPrograms || [];
-          targetParent.subPrograms.push({ ...updated, parentId: targetParent.id });
+          if (targetParent) {
+            targetParent.subPrograms = targetParent.subPrograms || [];
+            targetParent.subPrograms.push({ ...updated, parentId: targetParent.id });
+          }
         } else {
           state.programs.push({ ...updated, parentId: null, subPrograms: updated.subPrograms || [] });
         }
@@ -734,8 +675,10 @@
         const newProg = { id: 'p-' + Date.now(), ...payload, students: [], teachers: [], curriculum: [], subPrograms: [] };
         if (payload.parentId) {
           const targetParent = list.find(x => x.id === payload.parentId);
-          targetParent.subPrograms = targetParent.subPrograms || [];
-          targetParent.subPrograms.push(newProg);
+          if (targetParent) {
+            targetParent.subPrograms = targetParent.subPrograms || [];
+            targetParent.subPrograms.push(newProg);
+          }
         } else {
           state.programs.push(newProg);
         }
@@ -757,63 +700,6 @@
 
     window.openProgramPortal = function (progId, tab = 'ringkasan') { programPortalId = progId; programPortalTab = tab; renderApp(); };
 
-    window.openProgramTeacherModal = function (progId) {
-      openModal('Tambah Guru Program', `
-        <form onsubmit="saveProgramTeacher(event,'${escapeHtml(progId)}')" class="space-y-3 text-xs">
-          <input id="pt-name" required placeholder="Nama Guru / Ustadz / Ustadzah" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <input id="pt-role" value="Pengajar" placeholder="Jabatan / Halaqoh" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <input id="pt-phone" placeholder="No. HP / WA" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <button class="w-full py-2.5 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Guru</button>
-        </form>
-      `);
-    };
-
-    window.saveProgramTeacher = async function (e, progId) {
-      e.preventDefault();
-      const found = findProgramById(progId);
-      if (!found) return;
-      found.program.teachers = found.program.teachers || [];
-      found.program.teachers.push({ id: 'gt-' + Date.now(), name: document.getElementById('pt-name').value.trim(), role: document.getElementById('pt-role').value.trim() || 'Pengajar', phone: document.getElementById('pt-phone').value.trim() });
-      await persistState(`Tambah guru program ${found.program.name}`);
-      closeModal(); renderApp(); showToast('Guru tersimpan!', 'success');
-    };
-
-    window.deleteProgramTeacher = async function (progId, teacherId) {
-      const found = findProgramById(progId);
-      if (!found) return;
-      found.program.teachers = (found.program.teachers || []).filter(t => t.id !== teacherId);
-      await persistState(`Hapus guru program ${found.program.name}`);
-      renderApp();
-    };
-
-    window.openProgramCurriculumModal = function (progId) {
-      openModal('Tambah Materi Kurikulum', `
-        <form onsubmit="saveProgramCurriculum(event,'${escapeHtml(progId)}')" class="space-y-3 text-xs">
-          <input id="pk-title" required placeholder="Judul Modul / Kurikulum" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
-          <textarea id="pk-target" rows="3" required placeholder="Target capaian / silabus" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl"></textarea>
-          <button class="w-full py-2.5 bg-emerald-700 text-white rounded-xl font-semibold">Simpan Kurikulum</button>
-        </form>
-      `);
-    };
-
-    window.saveProgramCurriculum = async function (e, progId) {
-      e.preventDefault();
-      const found = findProgramById(progId);
-      if (!found) return;
-      found.program.curriculum = found.program.curriculum || [];
-      found.program.curriculum.push({ id: 'kr-' + Date.now(), title: document.getElementById('pk-title').value.trim(), target: document.getElementById('pk-target').value.trim() });
-      await persistState(`Tambah kurikulum program ${found.program.name}`);
-      closeModal(); renderApp(); showToast('Kurikulum tersimpan!', 'success');
-    };
-
-    window.deleteProgramCurriculum = async function (progId, curId) {
-      const found = findProgramById(progId);
-      if (!found) return;
-      found.program.curriculum = (found.program.curriculum || []).filter(k => k.id !== curId);
-      await persistState(`Hapus kurikulum program ${found.program.name}`);
-      renderApp();
-    };
-
     function renderProgramPortal(progId) {
       const found = findProgramById(progId);
       if (!found) { programPortalId = null; return renderProgramList(); }
@@ -833,23 +719,15 @@
             <div class="card-surface rounded-2xl p-4"><span class="text-[10px] uppercase text-slate-400 font-bold">Saldo Kas</span><p class="text-lg font-extrabold text-emerald-700 mt-1">${formatRupiah(bal.net)}</p></div>
             <div class="card-surface rounded-2xl p-4"><span class="text-[10px] uppercase text-slate-400 font-bold">Kurikulum</span><p class="text-xl font-extrabold text-amber-600 mt-1">${curriculum.length}</p></div>
           </div>
-          ${(prog.subPrograms || []).length ? `
-            <div class="card-surface rounded-2xl p-4 space-y-2 text-xs">
-              <p class="font-extrabold text-slate-900 uppercase text-[10px]">Sub-Program ${escapeHtml(prog.name)}</p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                ${prog.subPrograms.map(sp => `<button onclick="openProgramPortal('${escapeHtml(sp.id)}','ringkasan')" class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 text-left bg-slate-50/70"><p class="font-extrabold text-slate-900">${escapeHtml(sp.name)}</p><p class="text-[11px] text-slate-500">PIC: ${escapeHtml(sp.pic || '-')} • ${escapeHtml(sp.status)}</p></button>`).join('')}
-              </div>
-            </div>
-          ` : ''}
         `;
       } else if (programPortalTab === 'santri') {
         body = `<div class="card-surface rounded-2xl p-4 space-y-2 text-xs">${students.map(s => `<div class="py-2 border-b border-slate-100 last:border-none flex justify-between"><strong>${escapeHtml(s.name)}</strong><span class="text-emerald-700">${escapeHtml(s.progress || 'Aktif')}</span></div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada data santri.</p>'}</div>`;
       } else if (programPortalTab === 'guru') {
-        body = `<div class="card-surface rounded-2xl p-4 space-y-3 text-xs"><div class="flex justify-between items-center"><h4 class="font-extrabold">Data Guru</h4>${isAdmin() ? `<button onclick="openProgramTeacherModal('${escapeHtml(prog.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-semibold">+ Tambah Guru</button>` : ''}</div>${teachers.map(g => `<div class="py-2 border-b border-slate-100 last:border-none flex justify-between"><div><strong>${escapeHtml(g.name)}</strong> <span class="text-slate-400">(${escapeHtml(g.role)})</span></div>${isAdmin() ? `<button onclick="deleteProgramTeacher('${escapeHtml(prog.id)}','${escapeHtml(g.id)}')" class="text-red-600">Hapus</button>` : ''}</div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada data guru.</p>'}</div>`;
+        body = `<div class="card-surface rounded-2xl p-4 space-y-3 text-xs">${teachers.map(g => `<div class="py-2 border-b border-slate-100 last:border-none flex justify-between"><strong>${escapeHtml(g.name)}</strong><span class="text-slate-400">${escapeHtml(g.role)}</span></div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada data guru.</p>'}</div>`;
       } else if (programPortalTab === 'kas') {
         body = renderFinanceTable(txs, 'Belum ada transaksi kas untuk program ini.');
       } else {
-        body = `<div class="card-surface rounded-2xl p-4 space-y-3 text-xs"><div class="flex justify-between items-center"><h4 class="font-extrabold">Data Kurikulum</h4>${isAdmin() ? `<button onclick="openProgramCurriculumModal('${escapeHtml(prog.id)}')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-semibold">+ Tambah Materi</button>` : ''}</div>${curriculum.map(k => `<div class="py-2 border-b border-slate-100 last:border-none flex justify-between"><div><strong>${escapeHtml(k.title)}</strong><p class="text-slate-500">${escapeHtml(k.target)}</p></div>${isAdmin() ? `<button onclick="deleteProgramCurriculum('${escapeHtml(prog.id)}','${escapeHtml(k.id)}')" class="text-red-600">Hapus</button>` : ''}</div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada kurikulum.</p>'}</div>`;
+        body = `<div class="card-surface rounded-2xl p-4 space-y-3 text-xs">${curriculum.map(k => `<div class="py-2 border-b border-slate-100 last:border-none"><strong>${escapeHtml(k.title)}</strong><p class="text-slate-500">${escapeHtml(k.target)}</p></div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada kurikulum.</p>'}</div>`;
       }
 
       return `
@@ -936,7 +814,34 @@
       `;
     }
 
-    window.openFirebaseConfigModal = () => showToast('Gunakan pengaturan Firebase di proyek Anda.', 'info');
+    window.openFirebaseConfigModal = () => {
+      const cfg = getFirebaseConfig();
+      openModal('Konfigurasi Firebase Cloud', `
+        <form onsubmit="saveFirebaseConfig(event)" class="space-y-3 text-xs">
+          <input id="fb-apiKey" required value="${escapeHtml(cfg.apiKey)}" placeholder="apiKey" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-authDomain" required value="${escapeHtml(cfg.authDomain)}" placeholder="authDomain" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-projectId" required value="${escapeHtml(cfg.projectId)}" placeholder="projectId" class="w-full px-3 py-2 border rounded-xl" />
+          <input id="fb-appId" required value="${escapeHtml(cfg.appId)}" placeholder="appId" class="w-full px-3 py-2 border rounded-xl" />
+          <button class="w-full py-2.5 bg-emerald-700 text-white rounded-xl font-semibold">Simpan &amp; Hubungkan</button>
+        </form>
+      `);
+    };
+
+    window.saveFirebaseConfig = function (e) {
+      e.preventDefault();
+      const nextCfg = {
+        apiKey: document.getElementById('fb-apiKey').value.trim(),
+        authDomain: document.getElementById('fb-authDomain').value.trim(),
+        projectId: document.getElementById('fb-projectId').value.trim(),
+        appId: document.getElementById('fb-appId').value.trim()
+      };
+      localStorage.setItem(FB_CFG_KEY, JSON.stringify(nextCfg));
+      connectFirebaseIfConfigured(nextCfg);
+      closeModal();
+      showToast('Konfigurasi Firebase diperbarui.', 'success');
+    };
+
+    window.openNotificationsModal = () => showToast('Tidak ada antrean notifikasi baru.', 'info');
 
     loadLocalState();
     connectFirebaseIfConfigured(getFirebaseConfig());

@@ -329,6 +329,13 @@
     let programCashFilter = 'Semua';
     let selectedMosqueId = null;
     let programSearch = '';
+    let staffSearch = '';
+
+    const canEditSDM = () => {
+      if (!currentUser) return false;
+      if (isAdmin() || currentUser.role === 'HRD / SDM') return true;
+      return Boolean(state.rolePermissions?.[currentUser.role]?.sdm?.edit);
+    };
     let financeSearch = '';
     let financeTypeFilter = 'Semua';
     let financeCategoryFilter = 'Semua';
@@ -3947,26 +3954,130 @@ window.openStudentDetailModal = function (pid, sid) {
       closeModal(); renderApp(); showToast('Kegiatan masjid ditambahkan!', 'success');
     };
 
-    function renderSdm() {
-      const list = state.staff.filter(s => s.name.toLowerCase().includes(staffSearch.toLowerCase()));
+    function renderSDM() {
+      const q = staffSearch.trim().toLowerCase();
+      const canEdit = canEditSDM();
+      const list = (state.staff || []).filter(s =>
+        !q || `${s.name || ''} ${s.role || ''} ${s.phone || ''} ${s.email || ''} ${s.address || ''}`.toLowerCase().includes(q)
+      );
+
       return `
         <div class="space-y-4">
-          <div class="relative w-full sm:w-64">
-            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input value="${escapeHtml(staffSearch)}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:outline-none" />
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="relative w-full sm:w-72">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input value="${escapeHtml(staffSearch)}" oninput="staffSearch=this.value; renderApp()" placeholder="Cari SDM..." class="w-full pl-9 pr-3.5 py-2 text-xs border border-slate-200 rounded-xl bg-white focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 focus:outline-none" />
+            </div>
+            ${canEdit ? `<button onclick="openStaffModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition"><i data-lucide="user-plus" class="w-4 h-4"></i> Tambah SDM</button>` : ''}
           </div>
+
           <div class="card-surface rounded-2xl overflow-x-auto">
-            <table class="w-full text-xs text-left">
-              <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
-                <tr><th class="px-4 py-2.5">Nama</th><th class="px-4 py-2.5">Jabatan / Peran</th><th class="px-4 py-2.5">Kontak</th></tr>
+            <table class="w-full text-xs text-left min-w-[780px]">
+              <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <tr>
+                  <th class="px-4 py-3">Nama</th>
+                  <th class="px-4 py-3">Jabatan / Amanah</th>
+                  <th class="px-4 py-3">No. HP</th>
+                  <th class="px-4 py-3">Email</th>
+                  <th class="px-4 py-3">Alamat</th>
+                  ${canEdit ? `<th class="px-4 py-3 text-right">Aksi</th>` : ''}
+                </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100">${list.map(s => `<tr class="hover:bg-slate-50/60"><td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.name)}</td><td class="px-4 py-3 text-slate-600">${escapeHtml(s.role)}</td><td class="px-4 py-3 text-slate-500">${escapeHtml(s.email)}</td></tr>`).join('')}</tbody>
+              <tbody class="divide-y divide-slate-100">
+                ${list.map(s => `
+                  <tr class="hover:bg-slate-50/70 transition">
+                    <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(s.name || '-')}</td>
+                    <td class="px-4 py-3 text-slate-700">${escapeHtml(s.role || '-')}</td>
+                    <td class="px-4 py-3 text-slate-600 num whitespace-nowrap">${escapeHtml(s.phone || '-')}</td>
+                    <td class="px-4 py-3 text-slate-600">${escapeHtml(s.email || '-')}</td>
+                    <td class="px-4 py-3 text-slate-600 max-w-xs">${escapeHtml(s.address || '-')}</td>
+                    ${canEdit ? `
+                      <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <button onclick="openStaffModal('${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>
+                        <button onclick="deleteStaffRecord('${escapeHtml(s.id)}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
+                      </td>
+                    ` : ''}
+                  </tr>
+                `).join('') || `
+                  <tr>
+                    <td colspan="${canEdit ? 6 : 5}" class="px-4 py-8 text-center text-slate-400">Belum ada data SDM yang cocok.</td>
+                  </tr>
+                `}
+              </tbody>
             </table>
           </div>
         </div>
       `;
     }
 
+    window.openStaffModal = function (staffId = null) {
+      if (!canEditSDM()) return showToast('Anda tidak memiliki izin mengubah data SDM.', 'warning');
+      const item = staffId ? (state.staff || []).find(s => s.id === staffId) : { name: '', role: '', phone: '', email: '', address: '' };
+      if (!item) return;
+
+      openModal(staffId ? 'Edit Data SDM' : 'Tambah Data SDM', `
+        <form onsubmit="saveStaffRecord(event,'${escapeHtml(staffId || '')}')" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+            <input id="sdm-name" required value="${escapeHtml(item.name || '')}" placeholder="Contoh: H. Ahmad Fauzi" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Jabatan / Amanah</label>
+            <input id="sdm-role" required value="${escapeHtml(item.role || '')}" placeholder="Contoh: Ketua / Mudir, Sekretaris, Pengajar" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">No. HP / WA</label>
+              <input id="sdm-phone" value="${escapeHtml(item.phone || '')}" placeholder="0812-xxxx-xxxx" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Email</label>
+              <input id="sdm-email" type="email" value="${escapeHtml(item.email || '')}" placeholder="nama@ylqi.or.id" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            </div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Alamat</label>
+            <textarea id="sdm-address" rows="2" placeholder="Alamat lengkap domisili" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl">${escapeHtml(item.address || '')}</textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan Data SDM</button>
+        </form>
+      `);
+    };
+
+    window.saveStaffRecord = async function (e, staffId) {
+      e.preventDefault();
+      if (!canEditSDM()) return showToast('Anda tidak memiliki izin mengubah data SDM.', 'warning');
+      state.staff = state.staff || [];
+      const payload = {
+        name: document.getElementById('sdm-name').value.trim(),
+        role: document.getElementById('sdm-role').value.trim(),
+        phone: document.getElementById('sdm-phone').value.trim(),
+        email: document.getElementById('sdm-email').value.trim(),
+        address: document.getElementById('sdm-address').value.trim()
+      };
+      if (staffId) {
+        const idx = state.staff.findIndex(s => s.id === staffId);
+        if (idx === -1) return;
+        state.staff[idx] = { ...state.staff[idx], ...payload };
+        await persistState(`Edit SDM: ${payload.name}`);
+      } else {
+        state.staff.push({ id: 's-' + Date.now(), ...payload, status: 'aktif' });
+        await persistState(`Tambah SDM: ${payload.name}`);
+      }
+      closeModal();
+      renderApp();
+      showToast('Data SDM tersimpan!', 'success');
+    };
+
+    window.deleteStaffRecord = async function (staffId) {
+      if (!canEditSDM()) return showToast('Anda tidak memiliki izin menghapus data SDM.', 'warning');
+      const item = (state.staff || []).find(s => s.id === staffId);
+      if (!item || !confirm(`Hapus data SDM "${item.name}"?`)) return;
+      state.staff = (state.staff || []).filter(s => s.id !== staffId);
+      await persistState(`Hapus SDM: ${item.name}`);
+      renderApp();
+      showToast('Data SDM dihapus.', 'info');
+    };
     function renderLaporan() {
       const txs = getScopedTransactions().filter(t => (!reportDateFrom || t.date >= reportDateFrom) && (!reportDateTo || t.date <= reportDateTo));
       return `

@@ -1548,15 +1548,28 @@ function renderKBKas() {
 }
     
 function renderKBPage() {
-  if (kbTab === 'ringkasan') return renderKBRingkasan();
-  if (kbTab === 'siswa') return renderKBSiswa();
-  if (kbTab === 'guru') return renderKBGuru();
-  if (kbTab === 'absensi') return renderKBAbsensi();
-  if (kbTab === 'spp') return renderKBSPP();
-  if (kbTab === 'pengembangan') return renderKBPengembangan();
-  if (kbTab === 'kas') return renderKBKas();
-  const meta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
-  return `<div class="card-surface rounded-2xl p-6 text-sm text-slate-500">Halaman ${escapeHtml(meta.label)} lagi kita bangun.</div>`;
+  let body = '';
+  if (kbTab === 'ringkasan') body = renderKBRingkasan();
+  else if (kbTab === 'siswa') body = renderKBSiswa();
+  else if (kbTab === 'guru') body = renderKBGuru();
+  else if (kbTab === 'absensi') body = renderKBAbsensi();
+  else if (kbTab === 'spp') body = renderKBSPP();
+  else if (kbTab === 'pengembangan') body = renderKBPengembangan();
+  else if (kbTab === 'kas') body = renderKBKas();
+  else body = renderKBRingkasan();
+
+  if (isKBOnlyUser()) return body;
+
+  const tabs = KB_NAV.map(item => `
+    <button onclick="setKBTab('${item.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${kbTab === item.id ? 'bg-emerald-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">${escapeHtml(item.label)}</button>
+  `).join('');
+
+  return `
+    <div class="space-y-4">
+      <div class="flex gap-1.5 overflow-x-auto pb-1 scrollbar-thin">${tabs}</div>
+      ${body}
+    </div>
+  `;
 }
     window.setFinanceTab = function (tab, programFilter) {
       financeTab = tab;
@@ -1812,13 +1825,14 @@ function renderKBPage() {
     }
 
     window.navigate = function (pageId) {
-      if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
-      activePage = pageId;
-      if (pageId !== 'program') { selectedProgramId = null; programCashFilter = 'Semua'; }
-      if (pageId !== 'masjid') selectedMosqueId = null;
-      toggleSidebar(false);
-      renderApp();
-    };
+  if (!canView(pageId)) return showToast('Akses ditolak.', 'warning');
+  activePage = pageId;
+  if (pageId === 'kb') kbTab = 'ringkasan';
+  if (pageId !== 'program') { selectedProgramId = null; programCashFilter = 'Semua'; }
+  if (pageId !== 'masjid') selectedMosqueId = null;
+  toggleSidebar(false);
+  renderApp();
+};
 
     function renderFinanceNav() {
       return FINANCE_NAV.map(item => `

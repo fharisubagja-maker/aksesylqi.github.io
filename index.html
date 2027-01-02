@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Akses YLQI — Yayasan Literasi Quran Indonesia</title>
+  <title>Akses YLQI</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -185,7 +185,7 @@
             <i data-lucide="book-open" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <h1 id="sidebar-brand-title" class="font-extrabold text-xs tracking-tight leading-none truncate">YLQI Cloud</h1>
+            <h1 id="sidebar-brand-title" class="font-extrabold text-xs tracking-tight leading-none truncate">Akses YLQI</h1>
             <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/75 mt-1 truncate">Literasi Quran</p>
           </div>
         </div>
@@ -292,6 +292,17 @@
     ];
     let financeTab = 'ringkasan';
 
+    const KB_NAV = [
+      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Gambaran umum KB Liquid' },
+      { id: 'siswa', label: 'Data Siswa', icon: 'baby', subtitle: 'Data anak & wali murid' },
+      { id: 'guru', label: 'Data Guru', icon: 'users', subtitle: 'Guru & tenaga pendidik' },
+      { id: 'absensi', label: 'Absensi', icon: 'calendar-check', subtitle: 'Kehadiran siswa & guru' },
+      { id: 'spp', label: 'SPP', icon: 'wallet', subtitle: 'Pembayaran SPP bulanan' },
+      { id: 'pengembangan', label: 'Pengembangan Anak', icon: 'sprout', subtitle: 'Catatan perkembangan tiap anak' },
+      { id: 'kas', label: 'Kas KB', icon: 'landmark', subtitle: 'Arus kas KB Liquid' }
+    ];
+    let kbTab = 'ringkasan';
+
     const STORAGE_KEY = 'ylqi_cloud_state_v1';
     const AUTH_KEY = 'ylqi_cloud_user_v1';
     const FB_CFG_KEY = 'ylqi_firebase_cfg_v1';
@@ -363,10 +374,10 @@
         },
         rolePermissions: {
           'Admin / Mudir': Object.fromEntries(MODULES.map(m => [m, { view: true, edit: true }])),
-          'Bendahara': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:true,edit:true}, masjid:{view:true,edit:true}, sdm:{view:false,edit:false}, laporan:{view:true,edit:true}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
-          'Koordinator Program': { dashboard:{view:true,edit:false}, program:{view:true,edit:true}, keuangan:{view:true,edit:false}, masjid:{view:true,edit:true}, sdm:{view:true,edit:false}, laporan:{view:true,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
-          'HRD / SDM': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, masjid:{view:false,edit:false}, sdm:{view:true,edit:true}, laporan:{view:true,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
-          'Staf / Relawan': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, masjid:{view:true,edit:false}, sdm:{view:false,edit:false}, laporan:{view:false,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} }
+          'Bendahara': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:true,edit:true}, kb:{view:false,edit:false}, masjid:{view:true,edit:true}, sdm:{view:false,edit:false}, laporan:{view:true,edit:true}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
+          'Koordinator Program': { dashboard:{view:true,edit:false}, program:{view:true,edit:true}, keuangan:{view:true,edit:false}, kb:{view:true,edit:false}, masjid:{view:true,edit:true}, sdm:{view:true,edit:false}, laporan:{view:true,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
+          'HRD / SDM': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, kb:{view:false,edit:false}, masjid:{view:false,edit:false}, sdm:{view:true,edit:true}, laporan:{view:true,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} },
+          'Staf / Relawan': { dashboard:{view:true,edit:false}, program:{view:true,edit:false}, keuangan:{view:false,edit:false}, kb:{view:false,edit:false}, masjid:{view:true,edit:false}, sdm:{view:false,edit:false}, laporan:{view:false,edit:false}, profil:{view:true,edit:false}, pengaturan:{view:false,edit:false} }
         },
         categories: {
           Pemasukan: ['Donasi', 'Zakat', 'Infaq', 'Wakaf', 'Lain-lain'],
@@ -374,7 +385,7 @@
         },
         users: [
           { id: 'u-1', name: 'H. Ahmad Fauzi', email: 'admin@ylqi.or.id', password: 'password123', role: 'Admin / Mudir', status: 'aktif', programAccess: 'all', menuAccess: Object.fromEntries(MODULES.map(m => [m, true])) },
-          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-3': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-4': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-5': { view:true, editProfil:false, editSantri:false, editKas:true } }, menuAccess: { dashboard:true, program:true, keuangan:true, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false } },
+          { id: 'u-2', name: 'Siti Rahmawati', email: 'bendahara@ylqi.or.id', password: 'password123', role: 'Bendahara', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-3': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-4': { view:true, editProfil:false, editSantri:false, editKas:true }, 'p-5': { view:true, editProfil:false, editSantri:false, editKas:true } }, menuAccess: { dashboard:true, program:true, keuangan:true, kb:false, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false } },
           { id: 'u-3', name: 'Ustadz Muhammad Rizki', email: 'program@ylqi.or.id', password: 'password123', role: 'Koordinator Program', status: 'aktif', programAccess: { 'p-1': { view:true, editProfil:true, editSantri:true, editKas:false }, 'p-2': { view:true, editProfil:false, editSantri:false, editKas:false } }, menuAccess: { program:true } }
         ],
         pendingUsers: [],
@@ -545,7 +556,7 @@
               role,
               status: 'aktif',
               programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),
-              menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
+              menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (data.menuAccess || null)
             };
             const idx = (state.users || []).findIndex(u => u.id === user.id);
             if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
@@ -672,22 +683,15 @@
       const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
       return allowed.length === 1 && allowed[0] === 'keuangan';
     };
-        let kbTab = 'ringkasan';
+
     const isKBOnlyUser = () => {
       if (!currentUser || isAdmin()) return false;
       const allowed = MODULES.filter(m => getMenuAccess(currentUser)[m]);
       return allowed.length === 1 && allowed[0] === 'kb';
     };
-        const KB_NAV = [
-      { id: 'ringkasan', label: 'Ringkasan', icon: 'layout-dashboard', subtitle: 'Gambaran umum KB Liquid' },
-      { id: 'siswa', label: 'Data Siswa', icon: 'baby', subtitle: 'Data anak & wali murid' },
-      { id: 'guru', label: 'Data Guru', icon: 'users', subtitle: 'Guru & tenaga pendidik' },
-      { id: 'absensi', label: 'Absensi', icon: 'calendar-check', subtitle: 'Kehadiran siswa & guru' },
-      { id: 'spp', label: 'SPP', icon: 'wallet', subtitle: 'Pembayaran SPP bulanan' },
-      { id: 'pengembangan', label: 'Pengembangan Anak', icon: 'sprout', subtitle: 'Catatan perkembangan tiap anak' },
-      { id: 'kas', label: 'Kas KB', icon: 'landmark', subtitle: 'Arus kas KB Liquid' }
-    ];
+
     window.setKBTab = function (tab) { kbTab = tab; renderApp(); };
+
     function renderKBNav() {
       return KB_NAV.map(item => `
         <button onclick="setKBTab('${item.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${kbTab === item.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
@@ -695,11 +699,11 @@
         </button>
       `).join('');
     }
+
     function renderKBPage() {
       const meta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
       return `<div class="card-surface rounded-2xl p-6 text-sm text-slate-500">Halaman ${escapeHtml(meta.label)} lagi kita bangun.</div>`;
     }
-    const getKBProgram = () => (state.programs || []).find(p => String(p.name || '').toLowerCase().includes('kb liquid'));
 
     window.setFinanceTab = function (tab, programFilter) {
       financeTab = tab;
@@ -735,6 +739,17 @@
     const canEditProgramKas = (pid) => getProgramPermission(pid).editKas;
     const getAccessiblePrograms = () => (state.programs || []).filter(p => canViewProgram(p.id));
 
+    function canManageTransaction(tx) {
+      if (!tx || !currentUser) return false;
+      if (isAdmin()) return true;
+      if (tx.programId) {
+        if (isPortalOnlyUser() && !canViewProgram(tx.programId)) return false;
+        return canEditProgramKas(tx.programId);
+      }
+      if (isPortalOnlyUser()) return false;
+      return currentUser.role === 'Bendahara';
+    }
+
     function getScopedTransactions() {
       const txs = state.transactions || [];
       if (!isPortalOnlyUser()) return txs;
@@ -744,7 +759,7 @@
 
     function ensurePortalContext() {
       if (isFinanceOnlyUser()) { activePage = 'keuangan'; return; }
-      if (isKBOnlyUser()) { renderKBApp(); return; }
+      if (isKBOnlyUser()) { activePage = 'kb'; return; }
       if (isPortalOnlyUser()) {
         const allowed = getAccessiblePrograms();
         activePage = 'program';
@@ -850,7 +865,7 @@
             role,
             status: 'aktif',
             programAccess: role === 'Admin / Mudir' ? 'all' : (data.programAccess || {}),
-            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
+            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (data.menuAccess || null)
           };
           const idx = (state.users || []).findIndex(u => u.id === user.id);
           if (idx > -1) state.users[idx] = { ...state.users[idx], ...user };
@@ -975,7 +990,7 @@
 
       const brandTitle = document.getElementById('sidebar-brand-title');
       const brandSub = document.getElementById('sidebar-brand-sub');
-            if (kbOnly) {
+      if (kbOnly) {
         brandTitle.textContent = 'KB Liquid';
         brandSub.textContent = 'Pendidikan Anak Usia Dini';
       } else if (financeOnly) {
@@ -986,9 +1001,9 @@
         brandSub.textContent = 'Portal Program YLQI';
       } else if (portalOnly) {
         brandTitle.textContent = 'Portal Program';
-        brandSub.textContent = 'YLQI Cloud';
+        brandSub.textContent = 'Akses YLQI';
       } else {
-        brandTitle.textContent = 'YLQI Cloud';
+        brandTitle.textContent = 'Akses YLQI';
         brandSub.textContent = 'Literasi Quran';
       }
 
@@ -1006,18 +1021,18 @@
         notifBadge.classList.toggle('hidden', pendingCount === 0);
       } else notifBtn.classList.add('hidden');
 
-            document.getElementById('sidebar-nav').innerHTML = kbOnly ? renderKBNav() : financeOnly ? renderFinanceNav() : NAV_ITEMS.filter(i => canView(i.id)).map(i => `
+      document.getElementById('sidebar-nav').innerHTML = kbOnly ? renderKBNav() : financeOnly ? renderFinanceNav() : NAV_ITEMS.filter(i => canView(i.id)).map(i => `
         <button onclick="navigate('${i.id}')" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium transition ${activePage === i.id ? 'bg-emerald-700/90 text-white shadow-sm ring-1 ring-amber-400/25' : 'text-emerald-100/75 hover:bg-white/[0.06] hover:text-white'}">
           <i data-lucide="${i.icon}" class="w-4 h-4 shrink-0 ${activePage === i.id ? 'text-amber-300' : 'text-emerald-300/70'}"></i><span class="truncate">${escapeHtml(i.label)}</span>
         </button>
       `).join('');
 
-            const mobileItems = kbOnly
+      const mobileItems = kbOnly
         ? KB_NAV.filter(i => ['ringkasan', 'siswa', 'absensi', 'spp', 'kas'].includes(i.id))
         : financeOnly
         ? FINANCE_NAV.filter(i => ['ringkasan', 'transaksi', 'umum', 'program', 'laporan'].includes(i.id)).map(i => ({ ...i, label: i.label.replace('Kas ', '') }))
         : portalOnly
-                ? [{ id: 'program', label: activeProg ? activeProg.name : 'Program', icon: 'book-open-check' }]
+        ? [{ id: 'program', label: activeProg ? activeProg.name : 'Program', icon: 'book-open-check' }]
         : [
             { id: 'dashboard', label: 'Beranda', icon: 'home' },
             { id: 'program', label: 'Program', icon: 'book-open-check' },
@@ -1032,7 +1047,7 @@
         </button>
       `).join('');
 
-            const meta = NAV_ITEMS.find(i => i.id === activePage) || NAV_ITEMS[0];
+      const meta = NAV_ITEMS.find(i => i.id === activePage) || NAV_ITEMS[0];
       if (kbOnly) {
         const kMeta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
         document.getElementById('page-title').textContent = kMeta.label;
@@ -1492,7 +1507,7 @@
       return { masuk, keluar, selisih: masuk - keluar };
     }
 
-        function renderFinanceRingkasan() {
+    function renderFinanceRingkasan() {
       const txs = [...getScopedTransactions()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       const tot = financeTotals(txs);
       const umum = financeTotals(txs.filter(t => !t.programId && !t.mosqueId));
@@ -1522,7 +1537,7 @@
               <p class="text-[11px] text-slate-400">Input transaksi tetap lewat menu Transaksi / Umum / Program.</p>
             </div>
           </div>
-          <h3 class="text-[11px] font-extrabold text-slate-900 uppercase tracking-wider pt-1">Saldo Kas Umum & Program</h3>
+          <h3 class="text-[11px] font-extrabold text-slate-900 uppercase tracking-wider pt-1">Saldo Kas Umum &amp; Program</h3>
           <div class="card-surface rounded-xl p-3 space-y-2.5">
             ${rows.map(r => `
               <button onclick="${r.onclick}" class="w-full text-left">
@@ -1544,7 +1559,7 @@
           </div>
         </div>`;
     }
-    
+
     function renderFinanceKategori() {
       ensureCategories();
       const grup = (judul, list, cls) => `
@@ -1627,18 +1642,25 @@
         <div class="card-surface rounded-2xl overflow-x-auto">
           <table class="w-full text-xs text-left">
             <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
-              <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Keterangan</th><th class="px-4 py-2.5">Kategori</th><th class="px-4 py-2.5 text-right">Nominal</th><th class="px-4 py-2.5 text-right">Thermal</th></tr>
+              <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-4 py-2.5">Keterangan</th><th class="px-4 py-2.5">Kategori</th><th class="px-4 py-2.5 text-right">Nominal</th><th class="px-4 py-2.5 text-right">Aksi</th></tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
               ${rows.map(t => {
                 const pName = state.programs.find(p => p.id === t.programId)?.name || (t.mosqueId ? state.mosques.find(m => m.id === t.mosqueId)?.name : 'Umum');
+                const canManage = canManageTransaction(t);
                 return `
                   <tr class="hover:bg-slate-50/60">
                     <td class="px-4 py-2.5 text-slate-500 whitespace-nowrap num">${escapeHtml(t.date)}</td>
                     <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(t.description)} <span class="text-[10px] text-emerald-700 font-medium">(${escapeHtml(pName)})</span></td>
                     <td class="px-4 py-2.5 text-slate-600">${escapeHtml(t.category || 'Umum')}</td>
                     <td class="px-4 py-2.5 text-right font-extrabold whitespace-nowrap num ${t.type==='Pemasukan'?'text-emerald-700':'text-red-600'}">${t.type==='Pemasukan'?'+':'-'}${formatRupiah(t.amount)}</td>
-                    <td class="px-4 py-2.5 text-right whitespace-nowrap"><button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 hover:text-amber-700 font-semibold hover:underline">Cetak</button></td>
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap space-x-2">
+                      <button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-amber-600 hover:text-amber-700 font-semibold hover:underline">Nota</button>
+                      ${canManage
+                        ? `<button onclick="openEditTxModal('${escapeHtml(t.id)}')" class="text-sky-700 hover:text-sky-900 font-semibold hover:underline">Edit</button>
+                           <button onclick="deleteTransaction('${escapeHtml(t.id)}')" class="text-red-600 hover:text-red-800 font-semibold hover:underline">Hapus</button>`
+                        : '<span class="text-[10px] text-slate-400">Lihat saja</span>'}
+                    </td>
                   </tr>
                 `;
               }).join('') || `<tr><td colspan="5" class="px-4 py-6 text-slate-400 text-center">${escapeHtml(emptyText)}</td></tr>`}
@@ -1730,6 +1752,7 @@
       }
       return PROGRAM_CARD_THEMES[index % PROGRAM_CARD_THEMES.length];
     }
+
     function renderFinanceProgram() {
       const progs = getAccessiblePrograms();
       const activeProgId = financeProgramFilter && financeProgramFilter !== 'Semua' && financeProgramFilter !== '__umum__'
@@ -1769,6 +1792,7 @@
         </div>
       `;
     }
+
     function renderFinanceLaporan() {
       const rows = filterFinanceTransactions(getScopedTransactions())
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
@@ -1928,6 +1952,97 @@
       const progName = state.programs.find(p => p.id === pid)?.name;
       await persistState(`Catat ${tx.type} [${tx.category}]${progName ? ` (${progName})` : ''}: ${tx.description}`);
       closeModal(); renderApp(); showToast('Transaksi tersimpan & tertaut ke Kas Yayasan!', 'success');
+    };
+
+    window.openEditTxModal = function (txId) {
+      const tx = (state.transactions || []).find(x => x.id === txId);
+      if (!tx) return showToast('Transaksi tidak ditemukan.', 'error');
+      if (!canManageTransaction(tx)) return showToast('Tidak ada izin mengedit transaksi ini.', 'warning');
+
+      ensureCategories();
+      const kasProgs = state.programs.filter(p => canEditProgramKas(p.id) || p.id === tx.programId);
+      const cats = tx.type === 'Pengeluaran' ? state.categories.Pengeluaran : state.categories.Pemasukan;
+      const catOptions = Array.from(new Set([...cats, tx.category || 'Umum']));
+
+      openModal('Edit Transaksi Kas', `
+        <form onsubmit="updateTx(event,'${escapeHtml(tx.id)}')" class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="et-date" type="date" required value="${escapeHtml(tx.date || '')}" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+            <select id="et-type" onchange="syncEditTxCategoryOptions()" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+              <option ${tx.type==='Pemasukan'?'selected':''}>Pemasukan</option>
+              <option ${tx.type==='Pengeluaran'?'selected':''}>Pengeluaran</option>
+            </select>
+          </div>
+          <select id="et-cat" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+            ${catOptions.map(c => `<option ${c===(tx.category||'Umum')?'selected':''}>${escapeHtml(c)}</option>`).join('')}
+          </select>
+          <input id="et-desc" required value="${escapeHtml(tx.description || '')}" placeholder="Keterangan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          <input id="et-amount" type="number" min="1" required value="${Number(tx.amount) || 0}" placeholder="Nominal (Rp)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+          ${tx.mosqueId
+            ? `<p class="text-[11px] text-emerald-700 font-semibold bg-emerald-50 px-3 py-2 rounded-xl border border-emerald-200">Tertaut ke Kas Masjid: ${escapeHtml(state.mosques.find(m => m.id === tx.mosqueId)?.name || tx.mosqueId)}</p>`
+            : `<select id="et-prog" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+                ${(isAdmin() || currentUser?.role === 'Bendahara') ? `<option value="" ${!tx.programId?'selected':''}>Kas Umum Yayasan</option>` : ''}
+                ${kasProgs.map(p => `<option value="${escapeHtml(p.id)}" ${tx.programId===p.id?'selected':''}>${escapeHtml(p.name)} (Tertaut Yayasan)</option>`).join('')}
+              </select>`}
+          <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan Perubahan</button>
+        </form>
+      `);
+
+      window.syncEditTxCategoryOptions = function () {
+        const type = document.getElementById('et-type').value;
+        const list = type === 'Pengeluaran' ? state.categories.Pengeluaran : state.categories.Pemasukan;
+        document.getElementById('et-cat').innerHTML = list.map(c => `<option>${escapeHtml(c)}</option>`).join('');
+      };
+    };
+
+    window.updateTx = async function (e, txId) {
+      e.preventDefault();
+      const idx = (state.transactions || []).findIndex(x => x.id === txId);
+      if (idx === -1) return;
+      const oldTx = state.transactions[idx];
+      if (!canManageTransaction(oldTx)) return showToast('Tidak ada izin mengedit transaksi ini.', 'warning');
+
+      const newProgId = oldTx.mosqueId ? '' : (document.getElementById('et-prog')?.value ?? oldTx.programId ?? '');
+      if (!oldTx.mosqueId) {
+        if (newProgId && !canEditProgramKas(newProgId)) {
+          return showToast('Tidak ada izin memindahkan transaksi ke kas program tersebut.', 'warning');
+        }
+        if (!newProgId && !isAdmin() && currentUser?.role !== 'Bendahara') {
+          return showToast('Hanya Admin/Mudir atau Bendahara yang dapat menautkan transaksi ke Kas Umum.', 'warning');
+        }
+      }
+
+      const updated = {
+        ...oldTx,
+        date: document.getElementById('et-date').value,
+        type: document.getElementById('et-type').value,
+        category: document.getElementById('et-cat').value,
+        description: document.getElementById('et-desc').value.trim(),
+        amount: Number(document.getElementById('et-amount').value),
+        programId: newProgId
+      };
+
+      state.transactions[idx] = updated;
+      const srcLabel = state.programs.find(p => p.id === updated.programId)?.name
+        || (updated.mosqueId ? state.mosques.find(m => m.id === updated.mosqueId)?.name : 'Kas Umum');
+      await persistState(`Edit transaksi (${srcLabel}): "${oldTx.description}" [${formatRupiah(oldTx.amount)}] -> "${updated.description}" [${updated.type} ${formatRupiah(updated.amount)}]`);
+      closeModal();
+      renderApp();
+      showToast('Transaksi diperbarui & tercatat di audit log.', 'success');
+    };
+
+    window.deleteTransaction = async function (txId) {
+      const tx = (state.transactions || []).find(x => x.id === txId);
+      if (!tx) return;
+      if (!canManageTransaction(tx)) return showToast('Tidak ada izin menghapus transaksi ini.', 'warning');
+      if (!confirm(`Hapus transaksi "${tx.description}" (${formatRupiah(tx.amount)})?`)) return;
+
+      state.transactions = (state.transactions || []).filter(x => x.id !== txId);
+      const srcLabel = state.programs.find(p => p.id === tx.programId)?.name
+        || (tx.mosqueId ? state.mosques.find(m => m.id === tx.mosqueId)?.name : 'Kas Umum');
+      await persistState(`Hapus transaksi ${tx.type} (${srcLabel}): "${tx.description}" [${formatRupiah(tx.amount)}]`);
+      renderApp();
+      showToast('Transaksi dihapus & tercatat di audit log.', 'info');
     };
 
     window.printReceipt = function (txId) {
@@ -2229,7 +2344,7 @@
             role,
             status: 'aktif',
             programAccess: role === 'Admin / Mudir' ? 'all' : (u.programAccess || {}),
-            : role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u. || null)
+            menuAccess: role === 'Admin / Mudir' ? Object.fromEntries(MODULES.map(m => [m, true])) : (u.menuAccess || null)
           };
           const idx = (state.users || []).findIndex(x =>
             x.id === user.id || (x.email || '').toLowerCase() === (user.email || '').toLowerCase()
@@ -2263,7 +2378,7 @@
       const req = getPendingQueue().find(x => x.id === uid);
       if (!req) return;
       const defaultMenu = req.role === 'bendahara'
-        ? { dashboard:true, program:true, keuangan:true, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false }
+        ? { dashboard:true, program:true, keuangan:true, kb:false, masjid:true, sdm:false, laporan:true, profil:true, pengaturan:false }
         : (req.menuAccess || { program: true });
       if (isCloudConnected && fbDb) {
         try {

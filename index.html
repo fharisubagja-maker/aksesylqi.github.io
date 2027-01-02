@@ -700,11 +700,864 @@
       `).join('');
     }
 
-    function renderKBPage() {
-      const meta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
-      return `<div class="card-surface rounded-2xl p-6 text-sm text-slate-500">Halaman ${escapeHtml(meta.label)} lagi kita bangun.</div>`;
-    }
+    function getKBProgram() {
+  return (state.programs || []).find(p => p.id === 'p-1' || /kb\s*liquid/i.test(p.name || ''))
+    || { id: 'p-1', name: 'KB Liquid', pic: 'Heni Suhendar', targetFund: 50000000, status: 'Berjalan', students: [] };
+}
 
+function renderKBRingkasan() {
+  const prog = getKBProgram();
+  const students = prog.students || [];
+  const bal = getProgramBalance(prog.id);
+  const pct = prog.targetFund > 0 ? Math.min(100, Math.round((bal.inc / prog.targetFund) * 100)) : 0;
+  const guruList = (state.staff || []).filter(s =>
+    /pendidikan|paud|guru|kb/i.test(`${s.division || ''} ${s.role || ''}`)
+  );
+  const guruCount = guruList.length || 2;
+  const kbTxs = (state.transactions || [])
+    .filter(t => t.programId === prog.id)
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const canK = canEditProgramKas(prog.id);
+  const canS = canEditProgramSantri(prog.id);
+
+  return `
+    <div class="space-y-4">
+      <div class="relative overflow-hidden bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+        <div class="space-y-1">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-semibold text-amber-300">
+            <i data-lucide="baby" class="w-3 h-3"></i> ${escapeHtml(prog.status || 'Berjalan')} • PAUD YLQI
+          </span>
+          <h3 class="text-lg font-extrabold tracking-tight">${escapeHtml(prog.name)}</h3>
+          <p class="text-xs text-emerald-100/80">Kepala / PIC: <strong class="text-white">${escapeHtml(prog.pic || 'Heni Suhendar')}</strong> • Target Dana: <strong class="text-amber-300 num">${formatRupiah(prog.targetFund || 0)}</strong></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="setKBTab('siswa')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">Data Siswa</button>
+          <button onclick="setKBTab('kas')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-bold transition">Kas KB</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="card-surface rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Siswa Terdaftar</p>
+          <p class="text-xl font-extrabold text-slate-900 num mt-1">${students.length}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Anak aktif di KB Liquid</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Guru &amp; Pendidik</p>
+          <p class="text-xl font-extrabold text-slate-900 num mt-1">${guruCount}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Tenaga pengajar PAUD</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saldo Kas KB</p>
+          <p class="text-lg font-extrabold num mt-1 ${bal.net >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatShort(bal.net)}</p>
+          <p class="text-[11px] text-slate-500 num mt-0.5">Masuk ${formatShort(bal.inc)}</p>
+        </div>
+        <div class="card-surface rounded-2xl p-4">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Capaian Target</p>
+          <p class="text-xl font-extrabold text-amber-600 num mt-1">${pct}%</p>
+          <div class="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+            <div class="h-full bg-emerald-600 rounded-full" style="width:${pct}%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-3 card-surface rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Arus Kas KB Liquid</h4>
+              <p class="text-[11px] text-slate-400">Tertaut otomatis ke Kas Umum Yayasan</p>
+            </div>
+            <div class="flex gap-1.5">
+              ${canK ? `<button onclick="openTxModal('${escapeHtml(prog.id)}','','Pemasukan')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-semibold">+ Masuk</button>` : ''}
+              <button onclick="setKBTab('kas')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Semua</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs num">
+            <div><span class="text-[10px] text-slate-400 block">Pemasukan</span><strong class="text-emerald-700">${formatRupiah(bal.inc)}</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">Pengeluaran</span><strong class="text-red-600">${formatRupiah(bal.out)}</strong></div>
+            <div><span class="text-[10px] text-slate-400 block">Saldo</span><strong class="text-slate-900">${formatRupiah(bal.net)}</strong></div>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${kbTxs.slice(0, 5).map(t => `
+              <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-800 truncate">${escapeHtml(t.description)}</p>
+                  <p class="text-[10px] text-slate-400 num">${escapeHtml(t.date)} • ${escapeHtml(t.category || 'Umum')}</p>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0 num">
+                  <span class="font-extrabold ${t.type === 'Pemasukan' ? 'text-emerald-700' : 'text-red-600'}">${t.type === 'Pemasukan' ? '+' : '-'}${formatShort(t.amount)}</span>
+                  <button onclick="printReceipt('${escapeHtml(t.id)}')" class="text-[11px] font-semibold text-amber-600 hover:underline">Nota</button>
+                </div>
+              </div>
+            `).join('') || '<p class="py-4 text-center text-xs text-slate-400">Belum ada transaksi KB Liquid.</p>'}
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 card-surface rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Capaian Siswa</h4>
+              <p class="text-[11px] text-slate-400">Ringkasan progres belajar</p>
+            </div>
+            ${canS ? `<button onclick="openStudentModal('${escapeHtml(prog.id)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">+ Siswa</button>` : ''}
+          </div>
+          <div class="space-y-2.5">
+            ${students.slice(0, 5).map(s => `
+              <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/60 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-800 truncate">${escapeHtml(s.name)}</p>
+                  <p class="text-[10px] text-slate-500 truncate">Wali: ${escapeHtml(s.parent || '-')}</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-semibold shrink-0">${escapeHtml(s.progress || 'Proses')}</span>
+              </div>
+            `).join('') || '<p class="py-4 text-center text-xs text-slate-400">Belum ada data siswa KB Liquid.</p>'}
+          </div>
+          <button onclick="selectedProgramId='${escapeHtml(prog.id)}'; programCashFilter='Semua'; navigate('program')" class="w-full py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Buka Detail Program Lengkap →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+let kbStudentSearch = '';
+
+function renderKBSiswa() {
+  const prog = getKBProgram();
+  const canS = canEditProgramSantri(prog.id);
+  const q = kbStudentSearch.trim().toLowerCase();
+  const students = (prog.students || []).filter(s => {
+    if (!q) return true;
+    return [s.name, s.parent, s.phone, s.progress]
+      .some(v => String(v || '').toLowerCase().includes(q));
+  });
+  const withProgress = (prog.students || []).filter(s => String(s.progress || '').trim()).length;
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="relative w-full sm:w-72">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input value="${escapeHtml(kbStudentSearch)}" oninput="kbStudentSearch=this.value; renderApp()" placeholder="Cari nama siswa, wali, atau capaian..." class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20" />
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-[11px] text-slate-500 num">Total: <strong class="text-slate-900">${(prog.students || []).length}</strong> • Tercatat: <strong class="text-emerald-700">${withProgress}</strong></span>
+          ${canS
+            ? `<button onclick="openStudentModal('${escapeHtml(prog.id)}')" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">+ Tambah Siswa</button>`
+            : '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-medium">Lihat Saja</span>'}
+        </div>
+      </div>
+
+      <div class="card-surface rounded-2xl overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-4 py-3">Nama Siswa</th>
+              <th class="px-4 py-3">Wali Murid &amp; Kontak</th>
+              <th class="px-4 py-3">Capaian Belajar</th>
+              ${canS ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${students.map(s => `
+              <tr class="hover:bg-slate-50/60">
+                <td class="px-4 py-3 font-semibold text-slate-900">
+                  ${escapeHtml(s.name)}
+                  <br><span class="text-[10px] text-slate-400 font-normal num">Lahir: ${escapeHtml(s.birthDate || '-')}</span>
+                </td>
+                <td class="px-4 py-3 text-slate-600">
+                  ${escapeHtml(s.parent || '-')}
+                  <br><span class="text-[10px] text-slate-400 num">${escapeHtml(s.phone || '-')}</span>
+                </td>
+                <td class="px-4 py-3">
+                  <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-[10px] font-semibold">${escapeHtml(s.progress || 'Belum diisi')}</span>
+                </td>
+                ${canS ? `
+                  <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                    <button onclick="openStudentModal('${escapeHtml(prog.id)}','${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>
+                    <button onclick="deleteStudent('${escapeHtml(prog.id)}','${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button>
+                  </td>
+                ` : ''}
+              </tr>
+            `).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada data siswa yang cocok.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}   
+
+let kbTeacherSearch = '';
+
+function canManageKBGuru() {
+  return Boolean(isAdmin() || currentUser?.role === 'HRD / SDM');
+}
+
+function getKBGuruList() {
+  const fromStaff = (state.staff || []).filter(s =>
+    /pendidikan|paud|guru|kb/i.test(`${s.division || ''} ${s.role || ''}`)
+  );
+  return fromStaff.length ? fromStaff : (state.staff || []);
+}
+
+function renderKBGuru() {
+  const q = kbTeacherSearch.trim().toLowerCase();
+  const allGuru = getKBGuruList();
+  const list = allGuru.filter(s => {
+    if (!q) return true;
+    return [s.name, s.role, s.division, s.email, s.phone]
+      .some(v => String(v || '').toLowerCase().includes(q));
+  });
+  const canEdit = canManageKBGuru();
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="relative w-full sm:w-72">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input value="${escapeHtml(kbTeacherSearch)}" oninput="kbTeacherSearch=this.value; renderApp()" placeholder="Cari guru, jabatan, atau kontak..." class="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-xl bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20" />
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-[11px] text-slate-500 num">Total Guru: <strong class="text-slate-900">${allGuru.length}</strong></span>
+          ${canEdit
+            ? `<button onclick="openKBGuruModal()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">+ Tambah Guru</button>`
+            : '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-medium">Lihat Saja</span>'}
+        </div>
+      </div>
+
+      <div class="card-surface rounded-2xl overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-4 py-3">Nama Guru</th>
+              <th class="px-4 py-3">Jabatan &amp; Divisi</th>
+              <th class="px-4 py-3">Kontak</th>
+              ${canEdit ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(s => `
+              <tr class="hover:bg-slate-50/60">
+                <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+                <td class="px-4 py-3 text-slate-600">
+                  ${escapeHtml(s.role || 'Guru PAUD')}
+                  <br><span class="text-[10px] text-emerald-700 font-medium">${escapeHtml(s.division || 'Pendidikan')}</span>
+                </td>
+                <td class="px-4 py-3 text-slate-500">
+                  ${escapeHtml(s.email || '-')}
+                  <br><span class="text-[10px] text-slate-400 num">${escapeHtml(s.phone || '-')}</span>
+                </td>
+                ${canEdit ? `
+                  <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                    <button onclick="openKBGuruModal('${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">Edit</button>
+                    <button onclick="deleteKBGuru('${escapeHtml(s.id)}')" class="text-red-600 hover:underline">Hapus</button>
+                  </td>
+                ` : ''}
+              </tr>
+            `).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada data guru yang cocok.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+window.openKBGuruModal = function (id = null) {
+  if (!canManageKBGuru()) return showToast('Tidak ada izin mengelola data guru.', 'warning');
+  const s = id ? (state.staff || []).find(x => x.id === id) : { name: '', role: 'Guru PAUD', division: 'Pendidikan', email: '', phone: '' };
+  openModal(id ? 'Edit Data Guru KB Liquid' : 'Tambah Guru KB Liquid', `
+    <form onsubmit="saveKBGuru(event,'${escapeHtml(id || '')}')" class="space-y-3 text-xs">
+      <input id="kg-name" required value="${escapeHtml(s?.name || '')}" placeholder="Nama Lengkap Guru" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="kg-role" required value="${escapeHtml(s?.role || 'Guru PAUD')}" placeholder="Jabatan" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        <input id="kg-div" required value="${escapeHtml(s?.division || 'Pendidikan')}" placeholder="Divisi" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="kg-email" type="email" value="${escapeHtml(s?.email || '')}" placeholder="Email" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        <input id="kg-phone" value="${escapeHtml(s?.phone || '')}" placeholder="No. HP / WhatsApp" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+      </div>
+      <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan</button>
+    </form>
+  `);
+};
+
+window.saveKBGuru = async function (e, id) {
+  e.preventDefault();
+  if (!canManageKBGuru()) return showToast('Tidak ada izin mengelola data guru.', 'warning');
+  state.staff = state.staff || [];
+  const payload = {
+    name: document.getElementById('kg-name').value.trim(),
+    role: document.getElementById('kg-role').value.trim(),
+    division: document.getElementById('kg-div').value.trim() || 'Pendidikan',
+    email: document.getElementById('kg-email').value.trim(),
+    phone: document.getElementById('kg-phone').value.trim(),
+    status: 'aktif'
+  };
+  if (id) {
+    const idx = state.staff.findIndex(x => x.id === id);
+    if (idx > -1) state.staff[idx] = { ...state.staff[idx], ...payload };
+    await persistState(`Edit guru KB Liquid: ${payload.name}`);
+  } else {
+    state.staff.push({ id: 's-' + Date.now(), ...payload });
+    await persistState(`Tambah guru KB Liquid: ${payload.name}`);
+  }
+  closeModal(); renderApp(); showToast('Data guru tersimpan!', 'success');
+};
+
+window.deleteKBGuru = async function (id) {
+  if (!canManageKBGuru()) return showToast('Tidak ada izin menghapus data guru.', 'warning');
+  const target = (state.staff || []).find(x => x.id === id);
+  if (!target || !confirm(`Hapus data guru ${target.name}?`)) return;
+  state.staff = (state.staff || []).filter(x => x.id !== id);
+  await persistState(`Hapus guru KB Liquid: ${target.name}`);
+  renderApp(); showToast('Data guru dihapus.', 'info');
+};
+
+let kbAttendanceDate = new Date().toISOString().slice(0, 10);
+let kbAttendanceMode = 'siswa';
+
+function ensureKBAttendanceBucket(dateStr) {
+  state.kbAttendance = state.kbAttendance || {};
+  state.kbAttendance[dateStr] = state.kbAttendance[dateStr] || { siswa: {}, guru: {} };
+  state.kbAttendance[dateStr].siswa = state.kbAttendance[dateStr].siswa || {};
+  state.kbAttendance[dateStr].guru = state.kbAttendance[dateStr].guru || {};
+  return state.kbAttendance[dateStr];
+}
+
+function canEditKBAttendance(mode, progId) {
+  return mode === 'guru' ? canManageKBGuru() : canEditProgramSantri(progId);
+}
+
+function renderKBAbsensi() {
+  const prog = getKBProgram();
+  const bucket = ensureKBAttendanceBucket(kbAttendanceDate);
+  const isGuru = kbAttendanceMode === 'guru';
+  const canEdit = canEditKBAttendance(kbAttendanceMode, prog.id);
+  const people = isGuru ? getKBGuruList() : (prog.students || []);
+  const map = isGuru ? bucket.guru : bucket.siswa;
+
+  const statuses = ['Hadir', 'Izin', 'Sakit', 'Alfa'];
+  const counts = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0 };
+  people.forEach(p => {
+    const st = map[p.id]?.status || 'Hadir';
+    counts[st] = (counts[st] || 0) + 1;
+  });
+
+  const badgeCls = {
+    Hadir: 'bg-emerald-700 text-white border-emerald-700',
+    Izin: 'bg-sky-600 text-white border-sky-600',
+    Sakit: 'bg-amber-500 text-white border-amber-500',
+    Alfa: 'bg-red-600 text-white border-red-600'
+  };
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="date" value="${escapeHtml(kbAttendanceDate)}" onchange="kbAttendanceDate=this.value; renderApp()" class="px-3 py-2 border border-slate-200 rounded-xl bg-white font-semibold num" />
+          <div class="flex rounded-xl bg-slate-100 p-0.5 font-semibold">
+            <button onclick="kbAttendanceMode='siswa'; renderApp()" class="px-3 py-1.5 rounded-lg transition ${!isGuru ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-200/70'}">Siswa (${(prog.students || []).length})</button>
+            <button onclick="kbAttendanceMode='guru'; renderApp()" class="px-3 py-1.5 rounded-lg transition ${isGuru ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-200/70'}">Guru (${getKBGuruList().length})</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${canEdit ? `
+            <button onclick="markAllKBAttendanceHadir()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold transition">Semua Hadir</button>
+            <button onclick="saveKBAttendance()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition">Simpan Absensi</button>
+          ` : '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-medium">Lihat Saja</span>'}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 num">
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-emerald-700">Hadir</span><p class="text-lg font-extrabold text-slate-900 mt-0.5">${counts.Hadir}</p></div>
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-sky-700">Izin</span><p class="text-lg font-extrabold text-slate-900 mt-0.5">${counts.Izin}</p></div>
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-amber-600">Sakit</span><p class="text-lg font-extrabold text-slate-900 mt-0.5">${counts.Sakit}</p></div>
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-red-600">Alfa</span><p class="text-lg font-extrabold text-slate-900 mt-0.5">${counts.Alfa}</p></div>
+      </div>
+
+      <div class="card-surface rounded-2xl overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-4 py-3">Nama ${isGuru ? 'Guru' : 'Siswa'}</th>
+              <th class="px-4 py-3">Status Kehadiran</th>
+              <th class="px-4 py-3">Catatan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${people.map(p => {
+              const entry = map[p.id] || { status: 'Hadir', note: '' };
+              return `
+                <tr class="hover:bg-slate-50/60">
+                  <td class="px-4 py-3 font-semibold text-slate-900">
+                    ${escapeHtml(p.name)}
+                    <br><span class="text-[10px] text-slate-400 font-normal">${escapeHtml(isGuru ? (p.role || 'Guru PAUD') : (p.parent || '-'))}</span>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <div class="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
+                      ${statuses.map(st => `
+                        <button type="button" ${canEdit ? `onclick="setKBAttendanceStatus('${escapeHtml(p.id)}','${st}')"` : 'disabled'} class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${entry.status === st ? badgeCls[st] : 'text-slate-600 hover:bg-white'}">${st}</button>
+                      `).join('')}
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <input value="${escapeHtml(entry.note || '')}" ${canEdit ? `oninput="setKBAttendanceNote('${escapeHtml(p.id)}', this.value)"` : 'disabled'} placeholder="Catatan (opsional)" class="w-full min-w-[160px] px-3 py-1.5 border border-slate-200 rounded-xl bg-white text-[11px] focus:outline-none focus:border-emerald-600" />
+                  </td>
+                </tr>
+              `;
+            }).join('') || `<tr><td colspan="3" class="px-4 py-6 text-center text-slate-400">Belum ada data ${isGuru ? 'guru' : 'siswa'}.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+window.setKBAttendanceStatus = function (personId, status) {
+  const prog = getKBProgram();
+  if (!canEditKBAttendance(kbAttendanceMode, prog.id)) return showToast('Tidak ada izin mengubah absensi.', 'warning');
+  const bucket = ensureKBAttendanceBucket(kbAttendanceDate);
+  const target = kbAttendanceMode === 'guru' ? bucket.guru : bucket.siswa;
+  target[personId] = { ...(target[personId] || { note: '' }), status };
+  renderApp();
+};
+
+window.setKBAttendanceNote = function (personId, note) {
+  const prog = getKBProgram();
+  if (!canEditKBAttendance(kbAttendanceMode, prog.id)) return;
+  const bucket = ensureKBAttendanceBucket(kbAttendanceDate);
+  const target = kbAttendanceMode === 'guru' ? bucket.guru : bucket.siswa;
+  target[personId] = { ...(target[personId] || { status: 'Hadir' }), note };
+};
+
+window.markAllKBAttendanceHadir = function () {
+  const prog = getKBProgram();
+  if (!canEditKBAttendance(kbAttendanceMode, prog.id)) return showToast('Tidak ada izin mengubah absensi.', 'warning');
+  const bucket = ensureKBAttendanceBucket(kbAttendanceDate);
+  const target = kbAttendanceMode === 'guru' ? bucket.guru : bucket.siswa;
+  const people = kbAttendanceMode === 'guru' ? getKBGuruList() : (prog.students || []);
+  people.forEach(p => {
+    target[p.id] = { status: 'Hadir', note: target[p.id]?.note || '' };
+  });
+  renderApp();
+  showToast('Semua ditandai Hadir.', 'info');
+};
+
+window.saveKBAttendance = async function () {
+  const prog = getKBProgram();
+  if (!canEditKBAttendance(kbAttendanceMode, prog.id)) return showToast('Tidak ada izin menyimpan absensi.', 'warning');
+  const bucket = ensureKBAttendanceBucket(kbAttendanceDate);
+  const target = kbAttendanceMode === 'guru' ? bucket.guru : bucket.siswa;
+  const people = kbAttendanceMode === 'guru' ? getKBGuruList() : (prog.students || []);
+  people.forEach(p => {
+    if (!target[p.id]) target[p.id] = { status: 'Hadir', note: '' };
+  });
+  await persistState(`Simpan absensi KB Liquid (${kbAttendanceMode === 'guru' ? 'Guru' : 'Siswa'}) tanggal ${kbAttendanceDate}`);
+  showToast('Absensi KB Liquid tersimpan!', 'success');
+};
+
+let kbSppMonth = new Date().toISOString().slice(0, 7);
+
+function ensureKBSppMonth(monthStr) {
+  state.kbSppConfig = state.kbSppConfig || { defaultAmount: 150000 };
+  state.kbSpp = state.kbSpp || {};
+  state.kbSpp[monthStr] = state.kbSpp[monthStr] || {};
+  return state.kbSpp[monthStr];
+}
+
+function renderKBSPP() {
+  const prog = getKBProgram();
+  const students = prog.students || [];
+  const monthMap = ensureKBSppMonth(kbSppMonth);
+  const defaultAmount = Number(state.kbSppConfig?.defaultAmount) || 150000;
+  const canK = canEditProgramKas(prog.id);
+
+  let paidCount = 0;
+  let collected = 0;
+  students.forEach(s => {
+    const rec = monthMap[s.id];
+    if (rec?.status === 'Lunas') {
+      paidCount += 1;
+      collected += Number(rec.amount) || defaultAmount;
+    }
+  });
+  const unpaidCount = Math.max(0, students.length - paidCount);
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <input type="month" value="${escapeHtml(kbSppMonth)}" onchange="kbSppMonth=this.value; renderApp()" class="px-3 py-2 border border-slate-200 rounded-xl bg-white font-semibold num" />
+          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+            <span class="text-[11px] text-slate-500">Tarif SPP:</span>
+            <input type="number" min="0" step="5000" value="${defaultAmount}" ${canK ? 'onchange="updateKBSppDefaultAmount(this.value)"' : 'disabled'} class="w-24 bg-transparent font-bold text-slate-900 num focus:outline-none" />
+          </div>
+        </div>
+        ${canK
+          ? `<button onclick="openKBSPPModal('')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition">+ Catat / Ubah SPP</button>`
+          : '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-medium">Lihat Saja</span>'}
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 num">
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-slate-400">Total Siswa</span><p class="text-lg font-extrabold text-slate-900 mt-0.5">${students.length}</p></div>
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-emerald-700">Sudah Lunas</span><p class="text-lg font-extrabold text-emerald-700 mt-0.5">${paidCount}</p></div>
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-amber-600">Belum Lunas</span><p class="text-lg font-extrabold text-amber-600 mt-0.5">${unpaidCount}</p></div>
+        <div class="card-surface rounded-2xl p-3.5"><span class="text-[10px] font-bold uppercase text-slate-400">Terkumpul</span><p class="text-lg font-extrabold text-slate-900 mt-0.5">${formatShort(collected)}</p></div>
+      </div>
+
+      <div class="card-surface rounded-2xl overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50/80 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-4 py-3">Siswa &amp; Wali</th>
+              <th class="px-4 py-3">Nominal</th>
+              <th class="px-4 py-3">Status</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${students.map(s => {
+              const rec = monthMap[s.id] || { status: 'Belum Lunas', amount: defaultAmount, paidDate: '', txId: '' };
+              const isPaid = rec.status === 'Lunas';
+              const hasTx = rec.txId && (state.transactions || []).some(t => t.id === rec.txId);
+              return `
+                <tr class="hover:bg-slate-50/60">
+                  <td class="px-4 py-3">
+                    <p class="font-semibold text-slate-900">${escapeHtml(s.name)}</p>
+                    <p class="text-[10px] text-slate-400">Wali: ${escapeHtml(s.parent || '-')} ${rec.paidDate ? `• Bayar ${escapeHtml(rec.paidDate)}` : ''}</p>
+                  </td>
+                  <td class="px-4 py-3 font-bold text-slate-800 num whitespace-nowrap">${formatRupiah(rec.amount || defaultAmount)}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${escapeHtml(rec.status || 'Belum Lunas')}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                    ${canK ? `<button onclick="openKBSPPModal('${escapeHtml(s.id)}')" class="text-sky-700 font-semibold hover:underline">${isPaid ? 'Detail' : 'Bayar'}</button>` : ''}
+                    ${isPaid && !hasTx && canK ? `<button onclick="markKBSPPLunas('${escapeHtml(s.id)}', ${Number(rec.amount || defaultAmount)}, '${escapeHtml(rec.paidDate || new Date().toISOString().slice(0, 10))}')" class="text-emerald-700 font-semibold hover:underline">Tautkan Kas</button>` : ''}
+                    ${hasTx ? `<button onclick="printReceipt('${escapeHtml(rec.txId)}')" class="text-amber-600 font-semibold hover:underline">Nota</button>` : ''}
+                  </td>
+                </tr>
+              `;
+            }).join('') || '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada siswa di KB Liquid.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+window.updateKBSppDefaultAmount = async function (val) {
+  const prog = getKBProgram();
+  if (!canEditProgramKas(prog.id)) return showToast('Tidak ada izin mengubah tarif SPP.', 'warning');
+  state.kbSppConfig = state.kbSppConfig || {};
+  state.kbSppConfig.defaultAmount = Math.max(0, Number(val) || 0);
+  await persistState(`Ubah tarif SPP default KB Liquid menjadi ${formatRupiah(state.kbSppConfig.defaultAmount)}`);
+  renderApp();
+  showToast('Tarif SPP default diperbarui.', 'success');
+};
+
+window.openKBSPPModal = function (presetStudentId = '') {
+  const prog = getKBProgram();
+  if (!canEditProgramKas(prog.id)) return showToast('Tidak ada izin mencatat SPP.', 'warning');
+  const students = prog.students || [];
+  if (!students.length) return showToast('Tambahkan siswa KB Liquid terlebih dahulu.', 'warning');
+  const monthMap = ensureKBSppMonth(kbSppMonth);
+  const selectedId = presetStudentId || students[0].id;
+  const rec = monthMap[selectedId] || {};
+  const defaultAmount = Number(state.kbSppConfig?.defaultAmount) || 150000;
+
+  openModal(`SPP KB Liquid — ${kbSppMonth}`, `
+    <form onsubmit="saveKBSPPForm(event)" class="space-y-3 text-xs">
+      <select id="spp-student" onchange="syncKBSPPModalStudent()" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+        ${students.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.parent || '-')})</option>`).join('')}
+      </select>
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="spp-amount" type="number" min="0" required value="${Number(rec.amount || defaultAmount)}" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        <input id="spp-date" type="date" required value="${escapeHtml(rec.paidDate || new Date().toISOString().slice(0, 10))}" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+      </div>
+      <select id="spp-status" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+        <option value="Lunas" ${(rec.status || 'Lunas') === 'Lunas' ? 'selected' : ''}>Lunas (Tautkan ke Kas KB)</option>
+        <option value="Belum Lunas" ${rec.status === 'Belum Lunas' ? 'selected' : ''}>Belum Lunas</option>
+      </select>
+      <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan SPP</button>
+    </form>
+  `);
+
+  window.syncKBSPPModalStudent = function () {
+    const sid = document.getElementById('spp-student').value;
+    const r = monthMap[sid] || {};
+    document.getElementById('spp-amount').value = Number(r.amount || defaultAmount);
+    if (r.paidDate) document.getElementById('spp-date').value = r.paidDate;
+    if (r.status) document.getElementById('spp-status').value = r.status;
+  };
+};
+
+window.saveKBSPPForm = async function (e) {
+  e.preventDefault();
+  const sid = document.getElementById('spp-student').value;
+  const amount = Number(document.getElementById('spp-amount').value) || 0;
+  const paidDate = document.getElementById('spp-date').value;
+  const status = document.getElementById('spp-status').value;
+  if (status === 'Lunas') {
+    await markKBSPPLunas(sid, amount, paidDate);
+  } else {
+    const monthMap = ensureKBSppMonth(kbSppMonth);
+    const student = (getKBProgram().students || []).find(s => s.id === sid);
+    monthMap[sid] = { ...(monthMap[sid] || {}), status: 'Belum Lunas', amount, paidDate };
+    await persistState(`Set SPP ${student?.name || sid} (${kbSppMonth}) menjadi Belum Lunas`);
+    renderApp();
+    showToast('Status SPP diperbarui.', 'info');
+  }
+  closeModal();
+};
+
+window.markKBSPPLunas = async function (studentId, amount, paidDate) {
+  const prog = getKBProgram();
+  if (!canEditProgramKas(prog.id)) return showToast('Tidak ada izin mencatat kas SPP.', 'warning');
+  const student = (prog.students || []).find(s => s.id === studentId);
+  if (!student) return;
+
+  const monthMap = ensureKBSppMonth(kbSppMonth);
+  const existing = monthMap[studentId] || {};
+  let txId = existing.txId || '';
+
+  if (amount > 0 && !txId) {
+    ensureCategories();
+    const cat = state.categories.Pemasukan.includes('SPP') ? 'SPP' : 'Donasi';
+    txId = 't-' + Date.now();
+    state.transactions.unshift({
+      id: txId,
+      date: paidDate || new Date().toISOString().slice(0, 10),
+      type: 'Pemasukan',
+      category: cat,
+      description: `SPP KB Liquid ${kbSppMonth} - ${student.name}`,
+      amount: Number(amount),
+      programId: prog.id,
+      mosqueId: ''
+    });
+  }
+
+  monthMap[studentId] = {
+    status: 'Lunas',
+    amount: Number(amount),
+    paidDate: paidDate || new Date().toISOString().slice(0, 10),
+    txId
+  };
+
+  await persistState(`Pembayaran SPP KB Liquid (${kbSppMonth}) ${student.name} ${formatRupiah(amount)}`);
+  renderApp();
+  showToast('SPP lunas & tertaut ke Kas KB Liquid!', 'success');
+};
+
+let kbDevSelectedStudentId = '';
+
+function ensureKBDevelopmentBucket() {
+  state.kbDevelopment = state.kbDevelopment || {};
+  return state.kbDevelopment;
+}
+
+function renderKBPengembangan() {
+  const prog = getKBProgram();
+  const students = prog.students || [];
+  const canS = canEditProgramSantri(prog.id);
+  const devBucket = ensureKBDevelopmentBucket();
+
+  if (!students.length) {
+    return `<div class="card-surface rounded-2xl p-6 text-xs text-slate-500">Belum ada data siswa di KB Liquid. Tambahkan siswa terlebih dahulu di tab <strong>Data Siswa</strong>.</div>`;
+  }
+
+  if (!kbDevSelectedStudentId || !students.some(s => s.id === kbDevSelectedStudentId)) {
+    kbDevSelectedStudentId = students[0].id;
+  }
+
+  const student = students.find(s => s.id === kbDevSelectedStudentId) || students[0];
+  const entries = (devBucket[student.id] || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="card-surface rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select onchange="kbDevSelectedStudentId=this.value; renderApp()" class="px-3.5 py-2 border border-slate-200 rounded-xl bg-white font-semibold text-slate-900">
+            ${students.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === student.id ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.parent || '-')})</option>`).join('')}
+          </select>
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">Capaian: ${escapeHtml(student.progress || 'Belum diisi')}</span>
+        </div>
+        ${canS
+          ? `<button onclick="openKBDevModal('${escapeHtml(student.id)}')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition">+ Catatan Perkembangan</button>`
+          : '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-medium">Lihat Saja</span>'}
+      </div>
+
+      <div class="card-surface rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Riwayat Perkembangan — ${escapeHtml(student.name)}</h4>
+            <p class="text-[11px] text-slate-400">Total ${entries.length} catatan tersimpan</p>
+          </div>
+        </div>
+        <div class="divide-y divide-slate-100">
+          ${entries.map(item => `
+            <div class="py-3 flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-semibold">${escapeHtml(item.aspect || 'Umum')}</span>
+                  <span class="text-[10px] text-slate-400 num">${escapeHtml(item.date || '-')}</span>
+                  ${item.author ? `<span class="text-[10px] text-slate-400">• oleh ${escapeHtml(item.author)}</span>` : ''}
+                </div>
+                <p class="text-slate-800 font-medium leading-relaxed">${escapeHtml(item.notes || '-')}</p>
+              </div>
+              ${canS ? `<button onclick="deleteKBDevEntry('${escapeHtml(student.id)}','${escapeHtml(item.id)}')" class="text-red-600 hover:underline text-[11px] shrink-0">Hapus</button>` : ''}
+            </div>
+          `).join('') || '<p class="py-5 text-center text-slate-400">Belum ada catatan perkembangan untuk anak ini.</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+window.openKBDevModal = function (studentId) {
+  const prog = getKBProgram();
+  if (!canEditProgramSantri(prog.id)) return showToast('Tidak ada izin menambah catatan perkembangan.', 'warning');
+  const student = (prog.students || []).find(s => s.id === studentId);
+  if (!student) return;
+
+  const aspects = [
+    'Nilai Agama & Moral',
+    'Bahasa & Literasi Qur\'an',
+    'Kognitif',
+    'Motorik Kasar & Halus',
+    'Sosial Emosional'
+  ];
+
+  openModal(`Catatan Perkembangan — ${student.name}`, `
+    <form onsubmit="saveKBDevEntry(event,'${escapeHtml(student.id)}')" class="space-y-3 text-xs">
+      <div class="grid grid-cols-2 gap-2.5">
+        <input id="kd-date" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+        <select id="kd-aspect" class="px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white">
+          ${aspects.map(a => `<option>${escapeHtml(a)}</option>`).join('')}
+        </select>
+      </div>
+      <textarea id="kd-notes" rows="3" required placeholder="Catatan observasi / capaian anak hari ini..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl"></textarea>
+      <input id="kd-progress" value="${escapeHtml(student.progress || '')}" placeholder="Ringkasan capaian utama (opsional, mis. Iqro 2 Hal. 20)" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" />
+      <button class="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-semibold transition">Simpan Catatan</button>
+    </form>
+  `);
+};
+
+window.saveKBDevEntry = async function (e, studentId) {
+  e.preventDefault();
+  const prog = getKBProgram();
+  if (!canEditProgramSantri(prog.id)) return showToast('Tidak ada izin menyimpan catatan.', 'warning');
+  const student = (prog.students || []).find(s => s.id === studentId);
+  if (!student) return;
+
+  const devBucket = ensureKBDevelopmentBucket();
+  devBucket[studentId] = devBucket[studentId] || [];
+  const aspect = document.getElementById('kd-aspect').value;
+  const notes = document.getElementById('kd-notes').value.trim();
+  const progressText = document.getElementById('kd-progress').value.trim();
+
+  devBucket[studentId].unshift({
+    id: 'kd-' + Date.now(),
+    date: document.getElementById('kd-date').value,
+    aspect,
+    notes,
+    author: currentUser?.name || 'Pengurus'
+  });
+
+  if (progressText) student.progress = progressText;
+
+  await persistState(`Catatan perkembangan KB Liquid (${student.name}): ${aspect}`);
+  closeModal();
+  renderApp();
+  showToast('Catatan perkembangan tersimpan!', 'success');
+};
+
+window.deleteKBDevEntry = async function (studentId, entryId) {
+  const prog = getKBProgram();
+  if (!canEditProgramSantri(prog.id)) return showToast('Tidak ada izin menghapus catatan.', 'warning');
+  const devBucket = ensureKBDevelopmentBucket();
+  devBucket[studentId] = (devBucket[studentId] || []).filter(item => item.id !== entryId);
+  const student = (prog.students || []).find(s => s.id === studentId);
+  await persistState(`Hapus catatan perkembangan KB Liquid (${student?.name || studentId})`);
+  renderApp();
+  showToast('Catatan dihapus.', 'info');
+};
+
+ let kbKasSearch = '';
+let kbKasTypeFilter = 'Semua';
+let kbKasDateFrom = '';
+let kbKasDateTo = '';
+
+function renderKBKas() {
+  const prog = getKBProgram();
+  const canK = canEditProgramKas(prog.id);
+  const bal = getProgramBalance(prog.id);
+
+  const q = kbKasSearch.trim().toLowerCase();
+  const rows = (state.transactions || [])
+    .filter(t => t.programId === prog.id)
+    .filter(t => {
+      const matchQ = !q || (t.description || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q);
+      const matchType = kbKasTypeFilter === 'Semua' || t.type === kbKasTypeFilter;
+      const matchFrom = !kbKasDateFrom || (t.date || '') >= kbKasDateFrom;
+      const matchTo = !kbKasDateTo || (t.date || '') <= kbKasDateTo;
+      return matchQ && matchType && matchFrom && matchTo;
+    })
+    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  const filteredTot = financeTotals(rows);
+
+  return `
+    <div class="space-y-4 text-xs">
+      <div class="bg-emerald-950 text-white rounded-2xl px-5 py-4 flex flex-wrap justify-between items-center gap-3 shadow-sm">
+        <div>
+          <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Arus Kas KB Liquid (Tertaut Kas Yayasan)</span>
+          <p class="text-lg font-extrabold num mt-0.5">${formatRupiah(bal.net)}</p>
+          <p class="text-[11px] text-emerald-200/80 num">Masuk ${formatRupiah(bal.inc)} • Keluar ${formatRupiah(bal.out)}</p>
+        </div>
+        ${canK ? `
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openTxModal('${escapeHtml(prog.id)}','','Pemasukan')" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold transition">+ Pemasukan</button>
+            <button onclick="openTxModal('${escapeHtml(prog.id)}','','Pengeluaran')" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-bold transition">+ Pengeluaran</button>
+          </div>
+        ` : '<span class="px-2.5 py-1 rounded-lg bg-white/10 text-emerald-100 text-[11px] font-medium">Lihat Saja</span>'}
+      </div>
+
+      <div class="card-surface rounded-2xl p-3.5 flex flex-wrap gap-2 justify-between items-center">
+        <div class="flex flex-wrap gap-2">
+          <input value="${escapeHtml(kbKasSearch)}" oninput="kbKasSearch=this.value; renderApp()" placeholder="Cari keterangan / kategori..." class="px-3 py-1.5 text-[11px] border border-slate-200 rounded-xl w-44 bg-slate-50/60 focus:bg-white focus:outline-none" />
+          <select onchange="kbKasTypeFilter=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white">
+            <option ${kbKasTypeFilter==='Semua'?'selected':''}>Semua</option>
+            <option ${kbKasTypeFilter==='Pemasukan'?'selected':''}>Pemasukan</option>
+            <option ${kbKasTypeFilter==='Pengeluaran'?'selected':''}>Pengeluaran</option>
+          </select>
+          <input type="date" value="${escapeHtml(kbKasDateFrom)}" onchange="kbKasDateFrom=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white" />
+          <input type="date" value="${escapeHtml(kbKasDateTo)}" onchange="kbKasDateTo=this.value; renderApp()" class="px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-xl bg-white" />
+        </div>
+        <button onclick="kbKasSearch=''; kbKasTypeFilter='Semua'; kbKasDateFrom=''; kbKasDateTo=''; renderApp()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition">Reset Filter</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 num">
+        <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Masuk (Filter)</span><p class="font-extrabold text-sm text-emerald-700 mt-0.5">${formatRupiah(filteredTot.masuk)}</p></div>
+        <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Keluar (Filter)</span><p class="font-extrabold text-sm text-red-600 mt-0.5">${formatRupiah(filteredTot.keluar)}</p></div>
+        <div class="card-surface rounded-2xl px-4 py-3"><span class="text-[10px] uppercase font-bold text-slate-400">Selisih</span><p class="font-extrabold text-sm text-slate-900 mt-0.5">${formatRupiah(filteredTot.selisih)}</p></div>
+      </div>
+
+      ${renderFinanceTable(rows, 'Belum ada transaksi kas KB Liquid pada filter ini.')}
+    </div>
+  `;
+}
+    
+function renderKBPage() {
+  if (kbTab === 'ringkasan') return renderKBRingkasan();
+  if (kbTab === 'siswa') return renderKBSiswa();
+  if (kbTab === 'guru') return renderKBGuru();
+  if (kbTab === 'absensi') return renderKBAbsensi();
+  if (kbTab === 'spp') return renderKBSPP();
+  if (kbTab === 'pengembangan') return renderKBPengembangan();
+  if (kbTab === 'kas') return renderKBKas();
+  const meta = KB_NAV.find(i => i.id === kbTab) || KB_NAV[0];
+  return `<div class="card-surface rounded-2xl p-6 text-sm text-slate-500">Halaman ${escapeHtml(meta.label)} lagi kita bangun.</div>`;
+}
     window.setFinanceTab = function (tab, programFilter) {
       financeTab = tab;
       financeSearch = '';

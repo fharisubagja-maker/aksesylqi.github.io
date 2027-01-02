@@ -85,7 +85,9 @@
           Tata Kelola Program &amp; Kas dengan <span class="text-amber-300">Izin Terukur.</span>
         </h2>
         <p class="text-emerald-100/80 text-sm leading-relaxed max-w-lg">
-          Sinkronisasi lintas perangkat dan akun, pemisahan akses profil/PIC, santri, dan kas per program, verifikasi Mudir, nota thermal 58mm, serta audit log.
+          أَدِّ الْأَمَانَةَ إِلَى مَنْ ائْتَمَنَكَ وَلَا تَخُنْ مَنْ خَانَكَ
+          “Tunaikanlah amanah kepada orang yang mempercayaimu dan jangan engkau mengkhianati orang yang mengkhianatimu.”
+          (HR. Tirmidzi, Abu Daud, dan Ahmad)
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
           <div class="rounded-2xl bg-white/[0.06] border border-white/10 backdrop-blur-sm p-4">
@@ -113,7 +115,7 @@
       <div class="w-full max-w-sm space-y-6">
         <div class="space-y-1">
           <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Portal Pengurus</p>
-          <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight">Assalamu'alaikum</h3>
+          <h3 class="text-2xl font-extrabold text-slate-900 tracking-tight">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ</h3>
           <p class="text-xs text-slate-500">Masuk untuk mengelola program, santri, dan kas YLQI.</p>
         </div>
 
@@ -189,7 +191,7 @@
           </div>
           <div class="min-w-0">
             <h1 id="sidebar-brand-title" class="font-extrabold text-xs tracking-tight leading-none truncate">Akses YLQI</h1>
-            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/75 mt-1 truncate">Literasi Quran</p>
+            <p id="sidebar-brand-sub" class="text-[10px] text-emerald-300/75 mt-1 truncate">Yayasan Literasi Quran Indonesia</p>
           </div>
         </div>
         <button onclick="toggleSidebar(false)" class="lg:hidden p-1 text-emerald-300 hover:text-white rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -2354,7 +2356,7 @@ function renderKBPage() {
           localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
           showApp();
           if (isAdmin()) loadPendingUsers();
-          showToast(`Assalamu'alaikum, ${user.name}`, 'success');
+          showToast(`السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ, ${user.name}`, 'success');
           return;
         } catch (err) {
           if (err.code && err.code.startsWith('auth/')) {
@@ -2370,7 +2372,7 @@ function renderKBPage() {
       currentUser = { ...user, status: 'aktif' };
       localStorage.setItem(AUTH_KEY, JSON.stringify(currentUser));
       showApp();
-      showToast(`Assalamu'alaikum, ${user.name}`, 'success');
+      showToast(`السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ, ${user.name}`, 'success');
     };
 
     window.handleRegister = async function (e) {
@@ -2485,7 +2487,7 @@ function renderKBPage() {
         brandSub.textContent = 'Akses YLQI';
       } else {
         brandTitle.textContent = 'Akses YLQI';
-        brandSub.textContent = 'Literasi Quran';
+        brandSub.textContent = 'Yayasan Literasi Quran Indonesia';
       }
 
       document.getElementById('sidebar-avatar').textContent = initials(currentUser.name);
@@ -2586,7 +2588,7 @@ function renderKBPage() {
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/10 text-[10px] font-semibold text-emerald-100">
                 <i data-lucide="sparkles" class="w-3 h-3 text-amber-300"></i> ${escapeHtml(state.profile.shortName)} Executive Overview
               </span>
-              <p class="text-xs text-emerald-200/90">Assalamu'alaikum, <strong class="text-white">${escapeHtml(currentUser.name)}</strong></p>
+              <p class="text-xs text-emerald-200/90">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ, <strong class="text-white">${escapeHtml(currentUser.name)}</strong></p>
               <p class="text-2xl lg:text-3xl font-extrabold text-amber-300 tracking-tight num">${formatRupiah(inc - out)}</p>
               <p class="text-[11px] text-emerald-100/75">Saldo Kas Bersih Ter-scope • ${progs.length} Program Aktif Diakses</p>
             </div>
